@@ -250,7 +250,7 @@ export function AdminPanel() {
               clear.mutate();
           }}
         >
-          <Trash2 /> Alle aktuellen Beispieldaten löschen (Datenpool leeren)
+          <Trash2 /> Alle Schuldaten löschen (Datenpool leeren)
         </Button>
       </div>
       {message && (

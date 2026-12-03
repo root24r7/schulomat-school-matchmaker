@@ -579,6 +579,12 @@ export function SchoolWizard() {
           <h1>{t(headings[1] ?? "")}</h1>
           <p>{t(headings[2] ?? "")}</p>
         </div>
+        {catalog.length === 0 && (
+          <div className="info-banner mb-5 no-print" role="status">
+            <Info />
+            <p>{t("Noch keine Schuldaten vorhanden.")}</p>
+          </div>
+        )}
         {step < 3 ? (
           <div className="workspace step-content no-print" key={step}>
             <div>
@@ -1403,13 +1409,13 @@ export function SchoolWizard() {
                 {t("Der Schul-O-Mat hilft Familien, weiterführende Schulen anhand ihrer eigenen Wünsche zu vergleichen – beim Einstieg in Klasse 5 oder bei einem späteren Schulwechsel.")}
               </p>
               <p>
-                {t("Der Startkatalog umfasst sechs Bremer Beispielschulen sowie kommunal gelistete weiterführende Schulen aus Delmenhorst, Stuhr und Lilienthal. Für andere Regionen könnt ihr eigene Schulen ergänzen. Ein deutschlandweit vollständiges Schulverzeichnis ist noch nicht vorhanden.")}
+                {t("Der Schulkatalog enthält ausschließlich die über die Schuldaten-Verwaltung importierten CSV-Daten.")}
               </p>
               <p>
                 {t("Die Übereinstimmung gewichtet eure Prioritäten. Nicht bestätigte Angaben liefern keine Punkte und werden als offen gekennzeichnet; die Datenabdeckung zeigt, wie vollständig der Vergleich ist. Besuchs-Sterne fließen mit jeweils sechs möglichen Punkten ein.")}
               </p>
               <p>
-                {t("Die Wegzeiten sind Beispieldaten oder eigene Schätzungen. Schulprofile, Oberstufen, Termine und Verbindungen bitte direkt bei der Schule prüfen. Eine Übereinstimmung ist keine Aufnahmegarantie.")}
+                {t("Schulprofile, Oberstufen, Termine und Verbindungen bitte direkt bei der Schule prüfen. Eine Übereinstimmung ist keine Aufnahmegarantie.")}
               </p>
             </div>
           )}

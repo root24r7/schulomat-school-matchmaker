@@ -6,7 +6,7 @@
 - [x] Regeln testen und Ablauf auf Mobilgerät und Desktop prüfen (21 Tests; Adresssuche, Besuchsbewertung, einseitiger Ausdruck geprüft).
 - [x] PayPal-Button auf 2 € umgestellt.
 - [x] Branding, Mobile-Leiste, Top 5 + 3 eigene Schulen, Printversion, Schuldaten-Verwaltung mit CSV und Aktualitäts-Wächter.
-- [ ] Website-Links und Termine: Bremer Beispiele eingetragen, aber ungeprüft; echte Angaben für alle Schulen per CSV prüfen.
+- [ ] Verifizierte Website-Links und Termine mit Ruths angekündigten CSV-Daten übernehmen: wartet auf Daten von Ruth.
 - [ ] Echte Schullisten per CSV hochladen (mit lat/lng oder „Standorte ergänzen“): wartet auf offizielle Daten von Ruth.
 - [x] Impressum und Datenschutz mit Betreiberangaben (rechtliche Prüfung empfohlen).
 - [ ] Nächste Haltestelle live bestätigen: öffentliche Overpass-Dienste antworten momentan mit Fehlern; verständlicher Fehlerzustand geprüft.
@@ -21,3 +21,5 @@
 - [x] Runde 8: strenger Umkreis, Hinweis bei weniger als 3 Treffern, Schulweg-Button.
 - [x] Runde 8: lokale Merkliste mit maximal 4 Schulen, Filter und Familiendruck.
 - [x] Runde 8: Impressum/Datenschutz prüfen; Master-CSV mit schul_id und Bundesland-Statistik.
+
+- [x] Beispiel-Schulkatalog vollständig entfernt; leerer Start und CSV-Import mit anschließendem Entfernen der Prüfschule bestätigt.
