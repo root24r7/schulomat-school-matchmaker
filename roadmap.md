@@ -6,7 +6,8 @@
 - [x] Regeln testen und Ablauf auf Mobilgerät und Desktop prüfen (21 Tests; Adresssuche, Besuchsbewertung, einseitiger Ausdruck geprüft).
 - [x] PayPal-Button auf 2 € umgestellt.
 - [x] Branding, Mobile-Leiste, Top 5 + 3 eigene Schulen, Printversion, Schuldaten-Verwaltung mit CSV und Aktualitäts-Wächter.
-- [ ] Website-Links und Besichtigungstermine je Schule eintragen: benötigt geprüfte Daten (per CSV-Upload möglich).
+- [ ] Website-Links und Termine: Bremer Beispiele eingetragen, aber ungeprüft; echte Angaben für alle Schulen per CSV prüfen.
 - [ ] Vollständige deutschlandweite Schulprofile und echte Reisezeitberechnung: benötigt bestätigten Datenbestand und geeigneten Routingdienst; der Startkatalog und Beispielzeiten sind klar gekennzeichnet.
 - [ ] Impressum und Datenschutz abschließen: benötigt Betreiberangaben und rechtliche Prüfung.
 - [ ] Nächste Haltestelle live bestätigen: öffentliche Overpass-Dienste antworten momentan mit Fehlern; verständlicher Fehlerzustand geprüft.
+- [x] Runde 3: Grundschul-Weiche, Öko-Kriterium, Bus/Bahn-Namen, PayPal an 3 Stellen, Bremer Websites/Termine + 5 Grundschulen.

@@ -1,5 +1,13 @@
 import { QRCodeSVG } from "qrcode.react";
-import { criteria, eventLabel, fastestRoute, modeLabels, type School, type Priorities } from "@/lib/schulomat/model";
+import {
+  criteriaFor,
+  type Level,
+  eventLabel,
+  fastestRoute,
+  modeLabels,
+  type School,
+  type Priorities,
+} from "@/lib/schulomat/model";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 const BLANK = "________________";
@@ -17,12 +25,14 @@ export function Comparison({
   schools,
   priorities,
   wishes,
+  level,
 }: {
+  level: Level;
   schools: School[];
   priorities: Priorities;
   wishes: string[];
 }) {
-  const chosen = criteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0);
+  const chosen = criteriaFor(level).filter((c) => (priorities[c.id]?.value ?? 0) > 0);
   const group = (title: string) => (
     <tr className="group-row">
       <th colSpan={schools.length + 2}>{title}</th>
@@ -60,7 +70,11 @@ export function Comparison({
           </thead>
           <tbody>
             {group("Besichtigungstermine")}
-            {textRow("Tag der offenen Tür", "–", (s) => eventLabel(s.tag_der_offenen_tuer) ?? BLANK)}
+            {textRow(
+              "Tag der offenen Tür",
+              "–",
+              (s) => eventLabel(s.tag_der_offenen_tuer) ?? BLANK,
+            )}
             {textRow("Elterninfoabend", "–", (s) => eventLabel(s.elterninfoabend) ?? BLANK)}
             {group("Eure Kriterien")}
             {chosen.length === 0 && textRow("Keine Kriterien gewählt", "–", () => "–")}
@@ -102,8 +116,8 @@ export function Comparison({
           <strong className="text-xs">Schul-O-Mat selbst nutzen & weiterempfehlen</strong>
         </div>
         <p className="max-w-sm text-right text-xs">
-          Hat dir diese Übersicht geholfen? Unterstütze das Projekt freiwillig mit 2 € per PayPal:
-          paypal.me/Root24r7/2
+          Der Schul-O-Mat hat dir rund 2,5 Stunden Recherche erspart? Über 2 € für Kaffeekasse &
+          Serverkosten freue ich mich: <strong>paypal.me/Root24r7/2</strong>
         </p>
       </div>
     </div>

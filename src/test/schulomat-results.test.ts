@@ -56,3 +56,28 @@ describe("CSV", () => {
   it("rejects missing required columns", () =>
     expect(csvToSchools("id;name\nx;y", []).errors[0]).toContain("Pflichtspalten fehlen"));
 });
+
+import { csvToSchools as csvParse, defaultFilters as df, eligible as isEligible, schoolSchema as sch, initialPriorities as initP, modeLabels as ml } from "@/lib/schulomat/model";
+describe("Schul-O-Mat – Grundschul-Weiche", () => {
+  const base = sch.parse({ id: "g", name: "GS", state: "Bremen", city: "Bremen", type: "Grundschule", upper: null, private: false, times: { bike: 5 }, source: "T", schulstufe: "grundschule" });
+  it("primary mode shows primary schools, ignoring Abitur rules", () =>
+    expect(isEligible(base, { ...df, level: "primary", goal: "abitur" })).toBe(true));
+  it("secondary mode hides primary schools, even if pinned", () =>
+    expect(isEligible(base, { ...df, pinned: ["g"] })).toBe(false));
+  it("primary mode hides secondary schools", () =>
+    expect(isEligible({ ...base, schulstufe: "weiterfuehrend" }, { ...df, level: "primary" })).toBe(false));
+  it("both levels offer the eco criterion", () => {
+    expect(initP("primary")).toHaveProperty("eco");
+    expect(initP("secondary")).toHaveProperty("eco");
+    expect(initP("primary")).not.toHaveProperty("mint");
+  });
+  it("labels transit options clearly", () => {
+    expect(ml.direct).toBe("Bus / Bahn (ohne Umsteigen)");
+    expect(ml.transit).toBe("Bus / Bahn");
+  });
+  it("CSV oekologisch_nachhaltig accepts only 0–2", () => {
+    const h = "id;name;state;city;type;source;schulstufe;oekologisch_nachhaltig";
+    expect(csvParse(`${h}\nx;X;Bremen;Bremen;GS;T;grundschule;2`, []).schools[0]?.features["eco"]).toBe(2);
+    expect(csvParse(`${h}\nx;X;Bremen;Bremen;GS;T;grundschule;5`, []).errors.length).toBe(1);
+  });
+});

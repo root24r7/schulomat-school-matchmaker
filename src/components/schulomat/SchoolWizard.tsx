@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+  Backpack,
+  School as School2,
   GraduationCap,
   MapPin,
   ArrowRight,
@@ -47,8 +49,10 @@ import { schoolsQuery } from "@/lib/schulomat/queries";
 import { searchAddress, nearestStop, type AddressResult } from "@/lib/schulomat/functions";
 import {
   appendWish,
-  criteria,
-  criterionGroups,
+  criteriaFor,
+  groupsFor,
+  criterionInfo,
+  type Level,
   defaultFilters,
   initialPriorities,
   setPriority,
@@ -135,6 +139,26 @@ function Stars({
   );
 }
 
+export const SUPPORT_TEXT =
+  "Der Schul-O-Mat hat dir im Schnitt rund 2,5 Stunden Recherche-Arbeit erspart. Wenn dir die Übersicht geholfen hat, freue ich mich über 2 € für die Kaffeekasse & Serverkosten.";
+function SupportBox({ title }: { title: string }) {
+  return (
+    <section className="support-box no-print">
+      <Coffee className="shrink-0 text-primary" size={26} />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-bold">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{SUPPORT_TEXT}</p>
+      </div>
+      <Button asChild>
+        <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
+          2 € über PayPal senden
+          <ExternalLink />
+        </a>
+      </Button>
+    </section>
+  );
+}
+
 export function SchoolWizard() {
   const { data: catalog } = useSuspenseQuery(schoolsQuery);
   const [step, setStep] = useState(1);
@@ -143,6 +167,8 @@ export function SchoolWizard() {
   const [wishes, setWishes] = useState([""]);
   const [ratings, setRatings] = useState<Record<string, Record<string, number>>>({});
   const [safeBike, setSafeBike] = useState(false);
+  const [reliable, setReliable] = useState(false);
+  const [careForm, setCareForm] = useState("egal");
   const [address, setAddress] = useState("");
   const [addressResult, setAddressResult] = useState<AddressResult | null>(null);
   const [addressOptions, setAddressOptions] = useState<AddressResult[]>([]);
@@ -179,15 +205,18 @@ export function SchoolWizard() {
   );
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
+  const [printThanks, setPrintThanks] = useState(false);
   const selection = useMemo(
     () => selectSchools(matching, schools, extraIds),
     [matching, schools, extraIds],
   );
   function openPrint() {
     setPrintView(true);
+    setPrintThanks(false);
     window.scrollTo({ top: 0 });
   }
-  const weighted = criteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0).length;
+  const levelCriteria = criteriaFor(filters.level);
+  const weighted = levelCriteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0).length;
   const reviewed = Object.values(priorities).filter((p) => p.reviewed).length;
   const searchResults = schools
     .filter(
@@ -201,6 +230,12 @@ export function SchoolWizard() {
   function move(next: number) {
     setStep(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function chooseLevel(level: Level) {
+    if (level === filters.level) return;
+    setFilters((f) => ({ ...f, level, pinned: [] }));
+    updatePriorities(initialPriorities(level));
+    setExtraIds([]);
   }
   function toggleMode(mode: Mode) {
     setFilters((f) => ({
@@ -268,6 +303,7 @@ export function SchoolWizard() {
       times: Object.fromEntries(filters.modes.map((m) => [m, minutes])),
       source: "Eigene Angabe",
       custom: true,
+      schulstufe: filters.level === "primary" ? "grundschule" : "weiterfuehrend",
     });
     setCustomSchools((s) => [...s, school]);
     setExtraIds((ids) => addExtra(ids, id));
@@ -366,7 +402,43 @@ export function SchoolWizard() {
             <div>
               {step === 1 ? (
                 <>
-                  <Section icon={MapPin} title="Wo und für welche Klasse sucht ihr?">
+                  <section className="form-section">
+                    <div className="section-heading">
+                      <School2 />
+                      <h2>Welche Schule sucht ihr?</h2>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          ["primary", "Grundschule", "Klasse 1–4"],
+                          ["secondary", "Weiterführende Schule", "Ab Klasse 5 / Wechsel"],
+                        ] as [Level, string, string][]
+                      ).map(([id, name, detail]) => (
+                        <Button
+                          key={id}
+                          variant="choice"
+                          data-selected={filters.level === id}
+                          aria-pressed={filters.level === id}
+                          onClick={() => chooseLevel(id)}
+                        >
+                          {id === "primary" ? <Backpack /> : <GraduationCap />}
+                          <span>
+                            <strong>{name}</strong>
+                            <small>{detail}</small>
+                          </span>
+                          {filters.level === id && <CheckCircle2 className="selection-check" />}
+                        </Button>
+                      ))}
+                    </div>
+                  </section>
+                  <Section
+                    icon={MapPin}
+                    title={
+                      filters.level === "primary"
+                        ? "Wo sucht ihr?"
+                        : "Wo und für welche Klasse sucht ihr?"
+                    }
+                  >
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
                         <label htmlFor="state" className="field-label">
@@ -389,29 +461,31 @@ export function SchoolWizard() {
                           />
                         </div>
                       </div>
-                      <div>
-                        <label htmlFor="grade" className="field-label">
-                          Für welche Klasse sucht ihr?
-                        </label>
-                        <div className="relative">
-                          <select
-                            id="grade"
-                            className="field appearance-none pr-8"
-                            value={filters.grade}
-                            onChange={(e) =>
-                              setFilters((f) => ({ ...f, grade: e.target.value as Grade }))
-                            }
-                          >
-                            <option value="five">Einstieg Klasse 5</option>
-                            <option value="middle">Mittelstufe (Klasse 6–10)</option>
-                            <option value="upper">Oberstufe (Abitur)</option>
-                          </select>
-                          <ChevronDown
-                            size={16}
-                            className="pointer-events-none absolute right-3 top-4 text-muted-foreground"
-                          />
+                      {filters.level === "secondary" && (
+                        <div>
+                          <label htmlFor="grade" className="field-label">
+                            Für welche Klasse sucht ihr?
+                          </label>
+                          <div className="relative">
+                            <select
+                              id="grade"
+                              className="field appearance-none pr-8"
+                              value={filters.grade}
+                              onChange={(e) =>
+                                setFilters((f) => ({ ...f, grade: e.target.value as Grade }))
+                              }
+                            >
+                              <option value="five">Einstieg Klasse 5</option>
+                              <option value="middle">Mittelstufe (Klasse 6–10)</option>
+                              <option value="upper">Oberstufe (Abitur)</option>
+                            </select>
+                            <ChevronDown
+                              size={16}
+                              className="pointer-events-none absolute right-3 top-4 text-muted-foreground"
+                            />
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                     <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed">
                       <Checkbox
@@ -508,44 +582,94 @@ export function SchoolWizard() {
                       Nur für den Schulweg. Wird nicht gespeichert.
                     </p>
                   </Section>
-                  <Section icon={GraduationCap} title="Welcher Abschluss soll möglich sein?">
-                    <div className="grid grid-cols-2 gap-3">
-                      {goals.map((goal) => (
-                        <Button
-                          key={goal.id}
-                          variant="choice"
-                          data-selected={filters.goal === goal.id}
-                          aria-pressed={filters.goal === goal.id}
-                          onClick={() => setFilters((f) => ({ ...f, goal: goal.id }))}
-                        >
-                          <goal.icon />
-                          <span>
-                            <strong>{goal.name}</strong>
-                            <small>{goal.detail}</small>
-                          </span>
-                          {filters.goal === goal.id && <CheckCircle2 className="selection-check" />}
-                        </Button>
-                      ))}
-                    </div>
-                    {filters.goal === "abitur" && (
+                  {filters.level === "primary" ? (
+                    <Section icon={Clock3} title="Was braucht ihr von der Grundschule?">
+                      <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                        <Checkbox
+                          checked={reliable}
+                          onCheckedChange={(v) => {
+                            setReliable(v === true);
+                            if (v === true) updatePriorities((p) => setPriority(p, "care", 2));
+                          }}
+                        />
+                        Verlässliche Grundschule (feste Betreuungszeiten)
+                      </label>
+                      <label htmlFor="careForm" className="field-label mt-4">
+                        Betreuung am Nachmittag
+                      </label>
+                      <select
+                        id="careForm"
+                        className="field"
+                        value={careForm}
+                        onChange={(e) => {
+                          setCareForm(e.target.value);
+                          if (e.target.value !== "egal")
+                            updatePriorities((p) => setPriority(p, "care", 2));
+                        }}
+                      >
+                        <option value="egal">Egal</option>
+                        <option value="offen">Offener Ganztag</option>
+                        <option value="gebunden">Gebundener Ganztag</option>
+                        <option value="hort">Hort</option>
+                      </select>
                       <p className="field-note">
                         <Info />
-                        Nur Schulen mit bestätigter eigener Oberstufe werden angezeigt.
+                        Grundschulen haben oft einen festen Schulbezirk. Fragt beim Schulamt nach
+                        eurer zuständigen Schule.
                       </p>
-                    )}
-                    <div className="switch-row">
-                      <div>
+                      <div className="switch-row">
                         <label htmlFor="private" className="field-label mb-1">
                           Privatschulen / freie Schulen einbeziehen?
                         </label>
+                        <Switch
+                          id="private"
+                          checked={filters.private}
+                          onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))}
+                        />
                       </div>
-                      <Switch
-                        id="private"
-                        checked={filters.private}
-                        onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))}
-                      />
-                    </div>
-                  </Section>
+                    </Section>
+                  ) : (
+                    <Section icon={GraduationCap} title="Welcher Abschluss soll möglich sein?">
+                      <div className="grid grid-cols-2 gap-3">
+                        {goals.map((goal) => (
+                          <Button
+                            key={goal.id}
+                            variant="choice"
+                            data-selected={filters.goal === goal.id}
+                            aria-pressed={filters.goal === goal.id}
+                            onClick={() => setFilters((f) => ({ ...f, goal: goal.id }))}
+                          >
+                            <goal.icon />
+                            <span>
+                              <strong>{goal.name}</strong>
+                              <small>{goal.detail}</small>
+                            </span>
+                            {filters.goal === goal.id && (
+                              <CheckCircle2 className="selection-check" />
+                            )}
+                          </Button>
+                        ))}
+                      </div>
+                      {filters.goal === "abitur" && (
+                        <p className="field-note">
+                          <Info />
+                          Nur Schulen mit bestätigter eigener Oberstufe werden angezeigt.
+                        </p>
+                      )}
+                      <div className="switch-row">
+                        <div>
+                          <label htmlFor="private" className="field-label mb-1">
+                            Privatschulen / freie Schulen einbeziehen?
+                          </label>
+                        </div>
+                        <Switch
+                          id="private"
+                          checked={filters.private}
+                          onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))}
+                        />
+                      </div>
+                    </Section>
+                  )}
                   <Section icon={Bike} title="Wie kommt ihr zur Schule?">
                     <p className="mb-3 text-xs text-muted-foreground">
                       Ihr könnt mehrere Verkehrsmittel auswählen.
@@ -631,11 +755,11 @@ export function SchoolWizard() {
                   </div>
                   <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
-                      {reviewed} von {criteria.length} Punkten durchgesehen
+                      {reviewed} von {levelCriteria.length} Punkten durchgesehen
                     </span>
                     <span>{weighted} Prioritäten festgelegt</span>
                   </div>
-                  {criterionGroups.map((group, groupIndex) => (
+                  {groupsFor(filters.level).map((group, groupIndex) => (
                     <Section
                       key={group.title}
                       icon={groupIndex === 0 ? BookOpen : groupIndex === 1 ? Clock3 : Heart}
@@ -652,6 +776,11 @@ export function SchoolWizard() {
                           >
                             <div className="text-[13px] font-medium">
                               {label}
+                              {criterionInfo[id] && (
+                                <small className="mt-0.5 block font-normal text-muted-foreground">
+                                  {criterionInfo[id]}
+                                </small>
+                              )}
                               {priority.reviewed && (
                                 <span className="priority-status">
                                   <Check size={12} />
@@ -773,7 +902,11 @@ export function SchoolWizard() {
         ) : (
           <div className="result-page step-content">
             <div className="print-cta">
-              <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal sm:w-auto" onClick={openPrint}>
+              <Button
+                size="lg"
+                className="h-auto min-h-12 w-full whitespace-normal sm:w-auto"
+                onClick={openPrint}
+              >
                 <Printer />
                 Vergleichs-Tabelle als Printversion öffnen & drucken
               </Button>
@@ -815,6 +948,7 @@ export function SchoolWizard() {
                 />
               ))}
             </div>
+            {selection.top.length > 0 && <SupportBox title="Hat dir der Schul-O-Mat geholfen?" />}
             <section className="extra-picker">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor="extraSearch" className="field-label mb-0">
@@ -890,21 +1024,6 @@ export function SchoolWizard() {
                 </Button>
               )}
             </section>
-            <section className="support-box">
-              <Coffee className="shrink-0 text-primary" size={26} />
-              <div className="min-w-0 flex-1">
-                <h2 className="text-base font-bold">Hat dir der Schul-O-Mat geholfen?</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Unterstütze die Weiterentwicklung freiwillig mit 2 €.
-                </p>
-              </div>
-              <Button asChild>
-                <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
-                  2 € über PayPal senden
-                  <ExternalLink />
-                </a>
-              </Button>
-            </section>
             <div className="form-actions">
               <Button variant="ghost" onClick={() => move(2)}>
                 <ArrowLeft />
@@ -925,6 +1044,14 @@ export function SchoolWizard() {
             Schul-O-Mat · Gemeinsam entscheiden.
           </span>
           <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={PAYPAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-muted-foreground hover:underline"
+            >
+              2 € für die Kaffeekasse
+            </a>
             <Link to="/schuldaten" className="text-xs text-muted-foreground hover:underline">
               Schuldaten verwalten
             </Link>
@@ -976,9 +1103,7 @@ export function SchoolWizard() {
                   ? "Wie wir mit euren Angaben umgehen."
                   : "Eine Orientierung für eure gemeinsame Schulwahl."}
           </DialogDescription>
-          {modal === "compare" ? (
-            null
-          ) : modal === "legal" ? (
+          {modal === "compare" ? null : modal === "legal" ? (
             <div className="space-y-4 text-sm leading-relaxed">
               <p className="rounded-md bg-warning-soft p-3 text-warning">
                 Platzhalter – noch kein vollständiges Impressum.
@@ -1047,8 +1172,8 @@ export function SchoolWizard() {
           ) : (
             <div className="space-y-4 text-sm leading-relaxed">
               <p>
-                Der Schul-O-Mat hilft Familien, weiterführende Schulen anhand ihrer eigenen Wünsche zu
-                vergleichen – beim Einstieg in Klasse 5 oder bei einem späteren Schulwechsel.
+                Der Schul-O-Mat hilft Familien, weiterführende Schulen anhand ihrer eigenen Wünsche
+                zu vergleichen – beim Einstieg in Klasse 5 oder bei einem späteren Schulwechsel.
               </p>
               <p>
                 Der Startkatalog umfasst sechs Bremer Beispielschulen sowie kommunal gelistete
@@ -1132,12 +1257,28 @@ export function SchoolWizard() {
               <ArrowLeft />
               Zurück
             </Button>
-            <Button size="lg" onClick={() => window.print()}>
+            <Button
+              size="lg"
+              onClick={() => {
+                setPrintThanks(true);
+                setTimeout(() => window.print(), 50);
+              }}
+            >
               <Printer />
               Jetzt drucken / als PDF speichern
             </Button>
           </div>
-          <Comparison schools={selection.all} priorities={priorities} wishes={wishes} />
+          {printThanks && (
+            <div className="page-width mb-4">
+              <SupportBox title="Danke fürs Nutzen!" />
+            </div>
+          )}
+          <Comparison
+            level={filters.level}
+            schools={selection.all}
+            priorities={priorities}
+            wishes={wishes}
+          />
         </div>
       )}
     </>

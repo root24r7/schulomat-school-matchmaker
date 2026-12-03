@@ -40,3 +40,5 @@ use the editor.
 - The print view is a full-screen in-page document without links; only `.print-view` prints, A4 landscape.
 - New school fields live in the `schools.data` JSON validated by `schoolSchema`, avoiding schema migrations for catalog fields.
 - The data admin (`/schuldaten`) checks its PIN only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
+- School level (`filters.level`: primary/secondary) picks the criteria set via `criteriaFor`; primary and secondary schools never mix in results, so each mode stays age-appropriate.
+- CSV column `oekologisch_nachhaltig` maps to `features.eco`, keeping one scoring path for all criteria.

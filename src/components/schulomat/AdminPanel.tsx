@@ -2,10 +2,24 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Compass, Download, LockKeyhole, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Compass,
+  Download,
+  LockKeyhole,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminImportSchools, adminListSchools } from "@/lib/schulomat/admin.functions";
-import { csvColumns, csvToSchools, reviewReasons, schoolsToCsv, type School } from "@/lib/schulomat/model";
+import {
+  csvColumns,
+  csvToSchools,
+  reviewReasons,
+  schoolsToCsv,
+  type School,
+} from "@/lib/schulomat/model";
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
@@ -35,7 +49,8 @@ export function AdminPanel() {
     if (!schools) return;
     const result = csvToSchools(await file.text(), schools);
     const lines = [...result.errors];
-    if (result.duplicates.length) lines.push(`Übersprungen (schon vorhanden): ${result.duplicates.join(", ")}`);
+    if (result.duplicates.length)
+      lines.push(`Übersprungen (schon vorhanden): ${result.duplicates.join(", ")}`);
     if (!result.schools.length) {
       setMessage({ ok: false, lines: lines.length ? lines : ["Keine neuen Schulen gefunden."] });
       return;
@@ -66,7 +81,9 @@ export function AdminPanel() {
             login.mutate();
           }}
         >
-          <label htmlFor="pin" className="field-label">PIN</label>
+          <label htmlFor="pin" className="field-label">
+            PIN
+          </label>
           <input
             id="pin"
             className="field"
@@ -76,7 +93,11 @@ export function AdminPanel() {
             value={pin}
             onChange={(e) => setPin(e.target.value)}
           />
-          {login.isError && <p role="alert" className="text-sm text-destructive">Falsche PIN.</p>}
+          {login.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              Falsche PIN.
+            </p>
+          )}
           <Button type="submit" size="lg" disabled={login.isPending || !pin}>
             {login.isPending ? "Prüfe …" : "Öffnen"}
           </Button>
@@ -91,16 +112,24 @@ export function AdminPanel() {
         <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold">
           <Compass className="shrink-0 text-primary" /> Schuldaten verwalten
         </h1>
-        <Link to="/" className="text-sm text-muted-foreground hover:underline">Zur App</Link>
+        <Link to="/" className="text-sm text-muted-foreground hover:underline">
+          Zur App
+        </Link>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">
         {schools.length} Schulen · <strong className="text-warning">{due} Prüfung fällig</strong>
       </p>
       <div className="mb-6 flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => download("schul-o-mat-vorlage.csv", csvColumns.join(";"))}>
+        <Button
+          variant="outline"
+          onClick={() => download("schul-o-mat-vorlage.csv", csvColumns.join(";"))}
+        >
           <Download /> Leere CSV-Vorlage für neue Bundesländer herunterladen
         </Button>
-        <Button variant="outline" onClick={() => download("schul-o-mat-datenpool.csv", schoolsToCsv(schools))}>
+        <Button
+          variant="outline"
+          onClick={() => download("schul-o-mat-datenpool.csv", schoolsToCsv(schools))}
+        >
           <Download /> Datenpool als CSV sichern
         </Button>
         <Button asChild disabled={upload.isPending}>
@@ -120,8 +149,13 @@ export function AdminPanel() {
         </Button>
       </div>
       {message && (
-        <div role="status" className={`mb-6 rounded-md p-3 text-sm ${message.ok ? "bg-secondary text-secondary-foreground" : "bg-warning-soft text-warning"}`}>
-          {message.lines.map((l) => <p key={l}>{l}</p>)}
+        <div
+          role="status"
+          className={`mb-6 rounded-md p-3 text-sm ${message.ok ? "bg-secondary text-secondary-foreground" : "bg-warning-soft text-warning"}`}
+        >
+          {message.lines.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
         </div>
       )}
       <div className="overflow-x-auto">
@@ -141,16 +175,25 @@ export function AdminPanel() {
               const reasons = reviewReasons(s);
               return (
                 <tr key={s.id} className={reasons.length ? "review-due" : undefined}>
-                  <th>{s.name}<small className="block font-normal text-muted-foreground">{s.city}</small></th>
+                  <th>
+                    {s.name}
+                    <small className="block font-normal text-muted-foreground">{s.city}</small>
+                  </th>
                   <td>{s.schulstufe}</td>
                   <td>{s.tag_der_offenen_tuer ?? "–"}</td>
                   <td>{s.elterninfoabend ?? "–"}</td>
                   <td>{s.zuletzt_geprueft ?? "–"}</td>
                   <td>
                     {reasons.length ? (
-                      <span className="flex items-start gap-1"><AlertTriangle size={14} className="mt-0.5 shrink-0" />Prüfung fällig: {reasons.join(", ")}</span>
+                      <span className="flex items-start gap-1">
+                        <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                        Prüfung fällig: {reasons.join(", ")}
+                      </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-primary"><CheckCircle2 size={14} />Aktuell</span>
+                      <span className="flex items-center gap-1 text-primary">
+                        <CheckCircle2 size={14} />
+                        Aktuell
+                      </span>
                     )}
                   </td>
                 </tr>

@@ -82,7 +82,9 @@ export function SchoolCard({
         <li>
           <Users />
           <span>
-            {s.students ? `ca. ${s.students.toLocaleString("de-DE")} Schüler:innen` : "Schülerzahl offen"}
+            {s.students
+              ? `ca. ${s.students.toLocaleString("de-DE")} Schüler:innen`
+              : "Schülerzahl offen"}
           </span>
         </li>
         <li>
@@ -131,7 +133,9 @@ export function SchoolCard({
             </a>
           </Button>
         ) : (
-          <p className="text-xs text-muted-foreground">Für die Verbindung: Adresse in Schritt 1 eingeben.</p>
+          <p className="text-xs text-muted-foreground">
+            Für die Verbindung: Adresse in Schritt 1 eingeben.
+          </p>
         )}
       </div>
     </article>

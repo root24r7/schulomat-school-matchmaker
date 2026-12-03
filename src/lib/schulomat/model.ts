@@ -53,12 +53,45 @@ export const criterionGroups = [
       ["support", "Unterstützung bei ADHS, Ängsten & LRS"],
       ["accessible", "Barrierefreies Gebäude"],
       ["building", "Gepflegte Räume, Gebäude & Toiletten"],
+      ["eco", "Ökologische Schule & Nachhaltigkeit"],
     ],
   },
 ] as const;
-export const criteria = criterionGroups.flatMap((group) =>
-  group.items.map(([id, label]) => ({ id, label })),
+export const primaryCriterionGroups = [
+  {
+    title: "Was euch bei der Grundschule wichtig ist",
+    items: [
+      ["safeWay", "Sicherer Schulweg für 6-Jährige"],
+      ["care", "Verlässliche Betreuung & Hort / Ganztag"],
+      ["openLearning", "Offenes Lernen & individuelle Förderung"],
+      ["smallYard", "Kleiner, geschützter Schulhof & familiäre Größe"],
+      ["healthyFood", "Gesunde Verpflegung (Frühstück/Mittag, Veggie/Allergien)"],
+      ["eco", "Ökologische Schule & Nachhaltigkeit"],
+    ],
+  },
+] as const;
+export const criterionInfo: Record<string, string> = {
+  eco: "Zertifizierte Umweltschule, Schulgarten/Schulimkerei, Bio-/regionale Mensa, Müllvermeidung und konsequente Fahrrad-/ÖPNV-Kultur.",
+  safeWay: "Wenig Hauptstraßen, Zebrastreifen/Ampeln, kurze Wege.",
+  care: "Inklusive Ferienbetreuung.",
+  openLearning: "Z. B. jahrgangsübergreifend, Montessori, Vorschulklasse, Sprachförderung.",
+};
+export type Level = "primary" | "secondary";
+export function groupsFor(level: Level) {
+  return level === "primary" ? primaryCriterionGroups : criterionGroups;
+}
+export function criteriaFor(level: Level) {
+  return groupsFor(level).flatMap((group) =>
+    group.items.map(([id, label]) => ({ id: id as string, label: label as string })),
+  );
+}
+/** All criteria of both school levels, without duplicates. */
+export const criteria = [...criteriaFor("secondary"), ...criteriaFor("primary")].filter(
+  (c, i, all) => all.findIndex((x) => x.id === c.id) === i,
 );
+export function isPrimarySchool(school: { schulstufe: string }) {
+  return school.schulstufe.toLocaleLowerCase("de").includes("grund");
+}
 export type Priority = { value: number; reviewed: boolean };
 export type Priorities = Record<string, Priority>;
 export type Mode = "walk" | "bike" | "direct" | "transit" | "car";
@@ -67,8 +100,8 @@ export type Grade = "five" | "middle" | "upper";
 export const modeLabels: Record<Mode, string> = {
   walk: "Zu Fuß",
   bike: "Fahrrad",
-  direct: "Bus/Bahn direkt",
-  transit: "Bus/Bahn",
+  direct: "Bus / Bahn (ohne Umsteigen)",
+  transit: "Bus / Bahn",
   car: "Auto",
 };
 export const schoolSchema = z.object({
@@ -89,7 +122,7 @@ export const schoolSchema = z.object({
   source: z.string(),
   grades: z.array(z.number()).optional(),
   custom: z.boolean().optional(),
-  schulstufe: z.string().default("weiterführend"),
+  schulstufe: z.string().default("weiterfuehrend"),
   website_url: z.string().nullable().default(null),
   tag_der_offenen_tuer: z.string().nullable().default(null),
   elterninfoabend: z.string().nullable().default(null),
@@ -97,6 +130,7 @@ export const schoolSchema = z.object({
 });
 export type School = z.infer<typeof schoolSchema>;
 export type Filters = {
+  level: Level;
   state: string;
   neighbors: boolean;
   grade: Grade;
@@ -107,6 +141,7 @@ export type Filters = {
   pinned: string[];
 };
 export const defaultFilters: Filters = {
+  level: "secondary",
   state: "Bremen",
   neighbors: true,
   grade: "five",
@@ -116,8 +151,8 @@ export const defaultFilters: Filters = {
   maxTime: 25,
   pinned: [],
 };
-export function initialPriorities(): Priorities {
-  return Object.fromEntries(criteria.map((c) => [c.id, { value: 0, reviewed: false }]));
+export function initialPriorities(level: Level = "secondary"): Priorities {
+  return Object.fromEntries(criteriaFor(level).map((c) => [c.id, { value: 0, reviewed: false }]));
 }
 export function setPriority(priorities: Priorities, id: string, value: number): Priorities {
   return { ...priorities, [id]: { value: Math.max(0, Math.min(2, value)), reviewed: true } };
@@ -169,9 +204,16 @@ export function fastestRoute(school: School, modes: Mode[]) {
 export function eligible(school: School, filters: Filters) {
   // Pinned schools override geographical/time preferences, never private/qualification rules.
   if (school.private && !filters.private) return false;
-  if ((filters.goal === "abitur" || filters.grade === "upper") && school.upper !== true)
+  // Primary and secondary schools never mix, even when pinned.
+  if (isPrimarySchool(school) !== (filters.level === "primary")) return false;
+  if (
+    filters.level === "secondary" &&
+    (filters.goal === "abitur" || filters.grade === "upper") &&
+    school.upper !== true
+  )
     return false;
   if (
+    filters.level === "secondary" &&
     school.grades &&
     !school.grades.some((g) =>
       filters.grade === "five" ? g === 5 : filters.grade === "middle" ? g >= 6 && g <= 10 : g >= 11,
@@ -236,7 +278,11 @@ export function addExtra(ids: string[], id: string) {
 /** Up to 3 of the family's priorities this school fulfils best (very important first). */
 export function matchReasons(school: School, priorities: Priorities) {
   return criteria
-    .map((c) => ({ label: c.label, weight: priorities[c.id]?.value ?? 0, f: school.features[c.id] }))
+    .map((c) => ({
+      label: c.label,
+      weight: priorities[c.id]?.value ?? 0,
+      f: school.features[c.id],
+    }))
     .filter((r) => r.weight > 0 && (r.f ?? 0) > 0)
     .sort((a, b) => b.weight * (b.f ?? 0) - a.weight * (a.f ?? 0))
     .slice(0, 3)
@@ -275,7 +321,7 @@ export function reviewReasons(school: School, today = new Date()) {
   }
   const yearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
   if (checked < yearAgo) reasons.push("Prüfung älter als 12 Monate");
-  const primary = school.schulstufe.toLocaleLowerCase("de").includes("grund");
+  const primary = isPrimarySchool(school);
   const cutoff = new Date(now.getFullYear(), primary ? 6 : 9, 1);
   if (now >= cutoff && checked < cutoff)
     reasons.push(primary ? "Stichtag 1. Juli überschritten" : "Stichtag 1. Oktober überschritten");
@@ -304,6 +350,7 @@ export const csvColumns = [
   "zuletzt_geprueft",
   "source",
   ...modes.map((m) => `zeit_${m}`),
+  "oekologisch_nachhaltig",
   "features",
 ] as const;
 const requiredColumns = ["id", "name", "state", "city", "type", "source"];
@@ -316,7 +363,11 @@ export function schoolsToCsv(schools: School[]) {
     csvColumns
       .map((c) => {
         if (c.startsWith("zeit_")) return esc(s.times[c.slice(5)]);
-        if (c === "features") return esc(Object.keys(s.features).length ? JSON.stringify(s.features) : "");
+        if (c === "oekologisch_nachhaltig") return esc(s.features["eco"]);
+        if (c === "features") {
+          const { eco: _eco, ...rest } = s.features;
+          return esc(Object.keys(rest).length ? JSON.stringify(rest) : "");
+        }
         if (c === "upper") return esc(s.upper === null ? "" : s.upper ? "ja" : "nein");
         if (c === "private") return esc(s.private ? "ja" : "nein");
         return esc(s[c as keyof School] as unknown);
@@ -382,9 +433,24 @@ export function csvToSchools(text: string, existing: School[]) {
     }
     let features: Record<string, number> = {};
     try {
-      features = get("features") ? z.record(z.string(), z.number()).parse(JSON.parse(get("features"))) : {};
+      features = get("features")
+        ? z.record(z.string(), z.number()).parse(JSON.parse(get("features")))
+        : {};
     } catch {
       errors.push(`Zeile ${index + 2}: Spalte „features“ ist kein gültiges JSON.`);
+      return;
+    }
+    const eco = get("oekologisch_nachhaltig");
+    if (eco) {
+      if (!["0", "1", "2"].includes(eco)) {
+        errors.push(`Zeile ${index + 2}: „oekologisch_nachhaltig“ muss 0, 1 oder 2 sein.`);
+        return;
+      }
+      features = { ...features, eco: Number(eco) };
+    }
+    const schulstufe = get("schulstufe").toLocaleLowerCase("de");
+    if (schulstufe && !["grundschule", "weiterfuehrend", "weiterführend"].includes(schulstufe)) {
+      errors.push(`Zeile ${index + 2}: „schulstufe“ muss grundschule oder weiterfuehrend sein.`);
       return;
     }
     const opt = (c: string) => get(c) || undefined;
@@ -395,7 +461,7 @@ export function csvToSchools(text: string, existing: School[]) {
       city: get("city"),
       type: get("type"),
       source: get("source"),
-      schulstufe: opt("schulstufe"),
+      schulstufe: schulstufe ? schulstufe.replace("ü", "ue") : undefined,
       upper: get("upper") ? yes(get("upper")) : null,
       private: yes(get("private")),
       students: get("students") ? Number(get("students")) : null,
