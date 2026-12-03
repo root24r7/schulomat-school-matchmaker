@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { schoolSchema } from "./model";
+import { schoolSchema, states } from "./model";
 import {
   checkPin,
   clearSchools,
@@ -8,6 +8,7 @@ import {
   insertSchools,
   listAllSchools,
   listFeedback,
+  saveDeadline,
 } from "./admin.server";
 
 const pin = z.string().trim().max(20);
@@ -46,4 +47,20 @@ export const adminListFeedback = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     checkPin(data.pin);
     return listFeedback();
+  });
+export const adminSaveDeadline = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        pin,
+        state: z.enum(states as [string, ...string[]]),
+        level: z.enum(["primary", "secondary"]),
+        period: z.string().trim().max(600),
+        steps: z.string().trim().max(1500),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data: { pin: p, ...d } }) => {
+    checkPin(p);
+    return saveDeadline(d);
   });

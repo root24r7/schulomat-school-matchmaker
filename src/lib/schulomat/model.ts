@@ -234,8 +234,36 @@ export type AddressSearchResult = {
     town?: string | undefined;
     village?: string | undefined;
     municipality?: string | undefined;
+    state?: string | undefined;
+    "ISO3166-2-lvl4"?: string | undefined;
   };
 };
+const isoStates: Record<string, string> = {
+  "DE-BW": "Baden-Württemberg", "DE-BY": "Bayern", "DE-BE": "Berlin", "DE-BB": "Brandenburg",
+  "DE-HB": "Bremen", "DE-HH": "Hamburg", "DE-HE": "Hessen", "DE-MV": "Mecklenburg-Vorpommern",
+  "DE-NI": "Niedersachsen", "DE-NW": "Nordrhein-Westfalen", "DE-RP": "Rheinland-Pfalz",
+  "DE-SL": "Saarland", "DE-SN": "Sachsen", "DE-ST": "Sachsen-Anhalt",
+  "DE-SH": "Schleswig-Holstein", "DE-TH": "Thüringen",
+};
+/** Federal state of a confirmed address, from Nominatim's ISO code or state name; null if unclear. */
+export function stateFromAddress(result: AddressSearchResult): string | null {
+  const a = result.addressdetails;
+  const iso = a["ISO3166-2-lvl4"]?.toUpperCase();
+  if (iso && isoStates[iso]) return isoStates[iso];
+  const name = a.state?.trim();
+  if (!name) return null;
+  return states.find((s) => s === name) ?? states.find((s) => name.endsWith(s)) ?? null;
+}
+export type Deadline = { state: string; level: Level; period: string; steps: string };
+/** Only a maintained, non-empty entry for exactly this state and level is shown. */
+export function deadlineFor(list: Deadline[], state: string | null, level: Level) {
+  if (!state) return null;
+  const hit = list.find((d) => d.state === state && d.level === level);
+  return hit && hit.period.trim() ? hit : null;
+}
+export function deadlineSteps(d: Deadline) {
+  return d.steps.split("\n").map((x) => x.trim()).filter(Boolean);
+}
 /** Only a full German street address can unlock the next step. */
 export function isVerifiedGermanAddress(result: AddressSearchResult) {
   const a = result.addressdetails;

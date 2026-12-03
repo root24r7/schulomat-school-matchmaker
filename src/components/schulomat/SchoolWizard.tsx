@@ -89,6 +89,7 @@ import {
 } from "@/lib/schulomat/i18n";
 import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
+import { DeadlineStar } from "./DeadlineStar";
 import { SchoolCard, PAYPAL_URL } from "./SchoolCard";
 import schoolImage from "@/assets/schulalltag.jpg.asset.json";
 
@@ -163,7 +164,7 @@ function Stars({
 export const DISTRICT_NOTE =
   "In vielen Städten und Bundesländern gilt für Grundschulen das Einzugsgebiet (Wohnortprinzip). Prüft vor der Anmeldung, welche Grundschule für eure Adresse zuständig ist – Ausnahmen sind meist nur mit triftigem Grund (z. B. Geschwisterkind oder Betreuung) möglich.";
 export const SUPPORT_TEXT =
-  "Der Schul-O-Mat hat dir im Schnitt rund 2,5 Stunden Recherche-Arbeit erspart. Wenn dir die Übersicht geholfen hat, freue ich mich über 2 € für die Kaffeekasse & Serverkosten.";
+  "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, freue ich mich über 2 € für die Kaffeekasse & Serverkosten.";
 function SupportBox({ title, t }: { title: string; t: Translator }) {
   return (
     <section className="support-box no-print">
@@ -1013,6 +1014,9 @@ export function SchoolWizard() {
                 {t("Vergleichs-Tabelle als Printversion öffnen & drucken")}
               </Button>
             </div>
+            {addressResult && (
+              <DeadlineStar address={addressResult} level={filters.level} t={t} />
+            )}
             <div className="mb-5">
               <strong>{t("Eure Top {count}", { count: selection.top.length })}</strong>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -1071,6 +1075,9 @@ export function SchoolWizard() {
                 {t("Fehler / Termin melden")}
               </Button>
             </div>
+            {addressResult && (
+              <DeadlineStar address={addressResult} level={filters.level} t={t} linkOnly />
+            )}
             {selection.top.length > 0 && <SupportBox t={t} title="Hat dir der Schul-O-Mat geholfen?" />}
             <section className="extra-picker">
               <div className="flex items-center justify-between gap-3">

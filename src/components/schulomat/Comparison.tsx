@@ -127,7 +127,7 @@ export function Comparison({
           <strong className="text-xs">{t("Schul-O-Mat selbst nutzen & weiterempfehlen")}</strong>
         </div>
         <p className="max-w-sm text-right text-xs">
-          {t("Der Schul-O-Mat hat dir rund 2,5 Stunden Recherche erspart? Über 2 € für Kaffeekasse & Serverkosten freue ich mich:")}{" "}
+          {t("Der Schul-O-Mat erspart dir rund 4,5 Stunden Recherche und 2 bis 3 Besichtigungen? Über 2 € für Kaffeekasse & Serverkosten freue ich mich:")}{" "}
           <strong>paypal.me/Root24r7/2</strong>
         </p>
       </div>

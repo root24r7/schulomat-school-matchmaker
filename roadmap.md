@@ -16,3 +16,4 @@
 - [x] Runde 6: Adresse erst nach Nominatim-Prüfung per Button/Enter freigeben, echte Nähe sortieren.
 - [x] Runde 6: weiterführende Schule nur noch mit Abitur-Frage Ja/Nein/Egal.
 - [x] Runde 6: DE/EN/AR/TR/UK/RU inklusive RTL und Übersetzungen auch im Druck.
+- [x] Runde 7: Frist-Stern je erkanntem Bundesland (Admin-Tabelle), Anmelde-Fahrplan, neuer PayPal-Text.

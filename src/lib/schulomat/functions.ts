@@ -4,14 +4,14 @@ import { z } from "zod";
 import { isVerifiedGermanAddress, schoolSchema } from "./model";
 import type { Database } from "@/integrations/supabase/types";
 
-export const getSchools = createServerFn({ method: "GET" }).handler(async () => {
+function publicClient() {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key)
     throw new Error(
       "Die Schuldaten sind gerade nicht erreichbar. Bitte versuche es später erneut.",
     );
-  const client = createClient<Database>(url, key, {
+  return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: (input, init) => {
@@ -23,6 +23,10 @@ export const getSchools = createServerFn({ method: "GET" }).handler(async () => 
       },
     },
   });
+}
+
+export const getSchools = createServerFn({ method: "GET" }).handler(async () => {
+  const client = publicClient();
   const { data, error } = await client.from("schools").select("id,data").order("id");
   if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
   return (data ?? []).map((row) =>
@@ -33,6 +37,15 @@ export const getSchools = createServerFn({ method: "GET" }).handler(async () => 
       id: row.id,
     }),
   );
+});
+
+export const getDeadlines = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient()
+    .from("registration_deadlines")
+    .select("state,level,period,steps")
+    .order("state");
+  if (error) return [];
+  return (data ?? []).map((d) => ({ ...d, level: d.level === "primary" ? "primary" as const : "secondary" as const }));
 });
 
 // Nominatim's public service does not allow autocomplete: search only on explicit submission.
@@ -73,6 +86,8 @@ export const searchAddress = createServerFn({ method: "POST" })
               town: z.string().optional(),
               village: z.string().optional(),
               municipality: z.string().optional(),
+              state: z.string().optional(),
+              "ISO3166-2-lvl4": z.string().optional(),
             }),
         }),
       )

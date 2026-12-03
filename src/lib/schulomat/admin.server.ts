@@ -91,3 +91,12 @@ export async function listFeedback() {
   if (error) throw new Error("Meldungen konnten nicht geladen werden.");
   return data ?? [];
 }
+
+export async function saveDeadline(d: { state: string; level: string; period: string; steps: string }) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin
+    .from("registration_deadlines")
+    .upsert({ ...d, updated_at: new Date().toISOString() });
+  if (error) throw new Error("Frist konnte nicht gespeichert werden.");
+  return { ok: true };
+}

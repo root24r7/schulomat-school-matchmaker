@@ -48,3 +48,4 @@ use the editor.
 - Feedback is saved via a server function into `feedback` (service role only) and read in the admin after the PIN check.
 - `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.
 - Impressum/Datenschutz are dialogs only (not in server HTML, no own URL), so the home page stays indexable.
+- Registration deadlines live in `registration_deadlines` (state+level, public SELECT, admin writes via PIN server fn); the deadline star shows only for the state detected from the confirmed address and only when a period is maintained, so no guessed deadlines appear.

@@ -39,6 +39,31 @@ export type Database = {
         }
         Relationships: []
       }
+      registration_deadlines: {
+        Row: {
+          level: string
+          period: string
+          state: string
+          steps: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          level: string
+          period?: string
+          state: string
+          steps?: string
+          updated_at?: string
+        }
+        Update: {
+          level?: string
+          period?: string
+          state?: string
+          steps?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       schools: {
         Row: {
           data: NonNullable<Json>

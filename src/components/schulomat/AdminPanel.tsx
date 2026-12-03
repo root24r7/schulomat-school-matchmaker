@@ -22,6 +22,7 @@ import {
   adminListFeedback,
   adminListSchools,
 } from "@/lib/schulomat/admin.functions";
+import { DeadlineAdmin } from "./DeadlineAdmin";
 import { bundeslaender, groupByBundesland } from "@/data/schoolsPool";
 import {
   csvColumns,
@@ -298,6 +299,7 @@ export function AdminPanel() {
           </>
         )}
       </section>
+      <DeadlineAdmin pin={pin} />
       {feedback.length > 0 && (
         <section className="mb-8 rounded-lg border border-border p-4">
           <h2 className="mb-2 text-lg font-bold">Gemeldete Vorschläge (unbestätigt)</h2>
