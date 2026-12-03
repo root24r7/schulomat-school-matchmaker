@@ -139,6 +139,8 @@ function Stars({
   );
 }
 
+export const DISTRICT_NOTE =
+  "In vielen Städten und Bundesländern gilt für Grundschulen das Einzugsgebiet (Wohnortprinzip). Prüft vor der Anmeldung, welche Grundschule für eure Adresse zuständig ist – Ausnahmen sind meist nur mit triftigem Grund (z. B. Geschwisterkind oder Betreuung) möglich.";
 export const SUPPORT_TEXT =
   "Der Schul-O-Mat hat dir im Schnitt rund 2,5 Stunden Recherche-Arbeit erspart. Wenn dir die Übersicht geholfen hat, freue ich mich über 2 € für die Kaffeekasse & Serverkosten.";
 function SupportBox({ title }: { title: string }) {
@@ -917,6 +919,14 @@ export function SchoolWizard() {
                 {filters.state} · bis {filters.maxTime} Min. · {weighted} Prioritäten
               </p>
             </div>
+            {filters.level === "primary" && (
+              <div className="info-banner mb-5" role="note">
+                <Info />
+                <p>
+                  <strong>Hinweis zum Schulbezirk:</strong> {DISTRICT_NOTE}
+                </p>
+              </div>
+            )}
             {weighted === 0 && (
               <p className="mb-5 rounded-md bg-secondary px-4 py-3 text-sm text-primary">
                 Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.
@@ -1098,65 +1108,65 @@ export function SchoolWizard() {
             {modal === "compare"
               ? "Eure Prioritäten und die Schulen nebeneinander."
               : modal === "legal"
-                ? "Entwurf – vor der Veröffentlichung vervollständigen."
+                ? "Angaben gemäß § 5 DDG."
                 : modal === "privacy"
                   ? "Wie wir mit euren Angaben umgehen."
                   : "Eine Orientierung für eure gemeinsame Schulwahl."}
           </DialogDescription>
           {modal === "compare" ? null : modal === "legal" ? (
             <div className="space-y-4 text-sm leading-relaxed">
-              <p className="rounded-md bg-warning-soft p-3 text-warning">
-                Platzhalter – noch kein vollständiges Impressum.
-              </p>
               <p>
                 <strong>Verantwortlich:</strong>
                 <br />
-                [Vor- und Nachname / Organisation]
+                Ruth Lübke
                 <br />
-                [Straße und Hausnummer]
+                [Straße & Hausnummer ergänzen]
                 <br />
-                [PLZ und Ort]
+                28197 Bremen
               </p>
               <p>
                 <strong>Kontakt:</strong>
                 <br />
-                [E-Mail-Adresse]
-                <br />
-                [Telefon, sofern erforderlich]
+                E-Mail: [E-Mail-Adresse ergänzen]
               </p>
               <p>
-                <strong>Verantwortlich für redaktionelle Inhalte:</strong>
+                <strong>Streitbeilegung:</strong>
                 <br />
-                [Name und Anschrift, sofern erforderlich]
+                Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer
+                Verbraucherschlichtungsstelle teilzunehmen.
               </p>
             </div>
           ) : modal === "privacy" ? (
             <div className="space-y-4 text-sm leading-relaxed">
-              <p className="rounded-md bg-warning-soft p-3 text-warning">
-                Datenschutz-Entwurf. Verantwortliche und rechtliche Angaben müssen vor
-                Veröffentlichung ergänzt werden.
+              <p>
+                <strong>Verantwortlich:</strong> Ruth Lübke, [Straße & Hausnummer ergänzen], 28197
+                Bremen, E-Mail: [E-Mail-Adresse ergänzen]
               </p>
               <p>
-                <strong>Verantwortlich:</strong> [Name, Anschrift, Kontakt]
+                <strong>1. Eure Eingaben bleiben bei euch.</strong> Adresse, Filter, Prioritäten und
+                Bewertungen werden nur lokal in eurem Browser verarbeitet. Wir speichern sie nicht
+                auf einem eigenen Server. Beim Neuladen der Seite sind sie weg.
               </p>
               <p>
-                Eure Adresse, Prioritäten und Besuchsbewertungen werden nicht in unserer Datenbank
-                gespeichert. Sie bleiben im Arbeitsspeicher dieses Besuchs und gehen beim Neuladen
-                verloren.
+                <strong>2. Adresssuche.</strong> Wenn ihr eine Adresse sucht, wird sie an
+                OpenStreetMap (Nominatim) gesendet. Für die nächste Haltestelle gehen die
+                Koordinaten an den OpenStreetMap-Dienst Overpass. Die Wegzeiten sind Beispielwerte
+                aus unseren Schuldaten.
               </p>
               <p>
-                Bei einer Adresssuche wird die eingegebene Adresse an OpenStreetMap Nominatim
-                übermittelt. Für die Haltestellensuche werden die Koordinaten an Overpass gesendet.
-                Beim Öffnen einer Route erhält Google Maps eure Adresse und den Schulnamen.
+                <strong>3. Externe Links.</strong> Beim Klick auf Schul-Websites, Google-Maps-Routen
+                oder den freiwilligen Unterstützungs-Link zu PayPal (paypal.me/Root24r7/2) gelten
+                die Datenschutzbestimmungen des jeweiligen Anbieters.
               </p>
               <p>
-                Schuldaten liegen in Lovable Cloud. Technische Verbindungsdaten können beim Hosting
-                verarbeitet werden. Schriftarten werden von Google Fonts geladen. Mit dem
-                PayPal-Link öffnet ihr PayPal.
+                <strong>4. Technik.</strong> Die öffentlichen Schuldaten liegen in Lovable Cloud.
+                Beim Aufruf der Seite verarbeitet das Hosting technisch notwendige Verbindungsdaten
+                (z. B. IP-Adresse). Schriftarten werden von Google Fonts geladen.
               </p>
               <p>
-                Rechtsgrundlagen, Speicherdauer technischer Protokolle, Auftragsverarbeitung und
-                eure Betroffenenrechte: [vor Veröffentlichung rechtlich prüfen und ergänzen].
+                <strong>5. Eure Rechte.</strong> Ihr habt das Recht auf Auskunft, Berichtigung,
+                Löschung, Einschränkung und Widerspruch sowie auf Beschwerde bei einer
+                Datenschutz-Aufsichtsbehörde, z. B. der Landesbeauftragten für Datenschutz Bremen.
               </p>
               <p>
                 <a

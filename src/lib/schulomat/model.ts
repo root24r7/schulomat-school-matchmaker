@@ -20,39 +20,26 @@ export const states = [
 ];
 export const criterionGroups = [
   {
-    title: "Fächer & Praxis",
+    title: "Weg, Zeit & Essen",
     items: [
-      ["mint", "MINT & Technik"],
-      ["languages", "Sprachen & Bilingualität"],
-      ["sport", "Sport & Bewegung"],
-      ["music", "Musik & Orchester"],
-      ["art", "Theater & Kunst"],
-      ["practice", "Praxis & Werkstätten"],
-      ["digital", "Digitalisierung & Tablets"],
+      ["way", "Schulweg & sichere Radwege"],
+      ["fullDay", "Ganztag & Lernzeiten (statt Hausaufgaben)"],
+      ["canteen", "Mensa & gutes Mittagessen (Veggie/Allergien)"],
     ],
   },
   {
-    title: "Zeit, Struktur & Lernkultur",
+    title: "Gebäude & Lernkultur",
     items: [
-      ["halfDay", "Halbtagsschule – früher Feierabend"],
-      ["fullDay", "Gebundene Ganztagsschule"],
-      ["study", "Lernzeiten statt Hausaufgaben"],
-      ["gentle", "Sanfter Einstieg ohne strengen Notendruck"],
-      ["small", "Kleine, überschaubare Schüleranzahl"],
-      ["calm", "Ruhiges & leistungsstarkes Umfeld"],
-      ["admission", "Hohe Aufnahmewahrscheinlichkeit"],
+      ["building", "Gebäudezustand, Toiletten & Ausstattung"],
+      ["support", "Individuelle Förderung & Lernklima"],
+      ["practice", "Berufsorientierung & Praxis (Werkstätten/Praktika)"],
     ],
   },
   {
-    title: "Essen, Ausstattung & Wohlbefinden",
+    title: "Schwerpunkte",
     items: [
-      ["canteen", "Gute Mensa"],
-      ["veggie", "Vegetarisches / veganes Essen"],
-      ["halal", "Kein Schweinefleisch / Halal-Optionen"],
-      ["allergy", "Allergiefreundlichkeit"],
-      ["support", "Unterstützung bei ADHS, Ängsten & LRS"],
-      ["accessible", "Barrierefreies Gebäude"],
-      ["building", "Gepflegte Räume, Gebäude & Toiletten"],
+      ["profile", "Sport, Musik & kreative Schwerpunkte"],
+      ["languages", "Sprachen & Austausch-Projekte"],
       ["eco", "Ökologische Schule & Nachhaltigkeit"],
     ],
   },
@@ -434,10 +421,17 @@ export function csvToSchools(text: string, existing: School[]) {
     let features: Record<string, number> = {};
     try {
       features = get("features")
-        ? z.record(z.string(), z.number()).parse(JSON.parse(get("features")))
+        ? z
+            .record(
+              z.enum(criteria.map((c) => c.id) as [string, ...string[]]),
+              z.number().int().min(0).max(2),
+            )
+            .parse(JSON.parse(get("features")))
         : {};
     } catch {
-      errors.push(`Zeile ${index + 2}: Spalte „features“ ist kein gültiges JSON.`);
+      errors.push(
+        `Zeile ${index + 2}: Spalte „features“ ist ungültig (nur bekannte Kriterien mit 0, 1 oder 2).`,
+      );
       return;
     }
     const eco = get("oekologisch_nachhaltig");

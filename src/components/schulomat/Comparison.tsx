@@ -51,6 +51,12 @@ export function Comparison({
     <div className="print-sheet">
       <h2 className="mb-1 text-xl font-bold">Schul-O-Mat · Euer Schulvergleich</h2>
       <p className="mb-3 text-xs text-muted-foreground">Angaben bitte vor Ort prüfen.</p>
+      {level === "primary" && (
+        <p className="mb-3 text-[11px]">
+          <strong>Hinweis zum Schulbezirk:</strong> Für Grundschulen gilt oft das Einzugsgebiet.
+          Prüft vor der Anmeldung, welche Schule für eure Adresse zuständig ist.
+        </p>
+      )}
       <div className="mb-3 flex flex-wrap gap-3 text-[11px]">
         <span className="legend match-2">Volltreffer</span>
         <span className="legend match-1">Gut erfüllt</span>

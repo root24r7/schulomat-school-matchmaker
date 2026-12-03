@@ -19,7 +19,7 @@ const school = schoolSchema.parse({
   upper: true,
   private: false,
   times: { bike: 18, direct: 15 },
-  features: { mint: 2, building: 0 },
+  features: { languages: 2, building: 0 },
   source: "Test",
 });
 describe("Schulomat – Regeln", () => {
@@ -79,7 +79,7 @@ describe("Schulomat – Regeln", () => {
       reviewed: true,
     }));
   it("weights priority 2 twice as strongly as 1", () => {
-    let p = setPriority(initialPriorities(), "mint", 2);
+    let p = setPriority(initialPriorities(), "languages", 2);
     p = setPriority(p, "building", 1);
     expect(matchScore(school, p).percent).toBe(67);
   });
