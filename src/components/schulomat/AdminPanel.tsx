@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Compass,
-  Copy,
   Download,
   Trash2,
   LockKeyhole,
@@ -22,10 +21,11 @@ import {
 } from "@/lib/schulomat/admin.functions";
 import { DeadlineAdmin } from "./DeadlineAdmin";
 import { GeocodeControl } from "./GeocodeControl";
-import { bundeslaender, groupByBundesland } from "@/data/schoolsPool";
 import {
   catalogStats,
   chunkRows,
+  ADMIN_PAGE_SIZE,
+  filterAdminSchools,
   csvColumns,
   csvToSchools,
   eventLabel,
@@ -60,9 +60,9 @@ export function AdminPanel() {
   const [feedback, setFeedback] = useState<
     { id: string; created_at: string; message: string; school_name: string | null }[]
   >([]);
-  const [finderState, setFinderState] = useState("Bremen");
-  const [copied, setCopied] = useState(false);
   const [monthly, setMonthly] = useState<string | null>(null);
+  const [tableQuery, setTableQuery] = useState("");
+  const [page, setPage] = useState(0);
   const clear = useMutation({
     mutationFn: (state?: string) => clearFn({ data: state ? { pin, state } : { pin } }),
     onSuccess: async ({ removed }, state) => {
@@ -133,7 +133,7 @@ export function AdminPanel() {
         lines: [
           `${added} Schulen hinzugefügt, ${updated} aktualisiert.`,
           `Schulen insgesamt: ${stats.total}`,
-          ...Object.entries(stats.perState).map(([state, count]) => `${state}: ${count} Schulen`),
+          ...Object.entries(stats.perState).filter(([, count]) => count > 0).map(([state, count]) => `${state}: ${count} Schulen`),
           ...lines,
         ],
       });
@@ -141,6 +141,11 @@ export function AdminPanel() {
       setMessage({ ok: false, lines: [e instanceof Error ? e.message : "Upload fehlgeschlagen."] });
     }
   }
+
+  const filteredRows = filterAdminSchools(schools ?? [], tableQuery);
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / ADMIN_PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageRows = filteredRows.slice(safePage * ADMIN_PAGE_SIZE, (safePage + 1) * ADMIN_PAGE_SIZE);
 
   if (!schools)
     return (
@@ -182,11 +187,6 @@ export function AdminPanel() {
       </main>
     );
 
-  const pool = groupByBundesland(schools);
-  const withoutDate = (pool[finderState] ?? []).filter(
-    (s) => !eventLabel(s.tag_der_offenen_tuer) && !eventLabel(s.elterninfoabend),
-  );
-  const prompt = `Suche für die folgenden Schulen in ${finderState} die nächsten Termine für „Tag der offenen Tür“ und „Elterninfoabend“ auf den offiziellen Schul-Websites. Gib das Ergebnis als CSV mit Semikolon und den Spalten id;name;state;city;type;source;tag_der_offenen_tuer;elterninfoabend;website_url;zuletzt_geprueft aus (Datum als JJJJ-MM-TT, Quelle = URL). Lass Felder leer, wenn du nichts Verlässliches findest – nichts erfinden.\n\n${withoutDate.map((s) => `${s.id};${s.name};${s.state};${s.city};${s.type}`).join("\n")}`;
   const due = schools.filter((s) => reviewReasons(s).length > 0).length;
   return (
     <main className="page-width py-10">
@@ -246,7 +246,98 @@ export function AdminPanel() {
           {monthly}
         </div>
       )}
-      <div className="mb-6 flex flex-wrap gap-2">
+      {message && (
+        <div
+          role="status"
+          className={`mb-6 rounded-md p-3 text-sm ${message.ok ? "bg-secondary text-secondary-foreground" : "bg-warning-soft text-warning"}`}
+        >
+          {message.lines.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+        </div>
+      )}
+      <DeadlineAdmin pin={pin} />
+      {feedback.length > 0 && (
+        <section className="mb-8 rounded-lg border border-border p-4">
+          <h2 className="mb-2 text-lg font-bold">Gemeldete Vorschläge (unbestätigt)</h2>
+          <ul className="grid gap-2 text-sm">
+            {feedback.map((f) => (
+              <li key={f.id} className="border-b border-border pb-2">
+                <small className="text-muted-foreground">
+                  {new Date(f.created_at).toLocaleDateString("de-DE")}
+                  {f.school_name ? ` · ${f.school_name}` : ""}
+                </small>
+                <p>{f.message}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <input
+          className="field max-w-sm"
+          aria-label="Schulen filtern"
+          placeholder="Schule nach Name, Ort oder PLZ filtern…"
+          value={tableQuery}
+          onChange={(e) => {
+            setTableQuery(e.target.value);
+            setPage(0);
+          }}
+        />
+        <span className="text-sm text-muted-foreground">
+          {filteredRows.length.toLocaleString("de-DE")} Schulen · Seite {safePage + 1} von {pageCount}
+        </span>
+        <Button variant="outline" size="sm" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>
+          Vorherige Seite
+        </Button>
+        <Button variant="outline" size="sm" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>
+          Nächste Seite
+        </Button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="compare-table">
+          <thead>
+            <tr>
+              <th>Schule</th>
+              <th>Stufe</th>
+              <th>Zuletzt geprüft</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageRows.map((s) => {
+              const reasons = reviewReasons(s);
+              return (
+                <tr key={s.id} className={reasons.length ? "review-due" : undefined}>
+                  <th>
+                    {s.name}
+                    <small className="block font-normal text-muted-foreground">{s.city}</small>
+                  </th>
+                  <td>{s.schulstufe}</td>
+                  <td>{s.zuletzt_geprueft ?? "–"}</td>
+                  <td>
+                    {reasons.length ? (
+                      <span className="flex items-start gap-1">
+                        <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                        Prüfung fällig: {reasons.join(", ")}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-primary">
+                        <CheckCircle2 size={14} />
+                        Aktuell
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <section className="mt-12 rounded-lg border border-dashed border-destructive/40 bg-muted/40 p-4">
+        <h2 className="mb-1 text-base font-bold">Datenpool zurücksetzen</h2>
+        <p className="mb-3 text-sm text-muted-foreground">Vorher den Datenpool als CSV sichern. Löschen lässt sich nicht rückgängig machen.</p>
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="destructive"
           className="h-auto min-h-11 max-w-full whitespace-normal text-left"
@@ -264,7 +355,7 @@ export function AdminPanel() {
         </Button>
       </div>
       {Object.entries(catalogStats(schools).perState).some(([, n]) => n > 0) && (
-        <div className="mb-6 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {Object.entries(catalogStats(schools).perState)
             .filter(([, n]) => n > 0)
             .map(([state, n]) => (
@@ -286,121 +377,7 @@ export function AdminPanel() {
             ))}
         </div>
       )}
-      {message && (
-        <div
-          role="status"
-          className={`mb-6 rounded-md p-3 text-sm ${message.ok ? "bg-secondary text-secondary-foreground" : "bg-warning-soft text-warning"}`}
-        >
-          {message.lines.map((l) => (
-            <p key={l}>{l}</p>
-          ))}
-        </div>
-      )}
-      <section className="mb-8 rounded-lg border border-border p-4">
-        <h2 className="mb-2 text-lg font-bold">Besichtigungstermine aktualisieren</h2>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <label htmlFor="finder-state" className="text-sm">
-            Bundesland
-          </label>
-          <select
-            id="finder-state"
-            className="field w-auto"
-            value={finderState}
-            onChange={(e) => setFinderState(e.target.value)}
-          >
-            {bundeslaender.map((b) => (
-              <option key={b} value={b}>
-                {b} ({pool[b]?.length ?? 0})
-              </option>
-            ))}
-          </select>
-        </div>
-        {withoutDate.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Alle Schulen haben einen aktuellen Termin.
-          </p>
-        ) : (
-          <>
-            <p className="mb-2 text-sm">{withoutDate.length} Schulen ohne aktuellen Termin:</p>
-            <ul className="mb-3 list-disc pl-5 text-sm">
-              {withoutDate.map((s) => (
-                <li key={s.id}>
-                  {s.name}, {s.city}
-                </li>
-              ))}
-            </ul>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void navigator.clipboard.writeText(prompt).then(() => setCopied(true));
-              }}
-            >
-              <Copy /> {copied ? "Kopiert!" : "Such-Prompt kopieren"}
-            </Button>
-          </>
-        )}
       </section>
-      <DeadlineAdmin pin={pin} />
-      {feedback.length > 0 && (
-        <section className="mb-8 rounded-lg border border-border p-4">
-          <h2 className="mb-2 text-lg font-bold">Gemeldete Vorschläge (unbestätigt)</h2>
-          <ul className="grid gap-2 text-sm">
-            {feedback.map((f) => (
-              <li key={f.id} className="border-b border-border pb-2">
-                <small className="text-muted-foreground">
-                  {new Date(f.created_at).toLocaleDateString("de-DE")}
-                  {f.school_name ? ` · ${f.school_name}` : ""}
-                </small>
-                <p>{f.message}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <div className="overflow-x-auto">
-        <table className="compare-table">
-          <thead>
-            <tr>
-              <th>Schule</th>
-              <th>Stufe</th>
-              <th>Tag der offenen Tür</th>
-              <th>Elterninfoabend</th>
-              <th>Zuletzt geprüft</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {schools.map((s) => {
-              const reasons = reviewReasons(s);
-              return (
-                <tr key={s.id} className={reasons.length ? "review-due" : undefined}>
-                  <th>
-                    {s.name}
-                    <small className="block font-normal text-muted-foreground">{s.city}</small>
-                  </th>
-                  <td>{s.schulstufe}</td>
-                  <td>{s.tag_der_offenen_tuer ?? "–"}</td>
-                  <td>{s.elterninfoabend ?? "–"}</td>
-                  <td>{s.zuletzt_geprueft ?? "–"}</td>
-                  <td>
-                    {reasons.length ? (
-                      <span className="flex items-start gap-1">
-                        <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                        Prüfung fällig: {reasons.join(", ")}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-primary">
-                        <CheckCircle2 size={14} />
-                        Aktuell
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
     </main>
   );
 }

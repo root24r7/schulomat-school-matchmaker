@@ -183,3 +183,11 @@ describe("CSV-Speichern in Paketen", () => {
     expect(chunks.flat()).toHaveLength(1501);
   });
 });
+import { filterAdminSchools } from "@/lib/schulomat/model";
+describe("Admin-Tabellenfilter", () => {
+  it("matches name, city or postcode", () => {
+    const list = [mk("p1", { adresse: "Weg 1, 27749 Delmenhorst" }), mk("p2", { city: "Stuhr" })];
+    expect(filterAdminSchools(list, "27749").map((s) => s.id)).toEqual(["p1"]);
+    expect(filterAdminSchools(list, "stuhr").map((s) => s.id)).toEqual(["p2"]);
+  });
+});

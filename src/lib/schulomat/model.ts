@@ -727,3 +727,13 @@ export function chunkRows<T>(rows: T[], size = IMPORT_CHUNK_SIZE): T[][] {
   for (let i = 0; i < rows.length; i += size) chunks.push(rows.slice(i, i + size));
   return chunks;
 }
+
+export const ADMIN_PAGE_SIZE = 25;
+/** Admin table filter: name, city or postcode (from the stored address). */
+export function filterAdminSchools(schools: School[], query: string) {
+  const q = query.trim().toLocaleLowerCase("de");
+  if (!q) return schools;
+  return schools.filter((s) =>
+    [s.name, s.city, s.adresse ?? ""].some((v) => v.toLocaleLowerCase("de").includes(q)),
+  );
+}
