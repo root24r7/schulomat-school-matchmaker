@@ -68,6 +68,7 @@ import {
   modeLabels,
   addExtra,
   selectSchools,
+  wishSchoolMatches,
   distanceKm,
   isPrimarySchool,
   shortAddressLabel,
@@ -360,8 +361,8 @@ export function SchoolWizard() {
   const [printThanks, setPrintThanks] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const selection = useMemo(
-    () => selectSchools(matching, matching, extraIds),
-    [matching, extraIds],
+    () => selectSchools(matching, schools, extraIds),
+    [matching, schools, extraIds],
   );
   const favoriteSchools = matching.filter((school) => favoriteIds.includes(school.id));
   const visibleSchools = favoritesOnly ? favoriteSchools : selection.all;
@@ -376,6 +377,10 @@ export function SchoolWizard() {
       return next;
     });
   }
+  const rankOf = (id: string) => {
+    const i = selection.top.findIndex((top) => top.id === id);
+    return i >= 0 ? i + 1 : undefined;
+  };
   function openPrint() {
     setPrintView(true);
     setPrintThanks(false);
@@ -384,15 +389,13 @@ export function SchoolWizard() {
   const levelCriteria = criteriaFor(filters.level);
   const weighted = levelCriteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0).length;
   const reviewed = Object.values(priorities).filter((p) => p.reviewed).length;
-  const searchResults = matching
-    .filter(
-      (s) =>
-        schoolSearch.trim().length > 1 &&
-        s.name.toLocaleLowerCase("de").includes(schoolSearch.toLocaleLowerCase("de")) &&
-        !extraIds.includes(s.id) &&
-        !matching.slice(0, 5).some((m) => m.id === s.id),
-    )
-    .slice(0, 8);
+  const searchResults = wishSchoolMatches(
+    schools,
+    schoolSearch,
+    filters.level,
+    addressResult ? stateFromAddress(addressResult) : null,
+    [...extraIds, ...selection.top.map((m) => m.id)],
+  );
   function move(next: number) {
     if (step === 1 && next > 1 && (!addressResult || !filters.modes.length)) return;
     setStep(next);
@@ -1141,7 +1144,7 @@ export function SchoolWizard() {
                 onClick={openPrint}
               >
                 <Printer />
-                {t("Vergleichs-Tabelle als Printversion öffnen & drucken")}
+                {t("Bewertungsbogen drucken / als PDF speichern")}
               </Button>
             </div>
             {addressResult && (
@@ -1206,6 +1209,7 @@ export function SchoolWizard() {
                   key={s.id}
                   school={s}
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
+                  rank={favoritesOnly ? undefined : rankOf(s.id)}
                   priorities={priorities}
                   modes={filters.modes}
                   address={address}
@@ -1233,7 +1237,7 @@ export function SchoolWizard() {
               <section className="extra-picker">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="extraSearch" className="field-label mb-0">
-                    {t("Weitere Schule zum Vergleichen hinzufügen – max. 3")}
+                    {t("Eigene Wunschschule hinzufügen (aus allen Schulen im Bundesland)")}
                   </label>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {t("{count} von 3 gewählt", { count: extraIds.length })}
@@ -1277,7 +1281,7 @@ export function SchoolWizard() {
                 {extraIds.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {extraIds.map((id) => {
-                      const school = matching.find((s) => s.id === id);
+                      const school = schools.find((s) => s.id === id);
                       return school ? (
                         <span key={id} className="extra-chip">
                           {school.name}
@@ -1552,6 +1556,7 @@ export function SchoolWizard() {
             <Comparison
             level={filters.level}
             schools={visibleSchools}
+            ranks={favoritesOnly ? {} : Object.fromEntries(selection.top.map((s, i) => [s.id, i + 1]))}
             favoritesOnly={favoritesOnly}
             priorities={priorities}
             wishes={wishes}

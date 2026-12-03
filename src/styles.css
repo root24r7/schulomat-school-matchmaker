@@ -662,6 +662,27 @@ button {
   background: var(--muted);
   color: var(--muted-foreground);
 }
+.rank-badge {
+  display: inline-block;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  print-color-adjust: exact;
+}
+.dot-green { background: #2e9e5b; }
+.dot-yellow { background: #e8b923; }
+.dot-grey { background: #b5b5b5; }
+.compare-table td.note-cell { height: 46px; vertical-align: top; }
 .result-tabs {
   display: flex;
   gap: 6px;

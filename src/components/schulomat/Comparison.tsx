@@ -2,7 +2,6 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   criteriaFor,
   type Level,
-  eventLabel,
   fastestRoute,
   modeLabels,
   type School,
@@ -13,17 +12,18 @@ import type { Translator } from "@/lib/schulomat/i18n";
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 const BLANK = "________________";
 
+/** Traffic-light dot: green = strongly met, yellow = partly, grey = not applicable; unknown stays empty. */
 function featureCell(value: number | undefined, t: Translator) {
-  if (value === undefined) return { cls: "match-open", text: "" };
-  if (value >= 2) return { cls: "match-2", text: t("Volltreffer") };
-  if (value >= 1.5) return { cls: "match-1", text: t("Gut erfüllt") };
-  if (value >= 1) return { cls: "match-partial", text: t("Teilweise") };
-  return { cls: "match-0", text: t("Passt nicht") };
+  if (value === undefined) return null;
+  if (value >= 1.5) return { cls: "dot-green", text: t("Stark erfüllt") };
+  if (value >= 1) return { cls: "dot-yellow", text: t("Teilweise") };
+  return { cls: "dot-grey", text: t("Nicht zutreffend") };
 }
 
 /** Paper document: no links or web buttons, A4 landscape when printed. */
 export function Comparison({
   schools,
+  ranks = {},
   priorities,
   wishes,
   level,
@@ -33,15 +33,13 @@ export function Comparison({
 }: {
   level: Level;
   schools: School[];
+  ranks?: Record<string, number>;
   priorities: Priorities;
   wishes: string[];
   t: Translator;
   locale: string;
   favoritesOnly?: boolean;
 }) {
-  const dateLabel = (value: string | null) => eventLabel(value, undefined, locale);
-  const hasOpen = schools.some((s) => dateLabel(s.tag_der_offenen_tuer));
-  const hasEvening = schools.some((s) => dateLabel(s.elterninfoabend));
   const chosen = criteriaFor(level).filter((c) => (priorities[c.id]?.value ?? 0) > 0);
   const group = (title: string) => (
     <tr className="group-row">
@@ -60,7 +58,7 @@ export function Comparison({
   return (
     <div className="print-sheet">
       <h2 className="mb-1 text-xl font-bold">
-        {t(favoritesOnly ? "Schul-O-Mat · Eure Familien-Übersicht" : "Schul-O-Mat · Euer Schulvergleich")}
+        {t(favoritesOnly ? "Schul-O-Mat · Eure Familien-Übersicht" : "Bewertungsbogen drucken / als PDF speichern").replace(/ \/.*$/, "")}
       </h2>
       <p className="mb-3 text-xs text-muted-foreground">{t("Angaben bitte vor Ort prüfen.")}</p>
       {level === "primary" && (
@@ -70,10 +68,10 @@ export function Comparison({
         </p>
       )}
       <div className="mb-3 flex flex-wrap gap-3 text-[11px]">
-        <span className="legend match-2">{t("Volltreffer")}</span>
-        <span className="legend match-1">{t("Gut erfüllt")}</span>
-        <span className="legend match-partial">{t("Teilweise")}</span>
-        <span className="legend match-0">{t("Passt nicht")}</span>
+        <span className="flex items-center gap-1"><i className="dot dot-green" />{t("Stark erfüllt")}</span>
+        <span className="flex items-center gap-1"><i className="dot dot-yellow" />{t("Teilweise")}</span>
+        <span className="flex items-center gap-1"><i className="dot dot-grey" />{t("Nicht zutreffend")}</span>
+        <span>✎ {t("Platz für Notizen nach dem Besuch")}</span>
       </div>
       <div className="compare-scroll">
         <table className="compare-table">
@@ -82,14 +80,14 @@ export function Comparison({
               <th>{t("Kriterium")}</th>
               <th>{t("Eure Priorität")}</th>
               {schools.map((s) => (
-                <th key={s.id}>{s.name}</th>
+                <th key={s.id}>
+                  {ranks[s.id] && <span className="rank-badge mb-1">{t("Rang {rank}", { rank: ranks[s.id]! })}</span>}
+                  <span className="block">{s.name}</span>
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {hasOpen || hasEvening ? group("Besichtigungstermine") : null}
-            {hasOpen && textRow("Tag der offenen Tür", "–", (s) => dateLabel(s.tag_der_offenen_tuer) ?? "")}
-            {hasEvening && textRow("Elterninfoabend", "–", (s) => dateLabel(s.elterninfoabend) ?? "")}
             {group("Eure Kriterien")}
             {chosen.length === 0 && textRow("Keine Kriterien gewählt", "–", () => "–")}
             {chosen.map((c) => (
@@ -99,8 +97,13 @@ export function Comparison({
                 {schools.map((s) => {
                   const cell = featureCell(s.features[c.id], t);
                   return (
-                    <td key={s.id} className={cell.cls}>
-                      {cell.text}
+                    <td key={s.id} className="note-cell">
+                      {cell && (
+                        <span className="flex items-center gap-1.5">
+                          <i className={`dot ${cell.cls}`} />
+                          {cell.text}
+                        </span>
+                      )}
                     </td>
                   );
                 })}
@@ -121,6 +124,8 @@ export function Comparison({
             {[...wishes.filter(Boolean), "Bauchgefühl"].map((w) =>
               textRow(w, "1–3 Sterne", () => BLANK, w === "Bauchgefühl"),
             )}
+            {group("Eigene Kriterien")}
+            {[1, 2, 3].map((n) => textRow(t("Eigenes Kriterium {n}", { n }), "1–3 Sterne", () => BLANK, false))}
             {textRow("Unsere Reihenfolge", "1.–3. Wunsch", () => BLANK)}
           </tbody>
         </table>

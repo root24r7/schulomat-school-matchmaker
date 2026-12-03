@@ -1,6 +1,5 @@
 import {
   Building2,
-  CalendarDays,
   CheckCircle2,
   Clock3,
   ExternalLink,
@@ -12,11 +11,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  eventLabel,
   fastestRoute,
   mapsLink,
   matchReasons,
-  matchScore,
   modeLabels,
   type Mode,
   type Priorities,
@@ -29,6 +26,7 @@ export const PAYPAL_URL = "https://www.paypal.com/paypalme/Root24r7/2";
 export function SchoolCard({
   school: s,
   extra,
+  rank,
   priorities,
   modes,
   address,
@@ -43,6 +41,7 @@ export function SchoolCard({
   live: boolean;
   school: School;
   extra: boolean;
+  rank?: number;
   priorities: Priorities;
   modes: Mode[];
   address: string;
@@ -53,11 +52,8 @@ export function SchoolCard({
   t: Translator;
   locale: string;
 }) {
-  const score = matchScore(s, priorities);
   const route = fastestRoute(s, modes);
   const reasons = matchReasons(s, priorities, t, t("teilweise"));
-  const openDay = eventLabel(s.tag_der_offenen_tuer, undefined, locale);
-  const infoEvening = eventLabel(s.elterninfoabend, undefined, locale);
   return (
     <article className="school-card">
       <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -92,10 +88,7 @@ export function SchoolCard({
         </div>
       </div>
       <h2>{s.name}</h2>
-      <div className="score mt-3">
-        {score.percent === null ? "–" : `${score.percent} %`}
-        <small>{t("Übereinstimmung")}</small>
-      </div>
+      {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
       <ul className="school-facts">
         {route && (
           <li>
@@ -139,22 +132,6 @@ export function SchoolCard({
               </li>
             ))}
           </ul>
-        </div>
-      )}
-      {(openDay || infoEvening) && (
-        <div className="mt-4 grid gap-1 text-xs">
-          {openDay && (
-            <span className="flex items-center gap-2">
-              <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
-              {t("Tag der offenen Tür:")} <strong>{openDay}</strong>
-            </span>
-          )}
-          {infoEvening && (
-            <span className="flex items-center gap-2">
-              <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
-              {t("Elterninfoabend:")} <strong>{infoEvening}</strong>
-            </span>
-          )}
         </div>
       )}
       <div className="mt-4 grid gap-2">

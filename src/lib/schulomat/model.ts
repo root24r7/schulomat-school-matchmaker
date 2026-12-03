@@ -374,6 +374,27 @@ export function selectSchools(sortedEligible: School[], all: School[], extraIds:
     .filter((s): s is School => !!s && !top.some((t) => t.id === s.id));
   return { top, extras, all: [...top, ...extras] };
 }
+/** Wish-school search: every catalog school of the chosen level in the household's state, regardless of radius or criteria. */
+export function wishSchoolMatches(
+  catalog: School[],
+  query: string,
+  level: Level,
+  state: string | null,
+  excludeIds: string[],
+  limit = 8,
+) {
+  const q = query.trim().toLocaleLowerCase("de");
+  if (q.length < 2) return [];
+  return catalog
+    .filter(
+      (s) =>
+        isPrimarySchool(s) === (level === "primary") &&
+        (!state || s.state === state) &&
+        !excludeIds.includes(s.id) &&
+        s.name.toLocaleLowerCase("de").includes(q),
+    )
+    .slice(0, limit);
+}
 export function addExtra(ids: string[], id: string) {
   return ids.length >= MAX_EXTRA || ids.includes(id) ? ids : [...ids, id];
 }
