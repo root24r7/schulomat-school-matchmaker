@@ -25,6 +25,7 @@ import { GeocodeControl } from "./GeocodeControl";
 import { bundeslaender, groupByBundesland } from "@/data/schoolsPool";
 import {
   catalogStats,
+  chunkRows,
   csvColumns,
   csvToSchools,
   eventLabel,
@@ -63,11 +64,14 @@ export function AdminPanel() {
   const [copied, setCopied] = useState(false);
   const [monthly, setMonthly] = useState<string | null>(null);
   const clear = useMutation({
-    mutationFn: () => clearFn({ data: { pin } }),
-    onSuccess: async ({ removed }) => {
-      setSchools([]);
+    mutationFn: (state?: string) => clearFn({ data: state ? { pin, state } : { pin } }),
+    onSuccess: async ({ removed }, state) => {
+      setSchools((rows) => (state ? (rows ?? []).filter((s) => s.state !== state) : []));
       await queryClient.invalidateQueries({ queryKey: ["schools"] });
-      setMessage({ ok: true, lines: [`${removed} Schulen gelöscht. Der Datenpool ist leer.`] });
+      setMessage({
+        ok: true,
+        lines: [state ? `${removed} Schulen aus ${state} gelöscht.` : `${removed} Schulen gelöscht. Der Datenpool ist leer.`],
+      });
     },
   });
   function afterLogin(rows: School[]) {
@@ -91,8 +95,22 @@ export function AdminPanel() {
     }
   }
   const upload = useMutation({
-    mutationFn: (rows: School[]) => importFn({ data: { pin, schools: rows } }),
+    mutationFn: async (rows: School[]) => {
+      const chunks = chunkRows(rows);
+      let added = 0;
+      let updated = 0;
+      for (const [i, chunk] of chunks.entries()) {
+        setProgress({ done: i, total: chunks.length });
+        const res = await importFn({ data: { pin, schools: chunk } });
+        added += res.added;
+        updated += res.updated;
+      }
+      setProgress(null);
+      return { added, updated };
+    },
+    onError: () => setProgress(null),
   });
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   async function handleFile(file: File) {
     if (!schools) return;
@@ -199,7 +217,7 @@ export function AdminPanel() {
         </Button>
         <Button asChild disabled={upload.isPending || geocoding}>
           <label className="cursor-pointer">
-            <Upload /> {upload.isPending ? "Lade hoch …" : "CSV-Datei hochladen"}
+            <Upload /> {upload.isPending ? (progress ? `Speichere Paket ${progress.done + 1} von ${progress.total} …` : "Lade hoch …") : "CSV-Datei hochladen"}
             <input
               type="file"
               accept=".csv,text/csv"
@@ -239,12 +257,35 @@ export function AdminPanel() {
                 `Wirklich alle ${schools.length} Schulen löschen? Sichere vorher den Datenpool als CSV.`,
               )
             )
-              clear.mutate();
+              clear.mutate(undefined);
           }}
         >
           <Trash2 /> Alle Schuldaten löschen (Datenpool leeren)
         </Button>
       </div>
+      {Object.entries(catalogStats(schools).perState).some(([, n]) => n > 0) && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {Object.entries(catalogStats(schools).perState)
+            .filter(([, n]) => n > 0)
+            .map(([state, n]) => (
+              <span key={state} className="flex items-center gap-2 rounded-md border border-border px-3 py-1 text-sm">
+                {state}: {n.toLocaleString("de-DE")}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto min-h-9 text-destructive"
+                  disabled={clear.isPending || upload.isPending || geocoding}
+                  onClick={() => {
+                    if (window.confirm(`Wirklich alle ${n} Schulen aus ${state} löschen? Andere Bundesländer bleiben erhalten.`))
+                      clear.mutate(state);
+                  }}
+                >
+                  <Trash2 /> Nur {state} löschen
+                </Button>
+              </span>
+            ))}
+        </div>
+      )}
       {message && (
         <div
           role="status"

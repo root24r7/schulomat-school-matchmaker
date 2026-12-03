@@ -719,3 +719,11 @@ export function catalogStats(schools: School[]) {
   }
   return { total: schools.length, perState };
 }
+
+/** Rows per save request, so large CSV files never hit request or timeout limits. */
+export const IMPORT_CHUNK_SIZE = 250;
+export function chunkRows<T>(rows: T[], size = IMPORT_CHUNK_SIZE): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < rows.length; i += size) chunks.push(rows.slice(i, i + size));
+  return chunks;
+}

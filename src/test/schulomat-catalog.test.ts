@@ -7,7 +7,7 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     from: (table: string) => {
       if (table !== "schools") throw new Error("Unexpected table");
-      return { select: () => ({ order }) };
+      return { select: () => ({ order: () => ({ range: order }) }) };
     },
   }),
 }));

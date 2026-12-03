@@ -174,3 +174,12 @@ describe("Wunschschule", () => {
     expect(wishSchoolMatches(list, "lessing", "secondary", "Bremen", ["w3"]).map((s) => s.id)).toEqual(["w1"]);
   });
 });
+import { chunkRows } from "@/lib/schulomat/model";
+describe("CSV-Speichern in Paketen", () => {
+  it("splits 1,501 rows into 7 packages of at most 250", () => {
+    const chunks = chunkRows(Array.from({ length: 1501 }, (_, i) => i));
+    expect(chunks).toHaveLength(7);
+    expect(chunks.every((c) => c.length <= 250)).toBe(true);
+    expect(chunks.flat()).toHaveLength(1501);
+  });
+});

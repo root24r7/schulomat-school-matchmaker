@@ -27,8 +27,14 @@ function publicClient() {
 
 export const getSchools = createServerFn({ method: "GET" }).handler(async () => {
   const client = publicClient();
-  const { data, error } = await client.from("schools").select("id,data").order("id");
-  if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
+  // The Data API returns at most 1000 rows per request, so read the catalog page by page.
+  const data: { id: string; data: unknown }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await client.from("schools").select("id,data").order("id").range(from, from + 999);
+    if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
+    data.push(...(page ?? []));
+    if (!page || page.length < 1000) break;
+  }
   return (data ?? []).map((row) =>
     schoolSchema.parse({
       ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data)

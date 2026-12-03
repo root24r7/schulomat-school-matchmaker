@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { schoolSchema, states } from "./model";
+import { IMPORT_CHUNK_SIZE, schoolSchema, states } from "./model";
 import {
   checkPin,
   clearSchools,
@@ -21,7 +21,7 @@ export const adminListSchools = createServerFn({ method: "POST" })
 
 export const adminImportSchools = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
-    z.object({ pin, schools: z.array(schoolSchema).max(2000) }).parse(d),
+    z.object({ pin, schools: z.array(schoolSchema).max(IMPORT_CHUNK_SIZE) }).parse(d),
   )
   .handler(async ({ data }) => {
     checkPin(data.pin);
@@ -30,10 +30,12 @@ export const adminImportSchools = createServerFn({ method: "POST" })
 
 const pinOnly = (d: unknown) => z.object({ pin }).parse(d);
 export const adminClearSchools = createServerFn({ method: "POST" })
-  .inputValidator(pinOnly)
+  .inputValidator((d: unknown) =>
+    z.object({ pin, state: z.enum(states as [string, ...string[]]).optional() }).parse(d),
+  )
   .handler(async ({ data }) => {
     checkPin(data.pin);
-    return { removed: await clearSchools() };
+    return { removed: await clearSchools(data.state) };
   });
 export const adminGeocode = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ pin, id: z.string().min(1).max(100) }).parse(d))
