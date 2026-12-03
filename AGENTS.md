@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep the school wizard at `/` and its session-only state in the wizard; never persist household addresses or visit ratings.
+- Store the public school catalog in Cloud and read it via a public server function with SELECT-only RLS, so no privileged client enters the UI.
+- Keep eligibility and scoring as pure functions in the school domain module and test hard filters independently of presentation.
+- Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
+- Display provided travel times as examples, not address-derived routes; unverified school data stays missing rather than fabricated.
+- Render the print comparison outside modal portals so the A4 landscape sheet can print while application controls remain hidden.

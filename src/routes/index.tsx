@@ -1,23 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { schoolsQuery } from "@/lib/schulomat/queries";
+import { SchoolWizard } from "@/components/schulomat/SchoolWizard";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  loader: ({ context }) => context.queryClient.ensureQueryData(schoolsQuery),
+  head: () => ({
+    meta: [
+      { title: "Schulomat – Findet die passende weiterführende Schule" },
+      {
+        name: "description",
+        content:
+          "Vergleicht weiterführende Schulen nach Schulweg, Abschlüssen und euren persönlichen Prioritäten. Gemeinsam entscheiden – ohne Anmeldung.",
+      },
+      { property: "og:title", content: "Schulomat – Eure Wünsche. Euer Schulvergleich." },
+      {
+        property: "og:description",
+        content:
+          "Ein übersichtlicher Schulvergleich für Familien: Ausgangslage wählen, Prioritäten festlegen und Schulen vergleichen.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: SchoolWizard,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}

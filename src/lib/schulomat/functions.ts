@@ -1,0 +1,119 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { schoolSchema } from "./model";
+import type { Database } from "@/integrations/supabase/types";
+
+export const getSchools = createServerFn({ method: "GET" }).handler(async () => {
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key)
+    throw new Error(
+      "Die Schuldaten sind gerade nicht erreichbar. Bitte versuche es später erneut.",
+    );
+  const client = createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
+          headers.delete("Authorization");
+        headers.set("apikey", key);
+        return fetch(input, { ...init, headers });
+      },
+    },
+  });
+  const { data, error } = await client.from("schools").select("id,data").order("id");
+  if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
+  return (data ?? []).map((row) =>
+    schoolSchema.parse({
+      ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data)
+        ? row.data
+        : {}),
+      id: row.id,
+    }),
+  );
+});
+
+// Nominatim's public service does not allow autocomplete: search only on explicit submission.
+export const searchAddress = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ query: z.string().trim().min(5).max(250) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams({
+      q: data.query,
+      format: "jsonv2",
+      countrycodes: "de",
+      addressdetails: "1",
+      limit: "5",
+    });
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+      headers: { "User-Agent": "Schulomat/1.0 (school comparison)", "Accept-Language": "de" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok)
+      throw new Error(
+        `Adresssuche gerade nicht verfügbar (${response.status}). Bitte später erneut versuchen.`,
+      );
+    return z
+      .array(
+        z.object({
+          place_id: z.number(),
+          display_name: z.string(),
+          lat: z.string(),
+          lon: z.string(),
+        }),
+      )
+      .parse(await response.json());
+  });
+export type AddressResult = Awaited<ReturnType<typeof searchAddress>>[number];
+export const nearestStop = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({ lat: z.coerce.number().min(47).max(56), lon: z.coerce.number().min(5).max(16) })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const query = `[out:json][timeout:15];(nwr["highway"="bus_stop"](around:500,${data.lat},${data.lon});nwr["railway"="station"](around:500,${data.lat},${data.lon});nwr["railway"="tram_stop"](around:500,${data.lat},${data.lon}););out center;`;
+    const response = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: {
+        "User-Agent": "Schulomat/1.0 (school comparison)",
+        Accept: "application/json",
+      },
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw new Error("Die Haltestellensuche ist gerade nicht verfügbar.");
+    const body = z
+      .object({
+        elements: z.array(
+          z.object({
+            lat: z.number().optional(),
+            lon: z.number().optional(),
+            center: z.object({ lat: z.number(), lon: z.number() }).optional(),
+            tags: z.record(z.string(), z.string()).optional(),
+          }),
+        ),
+      })
+      .parse(await response.json());
+    const stops = body.elements
+      .flatMap((e) => {
+        const lat = e.lat ?? e.center?.lat;
+        const lon = e.lon ?? e.center?.lon;
+        const name = e.tags?.["name"];
+        if (lat === undefined || lon === undefined || !name) return [];
+        const radians = Math.PI / 180;
+        const a =
+          Math.sin(((lat - data.lat) * radians) / 2) ** 2 +
+          Math.cos(data.lat * radians) *
+            Math.cos(lat * radians) *
+            Math.sin(((lon - data.lon) * radians) / 2) ** 2;
+        return [
+          { name, distance: Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) },
+        ];
+      })
+      .sort((a, b) => a.distance - b.distance);
+    return stops[0] ?? null;
+  });
