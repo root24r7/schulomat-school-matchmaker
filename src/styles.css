@@ -105,6 +105,7 @@
   --warning: oklch(0.52 0.1 80);
   --warning-soft: oklch(0.97 0.05 90);
   --overlay: oklch(0.2 0.02 150 / 45%);
+  --accent-strong: oklch(0.88 0.07 150);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -526,10 +527,12 @@ button {
   gap: 3px;
 }
 .priority-levels button {
-  font-size: 10px;
-  padding: 5px;
+  font-size: 12px;
+  padding: 6px;
   white-space: normal;
-  height: 34px;
+  height: 44px;
+  border: 1px solid var(--border);
+  background: var(--card);
 }
 .priority-levels button[aria-pressed="true"] {
   background: var(--primary);
@@ -583,7 +586,7 @@ button {
   margin-block: 18px;
   font-size: 13px;
 }
-.school-facts > div {
+.school-facts > li {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -644,10 +647,11 @@ button {
 }
 .match-2 {
   background: var(--primary);
+  font-weight: 600;
   color: var(--primary-foreground);
 }
 .match-1 {
-  background: var(--secondary);
+  background: var(--accent-strong);
   color: var(--secondary-foreground);
 }
 .match-partial {
@@ -658,8 +662,89 @@ button {
   background: var(--muted);
   color: var(--muted-foreground);
 }
-.print-only {
-  display: none;
+.print-cta {
+  margin-bottom: 22px;
+}
+.extra-picker {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px dashed var(--input);
+  border-radius: 8px;
+  background: var(--card);
+}
+.extra-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  padding-left: 12px;
+  font-size: 13px;
+}
+.support-box {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--secondary);
+}
+.print-view {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: auto;
+  background: var(--background);
+  padding: 16px;
+}
+.print-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 1180px;
+  margin: 0 auto 16px;
+}
+.print-sheet {
+  max-width: 1180px;
+  margin-inline: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+}
+.compare-scroll {
+  overflow-x: auto;
+}
+.compare-table thead th:first-child,
+.compare-table tbody th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.compare-table .group-row th {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.legend {
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.match-open {
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+.print-footer {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
 @media (max-width: 900px) {
   .workspace {
@@ -752,7 +837,34 @@ button {
     padding: 20px;
   }
   .form-actions {
-    flex-wrap: wrap;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin-inline: -20px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    flex-wrap: nowrap;
+  }
+  .form-actions > span {
+    display: none;
+  }
+  .form-actions > .next-button {
+    flex: 1;
+  }
+  .priority-levels button {
+    font-size: 11px;
+  }
+  .compare-table th,
+  .compare-table td {
+    min-width: 130px;
+  }
+  .print-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .print-footer p {
+    text-align: left;
   }
   .form-actions > .next-button {
     margin-left: auto;
@@ -792,18 +904,28 @@ button {
   .app-footer,
   .stepper,
   .intro,
+  main,
   .result-page {
     display: none !important;
   }
-  .print-only {
-    display: block;
+  .print-view {
+    position: static;
+    overflow: visible;
+    padding: 0;
+    background: var(--card);
   }
   .print-sheet {
     display: block !important;
     width: 100%;
+    max-width: none;
+    border: 0;
+    padding: 0;
   }
-  .print-sheet > .overflow-x-auto {
+  .compare-scroll {
     overflow: visible;
+  }
+  .compare-table th:first-child {
+    position: static;
   }
   .compare-table {
     font-size: 7pt;
@@ -822,4 +944,9 @@ button {
   tr {
     break-inside: avoid;
   }
+}
+.review-due td,
+.review-due th {
+  background: var(--warning-soft);
+  color: var(--warning);
 }

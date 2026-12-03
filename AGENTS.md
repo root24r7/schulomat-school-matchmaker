@@ -36,3 +36,7 @@ use the editor.
 - Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
 - Display provided travel times as examples, not address-derived routes; unverified school data stays missing rather than fabricated.
 - Render the print comparison outside modal portals so the A4 landscape sheet can print while application controls remain hidden.
+- Results show the top 5 eligible schools plus at most 3 user-picked extras (`selectSchools`), so the comparison stays readable and printable.
+- The print view is a full-screen in-page document without links; only `.print-view` prints, A4 landscape.
+- New school fields live in the `schools.data` JSON validated by `schoolSchema`, avoiding schema migrations for catalog fields.
+- The data admin (`/schuldaten`) checks its PIN only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.

@@ -89,6 +89,11 @@ export const schoolSchema = z.object({
   source: z.string(),
   grades: z.array(z.number()).optional(),
   custom: z.boolean().optional(),
+  schulstufe: z.string().default("weiterführend"),
+  website_url: z.string().nullable().default(null),
+  tag_der_offenen_tuer: z.string().nullable().default(null),
+  elterninfoabend: z.string().nullable().default(null),
+  zuletzt_geprueft: z.string().nullable().default(null),
 });
 export type School = z.infer<typeof schoolSchema>;
 export type Filters = {
@@ -212,4 +217,210 @@ export function matchScore(
 }
 export function mapsLink(address: string, school: School) {
   return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(address)}&destination=${encodeURIComponent(school.name + ", " + school.city)}&travelmode=transit`;
+}
+
+export const MAX_EXTRA = 3;
+export const TOP_COUNT = 5;
+/** Top 5 eligible schools (already sorted) plus up to 3 extra schools, without duplicates. */
+export function selectSchools(sortedEligible: School[], all: School[], extraIds: string[]) {
+  const top = sortedEligible.slice(0, TOP_COUNT);
+  const extras = extraIds
+    .slice(0, MAX_EXTRA)
+    .map((id) => all.find((s) => s.id === id))
+    .filter((s): s is School => !!s && !top.some((t) => t.id === s.id));
+  return { top, extras, all: [...top, ...extras] };
+}
+export function addExtra(ids: string[], id: string) {
+  return ids.length >= MAX_EXTRA || ids.includes(id) ? ids : [...ids, id];
+}
+/** Up to 3 of the family's priorities this school fulfils best (very important first). */
+export function matchReasons(school: School, priorities: Priorities) {
+  return criteria
+    .map((c) => ({ label: c.label, weight: priorities[c.id]?.value ?? 0, f: school.features[c.id] }))
+    .filter((r) => r.weight > 0 && (r.f ?? 0) > 0)
+    .sort((a, b) => b.weight * (b.f ?? 0) - a.weight * (a.f ?? 0))
+    .slice(0, 3)
+    .map((r) => (r.f === 2 ? r.label : `${r.label} (teilweise)`));
+}
+function parseDate(value: string | null) {
+  if (!value) return null;
+  const d = new Date(`${value.slice(0, 10)}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+function startOfDay(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+/** Visit date label: missing → null; past → "Neuer Termin folgt". */
+export function eventLabel(value: string | null, today = new Date()) {
+  const d = parseDate(value);
+  if (!d) return null;
+  if (d < startOfDay(today)) return "Neuer Termin folgt";
+  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+/** Freshness guard: returns reasons why a school needs a review (empty = up to date). */
+export function reviewReasons(school: School, today = new Date()) {
+  const reasons: string[] = [];
+  const now = startOfDay(today);
+  for (const [key, label] of [
+    ["tag_der_offenen_tuer", "Tag der offenen Tür abgelaufen"],
+    ["elterninfoabend", "Elterninfoabend abgelaufen"],
+  ] as const) {
+    const d = parseDate(school[key]);
+    if (d && d < now) reasons.push(label);
+  }
+  const checked = parseDate(school.zuletzt_geprueft);
+  if (!checked) {
+    reasons.push("Noch nie geprüft");
+    return reasons;
+  }
+  const yearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+  if (checked < yearAgo) reasons.push("Prüfung älter als 12 Monate");
+  const primary = school.schulstufe.toLocaleLowerCase("de").includes("grund");
+  const cutoff = new Date(now.getFullYear(), primary ? 6 : 9, 1);
+  if (now >= cutoff && checked < cutoff)
+    reasons.push(primary ? "Stichtag 1. Juli überschritten" : "Stichtag 1. Oktober überschritten");
+  return reasons;
+}
+
+/* ---------- CSV ---------- */
+const modes: Mode[] = ["walk", "bike", "direct", "transit", "car"];
+export const csvColumns = [
+  "id",
+  "name",
+  "schulstufe",
+  "state",
+  "city",
+  "type",
+  "upper",
+  "private",
+  "students",
+  "size",
+  "building",
+  "special",
+  "connection",
+  "website_url",
+  "tag_der_offenen_tuer",
+  "elterninfoabend",
+  "zuletzt_geprueft",
+  "source",
+  ...modes.map((m) => `zeit_${m}`),
+  "features",
+] as const;
+const requiredColumns = ["id", "name", "state", "city", "type", "source"];
+function esc(v: unknown) {
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+export function schoolsToCsv(schools: School[]) {
+  const rows = schools.map((s) =>
+    csvColumns
+      .map((c) => {
+        if (c.startsWith("zeit_")) return esc(s.times[c.slice(5)]);
+        if (c === "features") return esc(Object.keys(s.features).length ? JSON.stringify(s.features) : "");
+        if (c === "upper") return esc(s.upper === null ? "" : s.upper ? "ja" : "nein");
+        if (c === "private") return esc(s.private ? "ja" : "nein");
+        return esc(s[c as keyof School] as unknown);
+      })
+      .join(";"),
+  );
+  return [csvColumns.join(";"), ...rows].join("\n");
+}
+export function parseCsvRows(text: string) {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const sep = text.split("\n")[0]?.includes(";") ? ";" : ",";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === sep) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      if (row.some((c) => c.trim())) rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim())) rows.push(row);
+  return rows;
+}
+const yes = (v: string) => ["ja", "true", "1", "x"].includes(v.trim().toLowerCase());
+/** Parses an upload, checks columns and skips duplicates (same id or same name + city). */
+export function csvToSchools(text: string, existing: School[]) {
+  const [header, ...body] = parseCsvRows(text.replace(/^\uFEFF/, ""));
+  if (!header) return { schools: [], errors: ["Die Datei ist leer."], duplicates: [] as string[] };
+  const cols = header.map((h) => h.trim());
+  const missing = requiredColumns.filter((c) => !cols.includes(c));
+  const unknown = cols.filter((c) => !(csvColumns as readonly string[]).includes(c));
+  const errors: string[] = [];
+  if (missing.length) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
+  if (unknown.length) errors.push(`Unbekannte Spalten: ${unknown.join(", ")}`);
+  if (errors.length) return { schools: [], errors, duplicates: [] as string[] };
+  const key = (s: { name: string; city: string }) =>
+    `${s.name.trim().toLocaleLowerCase("de")}|${s.city.trim().toLocaleLowerCase("de")}`;
+  const seenIds = new Set(existing.map((s) => s.id));
+  const seenKeys = new Set(existing.map(key));
+  const schools: School[] = [];
+  const duplicates: string[] = [];
+  body.forEach((cells, index) => {
+    const get = (c: string) => (cells[cols.indexOf(c)] ?? "").trim();
+    const times: Record<string, number> = {};
+    for (const m of modes) {
+      const n = Number(get(`zeit_${m}`).replace(",", "."));
+      if (get(`zeit_${m}`) && Number.isFinite(n)) times[m] = n;
+    }
+    let features: Record<string, number> = {};
+    try {
+      features = get("features") ? z.record(z.string(), z.number()).parse(JSON.parse(get("features"))) : {};
+    } catch {
+      errors.push(`Zeile ${index + 2}: Spalte „features“ ist kein gültiges JSON.`);
+      return;
+    }
+    const opt = (c: string) => get(c) || undefined;
+    const parsed = schoolSchema.safeParse({
+      id: get("id"),
+      name: get("name"),
+      state: get("state"),
+      city: get("city"),
+      type: get("type"),
+      source: get("source"),
+      schulstufe: opt("schulstufe"),
+      upper: get("upper") ? yes(get("upper")) : null,
+      private: yes(get("private")),
+      students: get("students") ? Number(get("students")) : null,
+      size: opt("size"),
+      building: opt("building"),
+      special: opt("special"),
+      connection: opt("connection"),
+      website_url: get("website_url") || null,
+      tag_der_offenen_tuer: get("tag_der_offenen_tuer") || null,
+      elterninfoabend: get("elterninfoabend") || null,
+      zuletzt_geprueft: get("zuletzt_geprueft") || null,
+      times,
+      features,
+    });
+    if (!parsed.success || !parsed.data.id || !parsed.data.name) {
+      errors.push(`Zeile ${index + 2}: Pflichtangaben fehlen oder sind ungültig.`);
+      return;
+    }
+    if (seenIds.has(parsed.data.id) || seenKeys.has(key(parsed.data))) {
+      duplicates.push(parsed.data.name);
+      return;
+    }
+    seenIds.add(parsed.data.id);
+    seenKeys.add(key(parsed.data));
+    schools.push(parsed.data);
+  });
+  return { schools, errors, duplicates };
 }

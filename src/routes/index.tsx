@@ -6,13 +6,13 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(schoolsQuery),
   head: () => ({
     meta: [
-      { title: "Schulomat – Findet die passende weiterführende Schule" },
+      { title: "Schul-O-Mat – Findet die passende weiterführende Schule" },
       {
         name: "description",
         content:
           "Vergleicht weiterführende Schulen nach Schulweg, Abschlüssen und euren persönlichen Prioritäten. Gemeinsam entscheiden – ohne Anmeldung.",
       },
-      { property: "og:title", content: "Schulomat – Eure Wünsche. Euer Schulvergleich." },
+      { property: "og:title", content: "Schul-O-Mat – Eure Wünsche. Euer Schulvergleich." },
       {
         property: "og:description",
         content:

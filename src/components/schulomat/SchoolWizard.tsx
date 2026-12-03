@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
   GraduationCap,
   MapPin,
@@ -26,6 +27,7 @@ import {
   Building2,
   CalendarDays,
   ExternalLink,
+  Compass,
   Star,
   Printer,
   Coffee,
@@ -57,12 +59,15 @@ import {
   schoolSchema,
   states,
   modeLabels,
+  addExtra,
+  selectSchools,
   type School,
   type Mode,
   type Goal,
   type Grade,
 } from "@/lib/schulomat/model";
 import { Comparison } from "./Comparison";
+import { SchoolCard, PAYPAL_URL } from "./SchoolCard";
 import schoolImage from "@/assets/schulalltag.jpg.asset.json";
 
 const goals: { id: Goal; name: string; detail: string; icon: typeof GraduationCap }[] = [
@@ -172,6 +177,16 @@ export function SchoolWizard() {
         ),
     [schools, filters, priorities, ratings],
   );
+  const [extraIds, setExtraIds] = useState<string[]>([]);
+  const [printView, setPrintView] = useState(false);
+  const selection = useMemo(
+    () => selectSchools(matching, schools, extraIds),
+    [matching, schools, extraIds],
+  );
+  function openPrint() {
+    setPrintView(true);
+    window.scrollTo({ top: 0 });
+  }
   const weighted = criteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0).length;
   const reviewed = Object.values(priorities).filter((p) => p.reviewed).length;
   const searchResults = schools
@@ -179,7 +194,8 @@ export function SchoolWizard() {
       (s) =>
         schoolSearch.trim().length > 1 &&
         s.name.toLocaleLowerCase("de").includes(schoolSearch.toLocaleLowerCase("de")) &&
-        !filters.pinned.includes(s.id),
+        !extraIds.includes(s.id) &&
+        !matching.slice(0, 5).some((m) => m.id === s.id),
     )
     .slice(0, 8);
   function move(next: number) {
@@ -254,7 +270,7 @@ export function SchoolWizard() {
       custom: true,
     });
     setCustomSchools((s) => [...s, school]);
-    pin(id);
+    setExtraIds((ids) => addExtra(ids, id));
     setCustomDialog(false);
     setCustomName("");
     setCustomError("");
@@ -269,31 +285,19 @@ export function SchoolWizard() {
   }
   const headings =
     step === 1
-      ? [
-          "EURE AUSWAHL",
-          "Welche Schule passt zu euch?",
-          "Zuerst schauen wir, wo ihr sucht und was zu eurem Alltag passt.",
-        ]
+      ? ["AUSGANGSLAGE", "Wo sucht ihr?", "Ort, Abschluss und Schulweg wählen."]
       : step === 2
-        ? [
-            "EURE PRIORITÄTEN",
-            "Was ist euch wirklich wichtig?",
-            "Jede Familie ist anders. Legt gemeinsam fest, worauf es euch ankommt.",
-          ]
-        : [
-            "EUER SCHULVERGLEICH",
-            "Diese Schulen kommen infrage.",
-            "Vergleicht eure Möglichkeiten – und nehmt eure Fragen mit zum Schulbesuch.",
-          ];
+        ? ["PRIORITÄTEN", "Was ist euch wichtig?", "Jeden Punkt kurz einstufen."]
+        : ["ERGEBNIS", "Eure passenden Schulen", "Top 5 nach eurer Übereinstimmung."];
   return (
     <>
       <header className="app-header no-print">
         <div className="page-width flex h-full items-center justify-between">
-          <a href="/" className="brand" aria-label="Schulomat Startseite">
+          <a href="/" className="brand" aria-label="Schul-O-Mat Startseite">
             <span className="brand-icon">
-              <GraduationCap size={25} />
+              <Compass size={22} />
             </span>
-            schulomat<span className="text-primary">.</span>
+            Schul-O-Mat
           </a>
           <div className="flex items-center gap-6">
             <span className="header-tag flex items-center gap-2 text-xs text-muted-foreground">
@@ -303,8 +307,8 @@ export function SchoolWizard() {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Über Schulomat"
-              title="Über Schulomat"
+              aria-label="Über Schul-O-Mat"
+              title="Über Schul-O-Mat"
               onClick={() => setModal("about")}
             >
               <CircleHelp size={20} />
@@ -501,8 +505,7 @@ export function SchoolWizard() {
                     {stopStatus && <p className="field-note">{stopStatus}</p>}
                     <p className="field-note">
                       <LockKeyhole />
-                      Deine Adresse wird nur zur Berechnung deines Schulwegs genutzt und nicht
-                      gespeichert.
+                      Nur für den Schulweg. Wird nicht gespeichert.
                     </p>
                   </Section>
                   <Section icon={GraduationCap} title="Welcher Abschluss soll möglich sein?">
@@ -535,9 +538,6 @@ export function SchoolWizard() {
                         <label htmlFor="private" className="field-label mb-1">
                           Privatschulen / freie Schulen einbeziehen?
                         </label>
-                        <p className="text-xs text-muted-foreground">
-                          Standardmäßig vergleichen wir öffentliche Schulen.
-                        </p>
                       </div>
                       <Switch
                         id="private"
@@ -602,77 +602,6 @@ export function SchoolWizard() {
                       <span>45 Minuten</span>
                     </div>
                   </Section>
-                  <Section icon={Plus} title="Eine bestimmte Schule mit vergleichen" optional>
-                    <div className="relative">
-                      <Search size={17} className="absolute left-3 top-3.5 text-muted-foreground" />
-                      <input
-                        className="field pl-10"
-                        aria-label="Bestimmte Schule gezielt mit vergleichen"
-                        placeholder="Schulname eingeben …"
-                        value={schoolSearch}
-                        onChange={(e) => setSchoolSearch(e.target.value)}
-                      />
-                    </div>
-                    {searchResults.length > 0 && (
-                      <div className="mt-2 divide-y rounded-md border border-border bg-card">
-                        {searchResults.map((s) => (
-                          <Button
-                            key={s.id}
-                            variant="ghost"
-                            className="h-auto w-full justify-between whitespace-normal py-3 text-left text-xs"
-                            onClick={() => pin(s.id)}
-                          >
-                            <span>
-                              {s.name}
-                              <small className="block text-muted-foreground">{s.city}</small>
-                            </span>
-                            <Plus />
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                    {schoolSearch.length > 1 && !searchResults.length && (
-                      <p className="field-note">Keine weitere hinterlegte Schule gefunden.</p>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {filters.pinned.map((id) => {
-                        const school = schools.find((s) => s.id === id);
-                        return school ? (
-                          <span
-                            key={id}
-                            className="flex items-center gap-1 rounded-md bg-secondary pl-3 text-xs text-primary"
-                          >
-                            {school.name}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`${school.name} entfernen`}
-                              onClick={() =>
-                                setFilters((f) => ({
-                                  ...f,
-                                  pinned: f.pinned.filter((p) => p !== id),
-                                }))
-                              }
-                            >
-                              <X size={12} />
-                            </Button>
-                          </span>
-                        ) : null;
-                      })}
-                    </div>
-                    <Button
-                      variant="link"
-                      className="mt-1 h-auto px-0 py-2 text-xs"
-                      onClick={() => setCustomDialog(true)}
-                    >
-                      <Plus />
-                      Eigene Schule hinzufügen
-                    </Button>
-                    <p className="field-note">
-                      Angepinnte Schulen bleiben trotz Wegzeit im Vergleich. Privatschul- und
-                      Oberstufenfilter gelten weiterhin.
-                    </p>
-                  </Section>
                   <div className="form-actions">
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Clock3 size={14} />
@@ -684,7 +613,7 @@ export function SchoolWizard() {
                       disabled={filters.modes.length === 0}
                       onClick={() => move(2)}
                     >
-                      Weiter zu euren Prioritäten
+                      Weiter
                       <ArrowRight />
                     </Button>
                   </div>
@@ -698,13 +627,7 @@ export function SchoolWizard() {
                 <>
                   <div className="info-banner">
                     <Info />
-                    <p>
-                      <strong>Hier bewertet ihr noch keine bestimmte Schule.</strong>
-                      <br />
-                      Ihr legt nur fest, wie wichtig euch einzelne Punkte für euren Schulalltag
-                      sind. Im nächsten Schritt gleicht der Schulomat eure Prioritäten automatisch
-                      mit den Schuldaten ab.
-                    </p>
+                    <p>Hier bewertet ihr noch keine Schule – nur, was euch wichtig ist.</p>
                   </div>
                   <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
@@ -737,20 +660,7 @@ export function SchoolWizard() {
                               )}
                             </div>
                             <div>
-                              <Slider
-                                aria-label={label}
-                                min={0}
-                                max={2}
-                                step={1}
-                                value={[priority.value]}
-                                onPointerDown={() =>
-                                  updatePriorities((p) => setPriority(p, id, priority.value))
-                                }
-                                onValueChange={(v) =>
-                                  updatePriorities((p) => setPriority(p, id, v[0] ?? 0))
-                                }
-                              />
-                              <div className="priority-levels mt-2">
+                              <div className="priority-levels">
                                 {["Egal", "Etwas wichtig", "Sehr wichtig"].map((level, n) => (
                                   <Button
                                     key={level}
@@ -772,10 +682,10 @@ export function SchoolWizard() {
                   <section className="wish-section">
                     <div className="mb-2 flex items-center gap-2 text-sky">
                       <Heart size={19} />
-                      <h2 className="text-base font-bold">Und was ist DIR noch wichtig?</h2>
+                      <h2 className="text-base font-bold">Wünsche eures Kindes</h2>
                     </div>
                     <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
-                      Deine eigenen Wünsche – Prüfpunkte für euren Besuch vor Ort.
+                      Prüfpunkte für euren Besuch vor Ort.
                     </p>
                     {wishes.map((wish, index) => (
                       <div key={index} className="mt-2 flex gap-2">
@@ -822,7 +732,7 @@ export function SchoolWizard() {
                       Zurück
                     </Button>
                     <Button size="lg" className="next-button" onClick={() => move(3)}>
-                      Schulen vergleichen
+                      Ergebnisse zeigen
                       <ArrowRight />
                     </Button>
                   </div>
@@ -837,259 +747,187 @@ export function SchoolWizard() {
                   alt="Ein heller Klassenraum mit Schultischen und Tafel"
                 />
                 <div className="side-content">
-                  <div className="eyebrow mb-2">GEMEINSAM ENTSCHEIDEN</div>
-                  <h3>
-                    Ein guter Ort zum Lernen.
-                    <br />
-                    Und zum Wohlfühlen.
-                  </h3>
-                  <p>
-                    Schulform, Schulweg und eigene Wünsche: Was zusammenpasst, entscheidet ihr als
-                    Familie.
-                  </p>
+                  <h3>Gemeinsam entscheiden.</h3>
                   <div className="side-list">
                     <div>
                       <CheckCircle2 />
-                      Eure Wünsche stehen im Mittelpunkt
+                      Eure Wünsche zählen
                     </div>
                     <div>
                       <CheckCircle2 />
-                      Schulen übersichtlich vergleichen
+                      Schulen nebeneinander
                     </div>
                     <div>
                       <CheckCircle2 />
-                      Fragen für den Schulbesuch mitnehmen
+                      Tabelle für den Schulbesuch
                     </div>
                   </div>
                 </div>
               </div>
               <div className="privacy-note">
                 <ShieldCheck />
-                <div>
-                  <strong className="block text-foreground">Eure Daten bleiben bei euch.</strong>
-                  Keine Anmeldung. Keine gespeicherte Adresse. Eure Auswahl bleibt nur während
-                  dieses Besuchs erhalten.
-                </div>
-              </div>
-              <div className="border-t border-border px-1 pt-5">
-                <div className="mb-2 flex items-center gap-2 text-xs font-semibold">
-                  <Info size={16} className="text-sky" />
-                  Ein ehrlicher Anfang
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Startdaten für Bremen und{" "}
-                  {catalog.filter((s) => s.state === "Niedersachsen").length} Nachbarschulen. Die
-                  Wegzeiten für Bremen sind Beispiele, keine Berechnung ab eurer Adresse. Offene
-                  Angaben kennzeichnen wir.
-                </p>
+                <span>Keine Anmeldung. Adresse wird nicht gespeichert.</span>
               </div>
             </aside>
           </div>
         ) : (
           <div className="result-page step-content">
-            <div className="info-banner mb-6">
-              <Info />
-              <p>
-                <strong>Bitte die Wegzeiten prüfen.</strong> Die Bremer Zeiten stammen aus den
-                bereitgestellten Beispieldaten, nicht von eurer Wohnadresse. Bei Nachbarschulen sind
-                Zeiten noch offen. Angepinnte Schulen erscheinen trotzdem. Die genaue
-                ÖPNV-Verbindung öffnet ihr in Google Maps.
-              </p>
-            </div>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <strong>{matching.length} Schulen in eurem Vergleich</strong>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {filters.state} {filters.neighbors ? "& Nachbar-Bundesländer" : ""} · bis{" "}
-                  {filters.maxTime} Min. · {weighted} Prioritäten
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => setModal("compare")}
-                disabled={!matching.length}
-              >
-                <ListChecks />
-                Bewertungs-Tabelle zeigen & drucken
+            <div className="print-cta">
+              <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal sm:w-auto" onClick={openPrint}>
+                <Printer />
+                Vergleichs-Tabelle als Printversion öffnen & drucken
               </Button>
+            </div>
+            <div className="mb-5">
+              <strong>Eure Top {selection.top.length}</strong>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {filters.state} · bis {filters.maxTime} Min. · {weighted} Prioritäten
+              </p>
             </div>
             {weighted === 0 && (
               <p className="mb-5 rounded-md bg-secondary px-4 py-3 text-sm text-primary">
-                Noch keine Punkte gewichtet – legt eure Prioritäten fest, um eine Übereinstimmung zu
-                berechnen.
+                Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.
               </p>
             )}
-            {matching.length === 0 ? (
-              <div className="border-y border-border py-12 text-center">
-                <Search size={32} className="mx-auto mb-4 text-primary" />
-                <h2 className="text-xl font-bold">Noch keine passende Schule gefunden.</h2>
-                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-                  Für diese Auswahl fehlen passende Schuldaten oder bestätigte Wegzeiten. Erweitert
-                  eure Auswahl oder ergänzt eine eigene Schule.
+            {selection.top.length === 0 && (
+              <div className="mb-6 border-y border-border py-10 text-center">
+                <Search size={32} className="mx-auto mb-3 text-primary" />
+                <h2 className="text-lg font-bold">Keine passende Schule gefunden.</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Wegzeit erhöhen oder unten eine Schule hinzufügen.
                 </p>
-                <Button className="mt-5" onClick={() => move(1)}>
+                <Button className="mt-4" onClick={() => move(1)}>
                   <ArrowLeft />
                   Auswahl anpassen
                 </Button>
               </div>
-            ) : (
-              <div className="school-grid">
-                {matching.map((s) => {
-                  const score = matchScore(s, priorities, ratings[s.id]);
-                  const route = fastestRoute(s, filters.modes);
-                  return (
-                    <article key={s.id} className="school-card">
-                      <div className="mb-3 flex items-start justify-between gap-3">
-                        <div className="eyebrow mb-0 normal-case">
-                          {s.city} · {s.type}
-                        </div>
-                        {filters.pinned.includes(s.id) && (
-                          <span className="text-xs text-primary">
-                            <MapPin size={14} className="inline" /> Angepinnt
-                          </span>
-                        )}
-                      </div>
-                      <h2>{s.name}</h2>
-                      <div className="mt-4 flex items-center justify-between gap-3">
-                        <div className="score">
-                          {score.percent === null ? "–" : `${score.percent} %`}
-                          <small>Übereinstimmung</small>
-                        </div>
-                        <span className="text-[11px] text-muted-foreground">
-                          {score.coverage} % Datenabdeckung
-                        </span>
-                      </div>
-                      <div className="school-facts">
-                        <div>
-                          <Clock3 />
-                          <span>
-                            {route ? (
-                              <>
-                                <strong>{route.minutes} Min.</strong> · {modeLabels[route.mode]}
-                                <small className="block text-[11px] text-muted-foreground">
-                                  {s.custom
-                                    ? "Eigene Schätzung"
-                                    : "Beispielzeit · nicht ab eurer Adresse"}
-                                  {route.mode === "direct" ? ` · ${s.connection}` : ""}
-                                </small>
-                              </>
-                            ) : (
-                              "Wegzeit noch offen"
-                            )}
-                          </span>
-                        </div>
-                        <div>
-                          <Users />
-                          <span>
-                            {s.students ? (
-                              <>
-                                ca. {s.students.toLocaleString("de-DE")} Schüler:innen · {s.size}
-                              </>
-                            ) : (
-                              "Schüleranzahl noch nicht bestätigt"
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="school-highlight">
-                        <Sparkles size={14} className="mr-1 inline" />
-                        {s.special}
-                      </div>
-                      <p className="school-description">
-                        <Building2 size={14} className="mr-1 inline" />
-                        {s.building}
-                      </p>
-                      <p className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
-                        <CalendarDays size={15} />
-                        Tag der offenen Tür: noch nicht bestätigt
-                      </p>
-                      <Button
-                        asChild
-                        variant="outline"
-                        className="h-auto min-h-10 w-full whitespace-normal text-xs"
-                        disabled={!address.trim()}
-                      >
-                        {address.trim() ? (
-                          <a href={mapsLink(address, s)} target="_blank" rel="noopener noreferrer">
-                            Genaue Bus-/Bahnverbindung ab Haustür öffnen
-                            <ExternalLink />
-                          </a>
-                        ) : (
-                          <span>Für die Verbindung zuerst eure Adresse eingeben</span>
-                        )}
-                      </Button>
-                      <div className="mt-5 border-t border-border pt-4">
-                        <h3 className="mb-2 text-sm font-semibold">Wie war euer Besuch?</h3>
-                        {[...wishes.filter(Boolean), "Bauchgefühl"].map((w) => (
-                          <Stars
-                            key={w}
-                            label={w}
-                            value={ratings[s.id]?.[w] ?? 0}
-                            onChange={(n) => rate(s.id, w, n)}
-                          />
-                        ))}
-                      </div>
-                      <p className="mt-4 text-[10px] leading-relaxed text-muted-foreground">
-                        {s.source.startsWith("https") ? (
-                          <a
-                            href={s.source}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                          >
-                            Quelle: kommunales Schulverzeichnis
-                          </a>
-                        ) : (
-                          s.source
-                        )}{" "}
-                        · Fehlende Angaben bleiben offen.
-                      </p>
-                    </article>
-                  );
-                })}
-              </div>
             )}
-            <div className="form-actions">
-              <Button variant="ghost" onClick={() => move(2)}>
-                <ArrowLeft />
-                Prioritäten anpassen
-              </Button>
-              <Button variant="link" onClick={() => move(1)}>
-                Auswahl ändern
-              </Button>
+            <div className="school-grid">
+              {selection.all.map((s) => (
+                <SchoolCard
+                  key={s.id}
+                  school={s}
+                  extra={!selection.top.some((t) => t.id === s.id)}
+                  priorities={priorities}
+                  modes={filters.modes}
+                  address={address}
+                  onRemove={() => setExtraIds((ids) => ids.filter((i) => i !== s.id))}
+                />
+              ))}
             </div>
-            <section className="my-6 flex flex-wrap items-center justify-between gap-5 border-y border-border py-7">
-              <div className="flex items-start gap-3">
-                <Coffee className="mt-1 text-primary" size={24} />
-                <div>
-                  <h2 className="text-base font-bold">Hat dir der Schulomat geholfen?</h2>
-                  <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
-                    Unterstütze die Weiterentwicklung & Serverkosten freiwillig mit 3 € in die
-                    Kaffeekasse.
-                  </p>
-                </div>
+            <section className="extra-picker">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="extraSearch" className="field-label mb-0">
+                  Weitere Schule zum Vergleichen hinzufügen – max. 3
+                </label>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {extraIds.length} von 3 gewählt
+                </span>
               </div>
-              <Button variant="outline" asChild>
-                <a
-                  href="https://www.paypal.me/Root24r7/3"
-                  target="_blank"
-                  rel="noopener noreferrer"
+              <div className="relative mt-2">
+                <Search size={17} className="absolute left-3 top-3.5 text-muted-foreground" />
+                <input
+                  id="extraSearch"
+                  className="field pl-10"
+                  placeholder={extraIds.length >= 3 ? "Maximum erreicht" : "Schulname eingeben …"}
+                  disabled={extraIds.length >= 3}
+                  value={schoolSearch}
+                  onChange={(e) => setSchoolSearch(e.target.value)}
+                />
+              </div>
+              {searchResults.length > 0 && (
+                <div className="mt-2 divide-y rounded-md border border-border bg-card">
+                  {searchResults.map((s) => (
+                    <Button
+                      key={s.id}
+                      variant="ghost"
+                      className="h-auto min-h-11 w-full justify-between whitespace-normal py-3 text-left text-sm"
+                      onClick={() => {
+                        setExtraIds((ids) => addExtra(ids, s.id));
+                        setSchoolSearch("");
+                      }}
+                    >
+                      <span>
+                        {s.name}
+                        <small className="block text-muted-foreground">{s.city}</small>
+                      </span>
+                      <Plus />
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {schoolSearch.length > 1 && !searchResults.length && (
+                <p className="field-note">Keine Schule gefunden.</p>
+              )}
+              {extraIds.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {extraIds.map((id) => {
+                    const school = schools.find((s) => s.id === id);
+                    return school ? (
+                      <span key={id} className="extra-chip">
+                        {school.name}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${school.name} entfernen`}
+                          onClick={() => setExtraIds((ids) => ids.filter((i) => i !== id))}
+                        >
+                          <X />
+                        </Button>
+                      </span>
+                    ) : null;
+                  })}
+                </div>
+              )}
+              {extraIds.length < 3 && (
+                <Button
+                  variant="link"
+                  className="mt-1 h-auto px-0 py-2 text-xs"
+                  onClick={() => setCustomDialog(true)}
                 >
-                  Projekt unterstützen (3 € via PayPal)
+                  <Plus />
+                  Schule nicht dabei? Selbst eintragen
+                </Button>
+              )}
+            </section>
+            <section className="support-box">
+              <Coffee className="shrink-0 text-primary" size={26} />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-bold">Hat dir der Schul-O-Mat geholfen?</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Unterstütze die Weiterentwicklung freiwillig mit 2 €.
+                </p>
+              </div>
+              <Button asChild>
+                <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
+                  2 € über PayPal senden
                   <ExternalLink />
                 </a>
               </Button>
             </section>
+            <div className="form-actions">
+              <Button variant="ghost" onClick={() => move(2)}>
+                <ArrowLeft />
+                Zurück
+              </Button>
+              <Button size="lg" className="next-button" onClick={openPrint}>
+                <Printer />
+                Printversion
+              </Button>
+            </div>
           </div>
         )}
       </main>
       <footer className="app-footer no-print">
         <div className="page-width footer-inner flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <GraduationCap size={16} />
-            Schulomat · Eine Entscheidung, die ihr gemeinsam trefft.
+            <Compass size={16} />
+            Schul-O-Mat · Gemeinsam entscheiden.
           </span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
+            <Link to="/schuldaten" className="text-xs text-muted-foreground hover:underline">
+              Schuldaten verwalten
+            </Link>
             <Button
               variant="link"
               className="h-auto p-0 text-xs text-muted-foreground"
@@ -1127,7 +965,7 @@ export function SchoolWizard() {
                 ? "Impressum"
                 : modal === "privacy"
                   ? "Datenschutz"
-                  : "Über Schulomat"}
+                  : "Über Schul-O-Mat"}
           </DialogTitle>
           <DialogDescription>
             {modal === "compare"
@@ -1139,19 +977,7 @@ export function SchoolWizard() {
                   : "Eine Orientierung für eure gemeinsame Schulwahl."}
           </DialogDescription>
           {modal === "compare" ? (
-            <>
-              <Comparison
-                schools={matching}
-                priorities={priorities}
-                wishes={wishes}
-                ratings={ratings}
-                shareUrl={shareUrl}
-              />
-              <Button className="justify-self-end" onClick={() => window.print()}>
-                <Printer />
-                Tabelle drucken
-              </Button>
-            </>
+            null
           ) : modal === "legal" ? (
             <div className="space-y-4 text-sm leading-relaxed">
               <p className="rounded-md bg-warning-soft p-3 text-warning">
@@ -1221,7 +1047,7 @@ export function SchoolWizard() {
           ) : (
             <div className="space-y-4 text-sm leading-relaxed">
               <p>
-                Der Schulomat hilft Familien, weiterführende Schulen anhand ihrer eigenen Wünsche zu
+                Der Schul-O-Mat hilft Familien, weiterführende Schulen anhand ihrer eigenen Wünsche zu
                 vergleichen – beim Einstieg in Klasse 5 oder bei einem späteren Schulwechsel.
               </p>
               <p>
@@ -1295,19 +1121,23 @@ export function SchoolWizard() {
           )}
           <Button onClick={addCustom}>
             <Plus />
-            Schule anpinnen
+            Schule hinzufügen
           </Button>
         </DialogContent>
       </Dialog>
-      {step === 3 && (
-        <div className="print-only">
-          <Comparison
-            schools={matching}
-            priorities={priorities}
-            wishes={wishes}
-            ratings={ratings}
-            shareUrl={shareUrl}
-          />
+      {printView && (
+        <div className="print-view">
+          <div className="print-toolbar no-print">
+            <Button variant="ghost" onClick={() => setPrintView(false)}>
+              <ArrowLeft />
+              Zurück
+            </Button>
+            <Button size="lg" onClick={() => window.print()}>
+              <Printer />
+              Jetzt drucken / als PDF speichern
+            </Button>
+          </div>
+          <Comparison schools={selection.all} priorities={priorities} wishes={wishes} />
         </div>
       )}
     </>
