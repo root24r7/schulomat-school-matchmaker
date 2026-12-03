@@ -80,17 +80,15 @@ export const searchAddress = createServerFn({ method: "POST" })
       addressdetails: "1",
       limit: "5",
     });
-    const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-      headers: { "User-Agent": "Schulomat/1.0 (school comparison)", "Accept-Language": "de" },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok)
+    const { nominatimJson } = await import("./geocoding.server");
+    const response = await nominatimJson("search", params, { wait: true });
+    if (response.status !== 200)
       throw new Error(
         `Adresssuche gerade nicht verfügbar (${response.status}). Bitte später erneut versuchen.`,
       );
     return z
       .array(nominatimResultSchema)
-      .parse(await response.json())
+      .parse(response.body)
       .map(({ address, ...result }) => ({ ...result, addressdetails: address }))
       .filter(isVerifiedGermanAddress);
   });
@@ -109,12 +107,10 @@ export const reverseAddress = createServerFn({ method: "POST" })
       addressdetails: "1",
       zoom: "18",
     });
-    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
-      headers: { "User-Agent": "Schulomat/1.0 (school comparison)", "Accept-Language": "de" },
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) throw new Error("Der Standort konnte gerade nicht geprüft werden.");
-    const parsed = nominatimResultSchema.safeParse(await response.json());
+    const { nominatimJson } = await import("./geocoding.server");
+    const response = await nominatimJson("reverse", params, { wait: true });
+    if (response.status !== 200) throw new Error("Der Standort konnte gerade nicht geprüft werden.");
+    const parsed = nominatimResultSchema.safeParse(response.body);
     if (!parsed.success) return null;
     const { address, ...result } = parsed.data;
     const mapped = { ...result, addressdetails: address };
@@ -185,6 +181,17 @@ export const calculateRoutes = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { computeRoutes } = await import("./routes.server");
     return computeRoutes({ lat: data.lat, lng: data.lng }, data.schools);
+  });
+
+export const refineSchoolCoordinates = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({
+    id: z.string().min(1).max(100),
+    home: z.object({ lat: z.number().min(47).max(56), lng: z.number().min(5).max(16) }),
+    radiusKm: z.number().min(1).max(30),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    const { geocodeSchool } = await import("./geocoding.server");
+    return geocodeSchool(data.id, { home: data.home, radiusKm: data.radiusKm });
   });
 
 export const submitFeedback = createServerFn({ method: "POST" })

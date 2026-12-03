@@ -23,3 +23,7 @@
 - [x] Runde 8: Impressum/Datenschutz prüfen; Master-CSV mit schul_id und Bundesland-Statistik.
 
 - [x] Beispiel-Schulkatalog vollständig entfernt; leerer Start und CSV-Import mit anschließendem Entfernen der Prüfschule bestätigt.
+- [x] CSV um 18 zusätzliche Spalten erweitert; weitere unbekannte Spalten werden ignoriert.
+- [x] Straßenkoordinaten mit Fortschritt und Abbrechen in der Verwaltung ergänzt.
+- [x] Straßenkoordinaten im Umkreis automatisch prüfen und speichern; Radius und Wegzeiten verwenden korrigierte Koordinaten.
+- [x] Abfrageabstand, Trefferprüfung, CSV-Import und dauerhafte Speicherung getestet; temporäre CSV-Prüfschule wieder entfernt, Katalog leer.

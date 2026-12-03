@@ -45,6 +45,9 @@ use the editor.
 - Travel times come from `routes.server.ts`: OSM routing (routing.openstreetmap.de foot/bike distances at 4.5/14 km/h) and Transitous for transit arriving 08:00; v6.db.transport.rest was unreachable, so Transitous (DELFI data) replaces it.
 - Null-placeholder rule: empty or past values are omitted in cards and print, never replaced with "offen"-style text; schema defaults are empty strings.
 - CSV rows with an existing id update that school (only filled values overwrite), so date refreshes need no deletion.
+- CSV aliases map to canonical fields/features, retaining criterion descriptions without guessing scores; unknown columns are ignored so future catalog exports remain importable.
+- School geocoding uses stored public `adresse` only, validates street/house-number/postcode matches, caches results in school JSON, and uses a shared server-only database lease for all Nominatim calls; this prevents concurrent quota violations and arbitrary public coordinate writes.
+- Admin geocoding runs one school per request with cancellable browser progress; address-triggered fallback checks only schools already in the hard radius and recomputes results/routes after corrections, keeping household coordinates transient.
 - Feedback is saved via a server function into `feedback` (service role only) and read in the admin after the PIN check.
 - `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.
 - Impressum/Datenschutz are dialogs only (not in server HTML, no own URL), so the home page stays indexable.

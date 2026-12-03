@@ -39,6 +39,28 @@ export type Database = {
         }
         Relationships: []
       }
+      geocoding_request_guard: {
+        Row: {
+          busy_until: string
+          id: number
+          next_allowed_at: string
+          token: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          busy_until?: string
+          id: number
+          next_allowed_at?: string
+          token?: string | null
+        }
+        Update: {
+          busy_until?: string
+          id?: number
+          next_allowed_at?: string
+          token?: string | null
+        }
+        Relationships: []
+      }
       registration_deadlines: {
         Row: {
           level: string
@@ -85,7 +107,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_geocoding_request: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      release_geocoding_request: {
+        Args: { pause_ms?: number; request_token: string }
+        Returns: undefined
+      }
+      save_school_geocoding: {
+        Args: {
+          latitude: number
+          longitude: number
+          matched: boolean
+          school_address: string
+          school_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

@@ -4,7 +4,6 @@ import { schoolSchema, states } from "./model";
 import {
   checkPin,
   clearSchools,
-  geocodeMissing,
   insertSchools,
   listAllSchools,
   listFeedback,
@@ -37,10 +36,11 @@ export const adminClearSchools = createServerFn({ method: "POST" })
     return { removed: await clearSchools() };
   });
 export const adminGeocode = createServerFn({ method: "POST" })
-  .inputValidator(pinOnly)
+  .inputValidator((d: unknown) => z.object({ pin, id: z.string().min(1).max(100) }).parse(d))
   .handler(async ({ data }) => {
     checkPin(data.pin);
-    return geocodeMissing();
+    const { geocodeSchool } = await import("./geocoding.server");
+    return geocodeSchool(data.id);
   });
 export const adminListFeedback = createServerFn({ method: "POST" })
   .inputValidator(pinOnly)

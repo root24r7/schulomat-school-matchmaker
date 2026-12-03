@@ -50,6 +50,7 @@ import {
   reverseAddress,
   nearestStop,
   calculateRoutes,
+  refineSchoolCoordinates,
   submitFeedback,
   type AddressResult,
 } from "@/lib/schulomat/functions";
@@ -92,6 +93,7 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { DeadlineStar } from "./DeadlineStar";
 import { SchoolCard, PAYPAL_URL } from "./SchoolCard";
 import schoolImage from "@/assets/schulalltag.jpg.asset.json";
+import { BACKGROUND_PAUSE_MS, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS } from "@/lib/schulomat/geocoding";
 
 const abiturOptions: { id: Goal; label: string }[] = [
   { id: "abitur", label: "Ja" },
@@ -240,19 +242,65 @@ export function SchoolWizard() {
     }
   }, []);
   const [liveTimes, setLiveTimes] = useState<Record<string, Record<string, number>>>({});
+  const [coordinateUpdates, setCoordinateUpdates] = useState<Record<string, School>>({});
+  const [coordinateStatus, setCoordinateStatus] = useState("");
+  const locatedCatalog = useMemo(() => catalog.map((school) => {
+    const updated = coordinateUpdates[school.id];
+    return updated && updated.adresse === school.adresse ? updated : school;
+  }), [catalog, coordinateUpdates]);
+  useEffect(() => {
+    if (!addressResult) { setCoordinateStatus(""); return; }
+    const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
+    const pending = nearbyGeocodingCandidates(catalog, home, filters.radiusKm)
+      .filter((school) => isPrimarySchool(school) === (filters.level === "primary"));
+    if (!pending.length) { setCoordinateStatus(""); return; }
+    let cancelled = false;
+    setCoordinateStatus("Schulstandorte werden im Hintergrund geprüft …");
+    void (async () => {
+      try {
+        for (const school of pending) {
+          if (cancelled) return;
+          let result;
+          let retries = 0;
+          do {
+            if (cancelled) return;
+            result = await refineSchoolCoordinates({ data: { id: school.id, home, radiusKm: filters.radiusKm } });
+            if (result.status !== "busy" || cancelled) break;
+            if (++retries >= 30) {
+              setCoordinateStatus("Schulstandorte konnten gerade nicht geprüft werden.");
+              return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, NOMINATIM_PAUSE_MS));
+          } while (!cancelled);
+          if (cancelled) return;
+          const updatedSchool = result?.school;
+          if (updatedSchool) setCoordinateUpdates((updates) => ({ ...updates, [school.id]: updatedSchool }));
+          if (result?.status === "unavailable") {
+            setCoordinateStatus("Schulstandorte konnten gerade nicht geprüft werden.");
+            return;
+          }
+          if (school !== pending[pending.length - 1]) await new Promise((resolve) => setTimeout(resolve, BACKGROUND_PAUSE_MS));
+        }
+        if (!cancelled) setCoordinateStatus("");
+      } catch {
+        if (!cancelled) setCoordinateStatus("Schulstandorte konnten gerade nicht geprüft werden.");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [addressResult, catalog, filters.radiusKm, filters.level]);
   const [routeStatus, setRouteStatus] = useState<{
     text: string;
     values?: Record<string, string | number>;
   } | null>(null);
   const schools = useMemo(
     () => [
-      ...catalog.map((s) => {
+      ...locatedCatalog.map((s) => {
         const live = liveTimes[s.id];
         return live ? { ...s, times: live } : s;
       }),
       ...customSchools,
     ],
-    [catalog, customSchools, liveTimes],
+    [locatedCatalog, customSchools, liveTimes],
   );
   useEffect(() => {
     if (!addressResult) {
@@ -261,7 +309,7 @@ export function SchoolWizard() {
       return;
     }
     const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
-    const candidates = catalog
+    const candidates = locatedCatalog
       .filter(
         (s): s is School & { lat: number; lng: number } =>
           s.lat !== null &&
@@ -298,7 +346,7 @@ export function SchoolWizard() {
     return () => {
       cancelled = true;
     };
-  }, [addressResult, catalog, filters.radiusKm, filters.level]);
+  }, [addressResult, locatedCatalog, filters.radiusKm, filters.level]);
   const matching = useMemo(() => {
     if (!addressResult) return [];
     const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
@@ -715,6 +763,7 @@ export function SchoolWizard() {
                     {routeStatus && (
                       <p className="field-note">{t(routeStatus.text, routeStatus.values)}</p>
                     )}
+                    {coordinateStatus && <p className="field-note" role="status">{t(coordinateStatus)}</p>}
 
                   </Section>
                   {filters.level === "primary" ? (
@@ -1064,6 +1113,7 @@ export function SchoolWizard() {
           </div>
         ) : (
           <div className="result-page step-content">
+            {coordinateStatus && <p className="mb-4 text-sm text-muted-foreground" role="status">{t(coordinateStatus)}</p>}
             <div className="result-tabs no-print" role="tablist" aria-label={t("Euer Schulvergleich")}>
               <Button
                 variant="ghost"
@@ -1375,6 +1425,7 @@ export function SchoolWizard() {
               <p>
                 <strong>{t("2. Adresssuche und Wegzeiten.")}</strong>{" "}
                 {t("Eure Start-Adresse wird an OpenStreetMap (Nominatim) gesendet und in Koordinaten umgewandelt. Für Fuß- und Radwege gehen die Koordinaten an den OpenStreetMap-Routingdienst (OSRM), für Bus und Bahn an den bundesweiten Fahrplandienst Transitous (mit Daten der deutschen Verkehrsverbünde/DELFI), für die nächste Haltestelle an Overpass. Wir speichern eure Adresse dabei nicht dauerhaft auf eigenen Servern.")}
+                {" "}{t("Öffentliche Schuladressen werden bei Bedarf über OpenStreetMap geprüft; nur die Schulkoordinaten und ihr Prüfstatus werden dauerhaft gespeichert.")}
               </p>
               <p>
                 <strong>{t("3. Externe Links.")}</strong>{" "}

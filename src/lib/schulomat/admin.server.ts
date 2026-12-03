@@ -1,4 +1,5 @@
 import { schoolSchema, type School } from "./model";
+import { mergeImportedSchool } from "./geocoding";
 
 // The PIN is checked only on the server; it never reaches the browser bundle.
 const ADMIN_PIN = "28197";
@@ -23,17 +24,12 @@ export async function insertSchools(schools: School[]) {
   const fresh = schools.filter((s) => !existing.has(s.id));
   let updated = 0;
   for (const s of schools.filter((x) => existing.has(x.id))) {
-    const filled = Object.fromEntries(
-      Object.entries(s).filter(
-        ([, v]) =>
-          v !== null &&
-          v !== "" &&
-          !(typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length),
-      ),
-    );
-    const { id, ...data } = { ...existing.get(s.id)!, ...filled };
+    const stored = existing.get(s.id);
+    if (!stored) continue;
+    const { id, ...data } = mergeImportedSchool(stored, s);
     const { error } = await supabaseAdmin.from("schools").update({ data }).eq("id", id);
-    if (!error) updated++;
+    if (error) throw new Error("Aktualisieren fehlgeschlagen.");
+    updated++;
   }
   if (fresh.length) {
     const { error } = await supabaseAdmin
@@ -52,33 +48,6 @@ export async function clearSchools() {
     .neq("id", "");
   if (error) throw new Error("Löschen fehlgeschlagen.");
   return count ?? 0;
-}
-
-/** Fills missing coordinates via Nominatim, max. 1 request per second (service policy). */
-export async function geocodeMissing(limit = 15) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const missing = (await listAllSchools()).filter((s) => s.lat === null || s.lng === null);
-  let done = 0;
-  for (const s of missing.slice(0, limit)) {
-    const params = new URLSearchParams({
-      q: `${s.name}, ${s.city}`,
-      format: "jsonv2",
-      countrycodes: "de",
-      limit: "1",
-    });
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
-      headers: { "User-Agent": "Schul-O-Mat/1.0 (Schulvergleich)", "Accept-Language": "de" },
-      signal: AbortSignal.timeout(10000),
-    }).catch(() => null);
-    const hit = res?.ok ? ((await res.json()) as { lat: string; lon: string }[])[0] : undefined;
-    if (hit) {
-      const { id, ...data } = { ...s, lat: Number(hit.lat), lng: Number(hit.lon) };
-      await supabaseAdmin.from("schools").update({ data }).eq("id", id);
-      done++;
-    }
-    await new Promise((r) => setTimeout(r, 1100));
-  }
-  return { done, remaining: missing.length - done };
 }
 
 export async function listFeedback() {

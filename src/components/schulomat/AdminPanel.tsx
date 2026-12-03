@@ -9,7 +9,6 @@ import {
   Compass,
   Copy,
   Download,
-  MapPin,
   Trash2,
   LockKeyhole,
   Upload,
@@ -17,12 +16,12 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   adminClearSchools,
-  adminGeocode,
   adminImportSchools,
   adminListFeedback,
   adminListSchools,
 } from "@/lib/schulomat/admin.functions";
 import { DeadlineAdmin } from "./DeadlineAdmin";
+import { GeocodeControl } from "./GeocodeControl";
 import { bundeslaender, groupByBundesland } from "@/data/schoolsPool";
 import {
   catalogStats,
@@ -55,7 +54,7 @@ export function AdminPanel() {
     onSuccess: afterLogin,
   });
   const clearFn = useServerFn(adminClearSchools);
-  const geocodeFn = useServerFn(adminGeocode);
+  const [geocoding, setGeocoding] = useState(false);
   const feedbackFn = useServerFn(adminListFeedback);
   const [feedback, setFeedback] = useState<
     { id: string; created_at: string; message: string; school_name: string | null }[]
@@ -69,22 +68,6 @@ export function AdminPanel() {
       setSchools([]);
       await queryClient.invalidateQueries({ queryKey: ["schools"] });
       setMessage({ ok: true, lines: [`${removed} Schulen gelöscht. Der Datenpool ist leer.`] });
-    },
-  });
-  const geocode = useMutation({
-    mutationFn: () => geocodeFn({ data: { pin } }),
-    onSuccess: async ({ done, remaining }) => {
-      setSchools(await list({ data: { pin } }));
-      await queryClient.invalidateQueries({ queryKey: ["schools"] });
-      setMessage({
-        ok: true,
-        lines: [
-          `${done} Schulen verortet.`,
-          remaining
-            ? `Noch ${remaining} ohne Standort – erneut klicken.`
-            : "Alle Schulen haben einen Standort.",
-        ],
-      });
     },
   });
   function afterLogin(rows: School[]) {
@@ -203,6 +186,7 @@ export function AdminPanel() {
       <div className="mb-6 flex flex-wrap gap-2">
         <Button
           variant="outline"
+          className="h-auto min-h-11 max-w-full whitespace-normal text-left"
           onClick={() => download("schul-o-mat-vorlage.csv", csvColumns.join(";"))}
         >
           <Download /> Leere CSV-Vorlage für neue Bundesländer herunterladen
@@ -213,13 +197,14 @@ export function AdminPanel() {
         >
           <Download /> Datenpool als CSV sichern
         </Button>
-        <Button asChild disabled={upload.isPending}>
+        <Button asChild disabled={upload.isPending || geocoding}>
           <label className="cursor-pointer">
             <Upload /> {upload.isPending ? "Lade hoch …" : "CSV-Datei hochladen"}
             <input
               type="file"
               accept=".csv,text/csv"
               className="sr-only"
+              disabled={upload.isPending || geocoding}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";
@@ -228,6 +213,15 @@ export function AdminPanel() {
             />
           </label>
         </Button>
+        <GeocodeControl
+          pin={pin}
+          schools={schools}
+          onSchool={(school) => {
+            setSchools((rows) => rows?.map((row) => row.id === school.id ? school : row) ?? null);
+            void queryClient.invalidateQueries({ queryKey: ["schools"] });
+          }}
+          onRunning={setGeocoding}
+        />
       </div>
       {monthly && (
         <div role="status" className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">
@@ -235,12 +229,10 @@ export function AdminPanel() {
         </div>
       )}
       <div className="mb-6 flex flex-wrap gap-2">
-        <Button variant="outline" disabled={geocode.isPending} onClick={() => geocode.mutate()}>
-          <MapPin /> {geocode.isPending ? "Suche Standorte …" : "Fehlende Standorte ergänzen"}
-        </Button>
         <Button
           variant="destructive"
-          disabled={clear.isPending || !schools.length}
+          className="h-auto min-h-11 max-w-full whitespace-normal text-left"
+          disabled={clear.isPending || geocoding || !schools.length}
           onClick={() => {
             if (
               window.confirm(

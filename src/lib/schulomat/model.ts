@@ -104,6 +104,11 @@ export const schoolSchema = z.object({
   connection: z.string().default(""),
   special: z.string().default(""),
   building: z.string().default(""),
+  adresse: z.string().trim().max(400).default(""),
+  criterion_details: z.record(z.string(), z.string()).default({}),
+  geocode_status: z.enum(["unverified", "street", "not_found"]).default("unverified"),
+  geocoded_address: z.string().default(""),
+  geocode_checked_at: z.string().nullable().default(null),
   lat: z.number().nullable().default(null),
   lng: z.number().nullable().default(null),
   features: z.record(z.string(), z.number()).default({}),
@@ -440,6 +445,35 @@ export function reviewReasons(school: School, today = new Date()) {
 
 /* ---------- CSV ---------- */
 const modes: Mode[] = ["walk", "bike", "direct", "transit", "car"];
+export const csvCriterionColumns: Record<string, string> = {
+  schulweg_sicherheit: "way",
+  ganztag_lernzeiten: "fullDay",
+  mensa_essen: "canteen",
+  gebaeude_ausstattung: "building",
+  individuelle_foerderung: "support",
+  berufsorientierung_praxis: "practice",
+  sport_musik_kreativ: "profile",
+  sprachen_austausch: "languages",
+  gs_sicherer_schulweg: "safeWay",
+  gs_betreuung_hort: "care",
+  gs_offenes_lernen: "openLearning",
+  gs_schulhof_groesse: "smallYard",
+  gs_gesunde_verpflegung: "healthyFood",
+};
+export const extraCsvColumns = [
+  "abitur_moeglich", "adresse", "schueleranzahl", "gebaeudezustand", "besonderheiten",
+  ...Object.keys(csvCriterionColumns),
+] as const;
+
+/** Descriptions are retained, but only explicit ratings/yes/no enter the score. */
+export function csvFeatureValue(value: string): number | undefined {
+  const normalized = value.trim().toLocaleLowerCase("de");
+  if (["0", "1", "2"].includes(normalized)) return Number(normalized);
+  if (["ja", "true", "yes"].includes(normalized)) return 2;
+  if (["nein", "false", "no"].includes(normalized)) return 0;
+  if (["teilweise", "partial"].includes(normalized)) return 1;
+  return undefined;
+}
 export const csvColumns = [
   "schul_id",
   "name",
@@ -464,6 +498,7 @@ export const csvColumns = [
   ...modes.map((m) => `zeit_${m}`),
   "oekologisch_nachhaltig",
   "features",
+  ...extraCsvColumns,
 ] as const;
 const requiredColumns = ["name", "state", "city", "type", "source"];
 function esc(v: unknown) {
@@ -475,6 +510,12 @@ export function schoolsToCsv(schools: School[]) {
     csvColumns
       .map((c) => {
         if (c === "schul_id") return esc(s.id);
+        if (c === "abitur_moeglich") return esc(s.upper === null ? "" : s.upper ? "ja" : "nein");
+        if (c === "schueleranzahl") return esc(s.students);
+        if (c === "gebaeudezustand") return esc(s.building);
+        if (c === "besonderheiten") return esc(s.special);
+        const criterion = csvCriterionColumns[c];
+        if (criterion) return esc(s.criterion_details[c] ?? s.features[criterion]);
         if (c.startsWith("zeit_")) return esc(s.times[c.slice(5)]);
         if (c === "oekologisch_nachhaltig") return esc(s.features["eco"]);
         if (c === "features") {
@@ -520,6 +561,12 @@ export function parseCsvRows(text: string) {
   return rows;
 }
 const yes = (v: string) => ["ja", "true", "1", "x"].includes(v.trim().toLowerCase());
+function csvUpper(value: string) {
+  const normalized = value.trim().toLocaleLowerCase("de");
+  if (["ja", "true", "1", "x", "yes"].includes(normalized)) return true;
+  if (["nein", "false", "0", "no"].includes(normalized)) return false;
+  return null;
+}
 /** Parses an upload, checks columns and skips duplicates (same id or same name + city). */
 export function csvToSchools(text: string, existing: School[]) {
   const [header, ...body] = parseCsvRows(text.replace(/^\uFEFF/, ""));
@@ -533,11 +580,8 @@ export function csvToSchools(text: string, existing: School[]) {
   const cols = header.map((h) => h.trim());
   const missing = requiredColumns.filter((c) => !cols.includes(c));
   if (!cols.includes("schul_id") && !cols.includes("id")) missing.unshift("schul_id");
-  const allowedColumns: readonly string[] = [...csvColumns, "id"];
-  const unknown = cols.filter((c) => !allowedColumns.includes(c));
   const errors: string[] = [];
   if (missing.length) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
-  if (unknown.length) errors.push(`Unbekannte Spalten: ${unknown.join(", ")}`);
   if (errors.length)
     return { schools: [], errors, duplicates: [] as string[], updates: [] as string[] };
   const key = (s: { name: string; city: string }) =>
@@ -551,6 +595,7 @@ export function csvToSchools(text: string, existing: School[]) {
   const duplicates: string[] = [];
   body.forEach((cells, index) => {
     const get = (c: string) => (cells[cols.indexOf(c)] ?? "").trim();
+    const alias = (canonical: string, alternative: string) => get(canonical) || get(alternative);
     const times: Record<string, number> = {};
     for (const m of modes) {
       const n = Number(get(`zeit_${m}`).replace(",", "."));
@@ -579,6 +624,14 @@ export function csvToSchools(text: string, existing: School[]) {
       }
       features = { ...features, eco: Number(eco) };
     }
+    const criterion_details: Record<string, string> = {};
+    for (const [column, criterion] of Object.entries(csvCriterionColumns)) {
+      const text = get(column);
+      if (!text) continue;
+      criterion_details[column] = text;
+      const rating = csvFeatureValue(text);
+      if (rating !== undefined && features[criterion] === undefined) features[criterion] = rating;
+    }
     const schulstufe = get("schulstufe").toLocaleLowerCase("de");
     if (schulstufe && !["grundschule", "weiterfuehrend", "weiterführend"].includes(schulstufe)) {
       errors.push(`Zeile ${index + 2}: „schulstufe“ muss grundschule oder weiterfuehrend sein.`);
@@ -593,12 +646,14 @@ export function csvToSchools(text: string, existing: School[]) {
       type: get("type"),
       source: get("source"),
       schulstufe: schulstufe ? schulstufe.replace("ü", "ue") : undefined,
-      upper: get("upper") ? yes(get("upper")) : null,
+      upper: csvUpper(alias("upper", "abitur_moeglich")),
       private: yes(get("private")),
-      students: get("students") ? Number(get("students")) : null,
+      students: alias("students", "schueleranzahl") ? Number(alias("students", "schueleranzahl")) : null,
       size: opt("size"),
-      building: opt("building"),
-      special: opt("special"),
+      building: alias("building", "gebaeudezustand") || undefined,
+      special: alias("special", "besonderheiten") || undefined,
+      adresse: get("adresse"),
+      criterion_details,
       connection: opt("connection"),
       website_url: get("website_url") || null,
       tag_der_offenen_tuer: get("tag_der_offenen_tuer") || null,
