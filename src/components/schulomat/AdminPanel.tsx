@@ -7,15 +7,26 @@ import {
   ArrowLeft,
   CheckCircle2,
   Compass,
+  Copy,
   Download,
+  MapPin,
+  Trash2,
   LockKeyhole,
   Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { adminImportSchools, adminListSchools } from "@/lib/schulomat/admin.functions";
+import {
+  adminClearSchools,
+  adminGeocode,
+  adminImportSchools,
+  adminListFeedback,
+  adminListSchools,
+} from "@/lib/schulomat/admin.functions";
+import { bundeslaender, groupByBundesland } from "@/data/schoolsPool";
 import {
   csvColumns,
   csvToSchools,
+  eventLabel,
   reviewReasons,
   schoolsToCsv,
   type School,
@@ -39,8 +50,61 @@ export function AdminPanel() {
   const importFn = useServerFn(adminImportSchools);
   const login = useMutation({
     mutationFn: () => list({ data: { pin } }),
-    onSuccess: setSchools,
+    onSuccess: afterLogin,
   });
+  const clearFn = useServerFn(adminClearSchools);
+  const geocodeFn = useServerFn(adminGeocode);
+  const feedbackFn = useServerFn(adminListFeedback);
+  const [feedback, setFeedback] = useState<
+    { id: string; created_at: string; message: string; school_name: string | null }[]
+  >([]);
+  const [finderState, setFinderState] = useState("Bremen");
+  const [copied, setCopied] = useState(false);
+  const [monthly, setMonthly] = useState<string | null>(null);
+  const clear = useMutation({
+    mutationFn: () => clearFn({ data: { pin } }),
+    onSuccess: async ({ removed }) => {
+      setSchools([]);
+      await queryClient.invalidateQueries({ queryKey: ["schools"] });
+      setMessage({ ok: true, lines: [`${removed} Schulen gelöscht. Der Datenpool ist leer.`] });
+    },
+  });
+  const geocode = useMutation({
+    mutationFn: () => geocodeFn({ data: { pin } }),
+    onSuccess: async ({ done, remaining }) => {
+      setSchools(await list({ data: { pin } }));
+      await queryClient.invalidateQueries({ queryKey: ["schools"] });
+      setMessage({
+        ok: true,
+        lines: [
+          `${done} Schulen verortet.`,
+          remaining
+            ? `Noch ${remaining} ohne Standort – erneut klicken.`
+            : "Alle Schulen haben einen Standort.",
+        ],
+      });
+    },
+  });
+  function afterLogin(rows: School[]) {
+    setSchools(rows);
+    void feedbackFn({ data: { pin } })
+      .then(setFeedback)
+      .catch(() => setFeedback([]));
+    // Monthly check: runs on the first admin visit of each month.
+    const month = new Date().toISOString().slice(0, 7);
+    if (localStorage.getItem("schulomat-monthly-check") !== month) {
+      const expired = rows.filter((s) =>
+        reviewReasons(s).some((r) => r.includes("abgelaufen")),
+      ).length;
+      const incomplete = rows.filter(
+        (s) => !s.website_url || s.lat === null || !s.tag_der_offenen_tuer,
+      ).length;
+      setMonthly(
+        `Monats-Check ${new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" })}: ${expired} Schulen mit abgelaufenem Termin, ${incomplete} mit fehlenden Angaben (Website, Standort oder Termin).`,
+      );
+      localStorage.setItem("schulomat-monthly-check", month);
+    }
+  }
   const upload = useMutation({
     mutationFn: (rows: School[]) => importFn({ data: { pin, schools: rows } }),
   });
@@ -56,10 +120,13 @@ export function AdminPanel() {
       return;
     }
     try {
-      const { added } = await upload.mutateAsync(result.schools);
+      const { added, updated } = await upload.mutateAsync(result.schools);
       setSchools(await list({ data: { pin } }));
       await queryClient.invalidateQueries({ queryKey: ["schools"] });
-      setMessage({ ok: true, lines: [`${added} Schulen hinzugefügt.`, ...lines] });
+      setMessage({
+        ok: true,
+        lines: [`${added} Schulen hinzugefügt, ${updated} aktualisiert.`, ...lines],
+      });
     } catch (e) {
       setMessage({ ok: false, lines: [e instanceof Error ? e.message : "Upload fehlgeschlagen."] });
     }
@@ -105,6 +172,11 @@ export function AdminPanel() {
       </main>
     );
 
+  const pool = groupByBundesland(schools);
+  const withoutDate = (pool[finderState] ?? []).filter(
+    (s) => !eventLabel(s.tag_der_offenen_tuer) && !eventLabel(s.elterninfoabend),
+  );
+  const prompt = `Suche für die folgenden Schulen in ${finderState} die nächsten Termine für „Tag der offenen Tür“ und „Elterninfoabend“ auf den offiziellen Schul-Websites. Gib das Ergebnis als CSV mit Semikolon und den Spalten id;name;state;city;type;source;tag_der_offenen_tuer;elterninfoabend;website_url;zuletzt_geprueft aus (Datum als JJJJ-MM-TT, Quelle = URL). Lass Felder leer, wenn du nichts Verlässliches findest – nichts erfinden.\n\n${withoutDate.map((s) => `${s.id};${s.name};${s.state};${s.city};${s.type}`).join("\n")}`;
   const due = schools.filter((s) => reviewReasons(s).length > 0).length;
   return (
     <main className="page-width py-10">
@@ -148,6 +220,30 @@ export function AdminPanel() {
           </label>
         </Button>
       </div>
+      {monthly && (
+        <div role="status" className="mb-4 rounded-md bg-warning-soft p-3 text-sm text-warning">
+          {monthly}
+        </div>
+      )}
+      <div className="mb-6 flex flex-wrap gap-2">
+        <Button variant="outline" disabled={geocode.isPending} onClick={() => geocode.mutate()}>
+          <MapPin /> {geocode.isPending ? "Suche Standorte …" : "Fehlende Standorte ergänzen"}
+        </Button>
+        <Button
+          variant="destructive"
+          disabled={clear.isPending || !schools.length}
+          onClick={() => {
+            if (
+              window.confirm(
+                `Wirklich alle ${schools.length} Schulen löschen? Sichere vorher den Datenpool als CSV.`,
+              )
+            )
+              clear.mutate();
+          }}
+        >
+          <Trash2 /> Alle aktuellen Beispieldaten löschen (Datenpool leeren)
+        </Button>
+      </div>
       {message && (
         <div
           role="status"
@@ -157,6 +253,66 @@ export function AdminPanel() {
             <p key={l}>{l}</p>
           ))}
         </div>
+      )}
+      <section className="mb-8 rounded-lg border border-border p-4">
+        <h2 className="mb-2 text-lg font-bold">Besichtigungstermine aktualisieren</h2>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <label htmlFor="finder-state" className="text-sm">
+            Bundesland
+          </label>
+          <select
+            id="finder-state"
+            className="field w-auto"
+            value={finderState}
+            onChange={(e) => setFinderState(e.target.value)}
+          >
+            {bundeslaender.map((b) => (
+              <option key={b} value={b}>
+                {b} ({pool[b]?.length ?? 0})
+              </option>
+            ))}
+          </select>
+        </div>
+        {withoutDate.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Alle Schulen haben einen aktuellen Termin.
+          </p>
+        ) : (
+          <>
+            <p className="mb-2 text-sm">{withoutDate.length} Schulen ohne aktuellen Termin:</p>
+            <ul className="mb-3 list-disc pl-5 text-sm">
+              {withoutDate.map((s) => (
+                <li key={s.id}>
+                  {s.name}, {s.city}
+                </li>
+              ))}
+            </ul>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void navigator.clipboard.writeText(prompt).then(() => setCopied(true));
+              }}
+            >
+              <Copy /> {copied ? "Kopiert!" : "Such-Prompt kopieren"}
+            </Button>
+          </>
+        )}
+      </section>
+      {feedback.length > 0 && (
+        <section className="mb-8 rounded-lg border border-border p-4">
+          <h2 className="mb-2 text-lg font-bold">Gemeldete Vorschläge (unbestätigt)</h2>
+          <ul className="grid gap-2 text-sm">
+            {feedback.map((f) => (
+              <li key={f.id} className="border-b border-border pb-2">
+                <small className="text-muted-foreground">
+                  {new Date(f.created_at).toLocaleDateString("de-DE")}
+                  {f.school_name ? ` · ${f.school_name}` : ""}
+                </small>
+                <p>{f.message}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <div className="overflow-x-auto">
         <table className="compare-table">

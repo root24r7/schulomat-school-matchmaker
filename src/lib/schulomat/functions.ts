@@ -117,3 +117,39 @@ export const nearestStop = createServerFn({ method: "POST" })
       .sort((a, b) => a.distance - b.distance);
     return stops[0] ?? null;
   });
+
+export const calculateRoutes = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        lat: z.number().min(47).max(56),
+        lng: z.number().min(5).max(16),
+        schools: z
+          .array(z.object({ id: z.string().max(100), lat: z.number(), lng: z.number() }))
+          .max(25),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { computeRoutes } = await import("./routes.server");
+    return computeRoutes({ lat: data.lat, lng: data.lng }, data.schools);
+  });
+
+export const submitFeedback = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        message: z.string().trim().min(3).max(300),
+        schoolId: z.string().max(100).nullable(),
+        schoolName: z.string().max(200).nullable(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("feedback")
+      .insert({ message: data.message, school_id: data.schoolId, school_name: data.schoolName });
+    if (error) throw new Error("Die Meldung konnte nicht gespeichert werden.");
+    return { ok: true };
+  });

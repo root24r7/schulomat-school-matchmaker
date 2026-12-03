@@ -30,8 +30,10 @@ export function SchoolCard({
   priorities,
   modes,
   address,
+  live,
   onRemove,
 }: {
+  live: boolean;
   school: School;
   extra: boolean;
   priorities: Priorities;
@@ -68,29 +70,33 @@ export function SchoolCard({
         <small>Übereinstimmung</small>
       </div>
       <ul className="school-facts">
-        <li>
-          <Clock3 />
-          {route ? (
+        {route && (
+          <li>
+            <Clock3 />
             <span>
               <strong>{route.minutes} Min.</strong> · {modeLabels[route.mode]}{" "}
-              <small className="text-muted-foreground">(Beispielzeit)</small>
+              <small className="text-muted-foreground">
+                {!live
+                  ? "(Beispielzeit)"
+                  : route.mode === "transit" || route.mode === "direct"
+                    ? "(Richtwert morgens 08:00 Uhr)"
+                    : "(ab Haustür)"}
+              </small>
             </span>
-          ) : (
-            <span>Wegzeit noch offen</span>
-          )}
-        </li>
-        <li>
-          <Users />
-          <span>
-            {s.students
-              ? `ca. ${s.students.toLocaleString("de-DE")} Schüler:innen`
-              : "Schülerzahl offen"}
-          </span>
-        </li>
-        <li>
-          <Building2 />
-          <span>{s.building}</span>
-        </li>
+          </li>
+        )}
+        {s.students !== null && s.students > 0 && (
+          <li>
+            <Users />
+            <span>ca. {s.students.toLocaleString("de-DE")} Schüler:innen</span>
+          </li>
+        )}
+        {s.building.trim() && (
+          <li>
+            <Building2 />
+            <span>{s.building}</span>
+          </li>
+        )}
       </ul>
       {reasons.length > 0 && (
         <div className="school-highlight">
@@ -105,18 +111,24 @@ export function SchoolCard({
           </ul>
         </div>
       )}
-      <div className="mt-4 grid gap-1 text-xs">
-        <span className="flex items-center gap-2">
-          <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
-          Tag der offenen Tür: <strong>{openDay ?? "Noch offen"}</strong>
-        </span>
-        <span className="flex items-center gap-2">
-          <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
-          Elterninfoabend: <strong>{infoEvening ?? "Noch offen"}</strong>
-        </span>
-      </div>
+      {(openDay || infoEvening) && (
+        <div className="mt-4 grid gap-1 text-xs">
+          {openDay && (
+            <span className="flex items-center gap-2">
+              <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
+              Tag der offenen Tür: <strong>{openDay}</strong>
+            </span>
+          )}
+          {infoEvening && (
+            <span className="flex items-center gap-2">
+              <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
+              Elterninfoabend: <strong>{infoEvening}</strong>
+            </span>
+          )}
+        </div>
+      )}
       <div className="mt-4 grid gap-2">
-        {s.website_url && (
+        {s.website_url?.trim() && (
           <Button asChild variant="outline" className="min-h-11 w-full">
             <a href={s.website_url} target="_blank" rel="noopener noreferrer">
               <Globe />

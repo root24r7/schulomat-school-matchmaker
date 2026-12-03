@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { schoolSchema } from "./model";
-import { checkPin, insertSchools, listAllSchools } from "./admin.server";
+import {
+  checkPin,
+  clearSchools,
+  geocodeMissing,
+  insertSchools,
+  listAllSchools,
+  listFeedback,
+} from "./admin.server";
 
 const pin = z.string().trim().max(20);
 
@@ -18,5 +25,25 @@ export const adminImportSchools = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     checkPin(data.pin);
-    return { added: await insertSchools(data.schools) };
+    return insertSchools(data.schools);
+  });
+
+const pinOnly = (d: unknown) => z.object({ pin }).parse(d);
+export const adminClearSchools = createServerFn({ method: "POST" })
+  .inputValidator(pinOnly)
+  .handler(async ({ data }) => {
+    checkPin(data.pin);
+    return { removed: await clearSchools() };
+  });
+export const adminGeocode = createServerFn({ method: "POST" })
+  .inputValidator(pinOnly)
+  .handler(async ({ data }) => {
+    checkPin(data.pin);
+    return geocodeMissing();
+  });
+export const adminListFeedback = createServerFn({ method: "POST" })
+  .inputValidator(pinOnly)
+  .handler(async ({ data }) => {
+    checkPin(data.pin);
+    return listFeedback();
   });

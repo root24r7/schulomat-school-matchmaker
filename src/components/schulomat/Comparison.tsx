@@ -13,7 +13,7 @@ export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 const BLANK = "________________";
 
 function featureCell(value: number | undefined) {
-  if (value === undefined) return { cls: "match-open", text: "Noch offen" };
+  if (value === undefined) return { cls: "match-open", text: "" };
   if (value >= 2) return { cls: "match-2", text: "Volltreffer" };
   if (value >= 1.5) return { cls: "match-1", text: "Gut erfüllt" };
   if (value >= 1) return { cls: "match-partial", text: "Teilweise" };
@@ -32,6 +32,8 @@ export function Comparison({
   priorities: Priorities;
   wishes: string[];
 }) {
+  const hasOpen = schools.some((s) => eventLabel(s.tag_der_offenen_tuer));
+  const hasEvening = schools.some((s) => eventLabel(s.elterninfoabend));
   const chosen = criteriaFor(level).filter((c) => (priorities[c.id]?.value ?? 0) > 0);
   const group = (title: string) => (
     <tr className="group-row">
@@ -75,13 +77,11 @@ export function Comparison({
             </tr>
           </thead>
           <tbody>
-            {group("Besichtigungstermine")}
-            {textRow(
-              "Tag der offenen Tür",
-              "–",
-              (s) => eventLabel(s.tag_der_offenen_tuer) ?? BLANK,
-            )}
-            {textRow("Elterninfoabend", "–", (s) => eventLabel(s.elterninfoabend) ?? BLANK)}
+            {hasOpen || hasEvening ? group("Besichtigungstermine") : null}
+            {hasOpen &&
+              textRow("Tag der offenen Tür", "–", (s) => eventLabel(s.tag_der_offenen_tuer) ?? "")}
+            {hasEvening &&
+              textRow("Elterninfoabend", "–", (s) => eventLabel(s.elterninfoabend) ?? "")}
             {group("Eure Kriterien")}
             {chosen.length === 0 && textRow("Keine Kriterien gewählt", "–", () => "–")}
             {chosen.map((c) => (
@@ -101,13 +101,16 @@ export function Comparison({
             {group("Fakten-Check")}
             {textRow("Wegzeit", "–", (s) => {
               const r = fastestRoute(s, ["walk", "bike", "direct", "transit", "car"]);
-              return r ? `${r.minutes} Min. · ${modeLabels[r.mode]}` : "Noch offen";
+              return r ? `${r.minutes} Min. · ${modeLabels[r.mode]}` : "";
             })}
-            {textRow("Schüleranzahl", "–", (s) =>
-              s.students ? `ca. ${s.students.toLocaleString("de-DE")}` : "Noch offen",
-            )}
-            {textRow("Gebäudezustand", "–", (s) => s.building)}
-            {textRow("Besonderheiten", "–", (s) => s.special)}
+            {schools.some((s) => s.students) &&
+              textRow("Schüleranzahl", "–", (s) =>
+                s.students ? `ca. ${s.students.toLocaleString("de-DE")}` : "",
+              )}
+            {schools.some((s) => s.building.trim()) &&
+              textRow("Gebäudezustand", "–", (s) => s.building)}
+            {schools.some((s) => s.special.trim()) &&
+              textRow("Besonderheiten", "–", (s) => s.special)}
             {group("Vor-Ort-Check")}
             {[...wishes.filter(Boolean), "Bauchgefühl"].map((w) =>
               textRow(w, "1–3 Sterne", () => BLANK),

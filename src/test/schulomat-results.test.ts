@@ -51,8 +51,8 @@ describe("Ergebnis-Auswahl", () => {
 });
 
 describe("Termine & Aktualität", () => {
-  it("shows 'Neuer Termin folgt' for past dates", () =>
-    expect(eventLabel("2026-11-01", today)).toBe("Neuer Termin folgt"));
+  it("hides past dates entirely", () =>
+    expect(eventLabel("2026-11-01", today)).toBeNull());
   it("shows future dates", () => expect(eventLabel("2027-01-15", today)).toBe("15.01.2027"));
   it("flags reviews older than 12 months", () =>
     expect(reviewReasons(mk("o", { zuletzt_geprueft: "2025-11-01" }), today)).toContain(
@@ -78,10 +78,11 @@ describe("Termine & Aktualität", () => {
 });
 
 describe("CSV", () => {
-  it("round-trips and skips duplicates", () => {
-    const csv = schoolsToCsv([mk("a"), mk("b", { name: "Neue; Schule" })]);
+  it("round-trips; same id updates, same name+city with new id is skipped", () => {
+    const csv = schoolsToCsv([mk("a"), mk("b", { name: "Neue; Schule" }), mk("c", { name: "Schule a" })]);
     const res = csvToSchools(csv, [mk("a")]);
-    expect(res.schools.map((s) => s.name)).toEqual(["Neue; Schule"]);
+    expect(res.schools.map((s) => s.name)).toEqual(["Schule a", "Neue; Schule"]);
+    expect(res.updates).toEqual(["Schule a"]);
     expect(res.duplicates).toEqual(["Schule a"]);
   });
   it("rejects missing required columns", () =>
@@ -142,4 +143,27 @@ describe("Schul-O-Mat – Kriterien", () => {
     expect(ids.some((l) => /Abitur|G8|G9|Mittlere Reife/.test(l))).toBe(false);
   });
   it("primary mode has 6 criteria", () => expect(cf("primary")).toHaveLength(6));
+});
+import { limitTimes, nextSchoolMorning, csvToSchools as csv2, schoolSchema as sch2 } from "@/lib/schulomat/model";
+describe("Schul-O-Mat – Wegzeiten & Daten", () => {
+  it("walking only under 15 minutes", () => {
+    expect(limitTimes({ walk: 14.4 })).toEqual({ walk: 14 });
+    expect(limitTimes({ walk: 15 })).toEqual({});
+  });
+  it("cycling up to and including 30 minutes", () => {
+    expect(limitTimes({ bike: 30 })).toEqual({ bike: 30 });
+    expect(limitTimes({ bike: 31 })).toEqual({});
+  });
+  it("transit arrives 08:00 Berlin on the next weekday", () => {
+    expect(nextSchoolMorning(new Date("2026-12-04T12:00:00Z"))).toBe("2026-12-07T07:00:00Z"); // Fri → Mon, winter
+    expect(nextSchoolMorning(new Date("2026-06-01T12:00:00Z"))).toBe("2026-06-02T06:00:00Z"); // summer
+  });
+  it("CSV row with an existing id becomes an update, not a duplicate", () => {
+    const old = sch2.parse({ id: "a", name: "A", state: "Bremen", city: "Bremen", type: "GS", upper: null, private: false, source: "T" });
+    const r = csv2("id;name;state;city;type;source;tag_der_offenen_tuer\na;A;Bremen;Bremen;GS;T;2027-01-10", [old]);
+    expect(r.updates).toEqual(["A"]);
+    expect(r.schools).toHaveLength(1);
+  });
+  it("CSV rejects unknown states", () =>
+    expect(csv2("id;name;state;city;type;source\nb;B;Bremerhaven;X;GS;T", []).errors[0]).toMatch(/Bundesland/));
 });

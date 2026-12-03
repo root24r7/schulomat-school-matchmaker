@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      feedback: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          school_id: string | null
+          school_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          school_id?: string | null
+          school_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          school_id?: string | null
+          school_name?: string | null
+        }
+        Relationships: []
+      }
       schools: {
         Row: {
           data: NonNullable<Json>

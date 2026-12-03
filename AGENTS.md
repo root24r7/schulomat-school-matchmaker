@@ -42,3 +42,9 @@ use the editor.
 - The data admin (`/schuldaten`) checks its PIN only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
 - School level (`filters.level`: primary/secondary) picks the criteria set via `criteriaFor`; primary and secondary schools never mix in results, so each mode stays age-appropriate.
 - CSV column `oekologisch_nachhaltig` maps to `features.eco`, keeping one scoring path for all criteria.
+- Travel times come from `routes.server.ts`: OSM routing (routing.openstreetmap.de foot/bike distances at 4.5/14 km/h) and Transitous for transit arriving 08:00; v6.db.transport.rest was unreachable, so Transitous (DELFI data) replaces it.
+- Null-placeholder rule: empty or past values are omitted in cards and print, never replaced with "offen"-style text; schema defaults are empty strings.
+- CSV rows with an existing id update that school (only filled values overwrite), so date refreshes need no deletion.
+- Feedback is saved via a server function into `feedback` (service role only) and read in the admin after the PIN check.
+- `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.
+- Impressum/Datenschutz are dialogs only (not in server HTML, no own URL), so the home page stays indexable.

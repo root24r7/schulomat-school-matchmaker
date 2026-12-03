@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Backpack,
+  MessageSquareWarning,
   School as School2,
   GraduationCap,
   MapPin,
@@ -46,7 +47,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { schoolsQuery } from "@/lib/schulomat/queries";
-import { searchAddress, nearestStop, type AddressResult } from "@/lib/schulomat/functions";
+import {
+  searchAddress,
+  nearestStop,
+  calculateRoutes,
+  submitFeedback,
+  type AddressResult,
+} from "@/lib/schulomat/functions";
 import {
   appendWish,
   criteriaFor,
@@ -65,12 +72,16 @@ import {
   modeLabels,
   addExtra,
   selectSchools,
+  distanceKm,
+  isPrimarySchool,
+  neighborStates,
   type School,
   type Mode,
   type Goal,
   type Grade,
 } from "@/lib/schulomat/model";
 import { Comparison } from "./Comparison";
+import { FeedbackDialog } from "./FeedbackDialog";
 import { SchoolCard, PAYPAL_URL } from "./SchoolCard";
 import schoolImage from "@/assets/schulalltag.jpg.asset.json";
 
@@ -193,7 +204,64 @@ export function SchoolWizard() {
   useEffect(() => {
     setShareUrl(window.location.origin);
   }, []);
-  const schools = useMemo(() => [...catalog, ...customSchools], [catalog, customSchools]);
+  const [liveTimes, setLiveTimes] = useState<Record<string, Record<string, number>>>({});
+  const [routeStatus, setRouteStatus] = useState("");
+  const schools = useMemo(
+    () => [
+      ...catalog.map((s) => {
+        const live = liveTimes[s.id];
+        return live ? { ...s, times: live } : s;
+      }),
+      ...customSchools,
+    ],
+    [catalog, customSchools, liveTimes],
+  );
+  useEffect(() => {
+    if (!addressResult) {
+      setLiveTimes({});
+      setRouteStatus("");
+      return;
+    }
+    const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
+    const region = [
+      filters.state,
+      ...(filters.neighbors ? (neighborStates[filters.state] ?? []) : []),
+    ];
+    const candidates = catalog
+      .filter(
+        (s): s is School & { lat: number; lng: number } =>
+          s.lat !== null &&
+          s.lng !== null &&
+          region.includes(s.state) &&
+          isPrimarySchool(s) === (filters.level === "primary"),
+      )
+      .sort((a, b) => distanceKm(home, a) - distanceKm(home, b))
+      .slice(0, 25);
+    if (!candidates.length) {
+      setRouteStatus("");
+      return;
+    }
+    let cancelled = false;
+    setRouteStatus("Wegzeiten ab eurer Adresse werden berechnet …");
+    calculateRoutes({
+      data: { ...home, schools: candidates.map(({ id, lat, lng }) => ({ id, lat, lng })) },
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setLiveTimes(res.times);
+        setRouteStatus(
+          res.failed
+            ? "Fuß- und Radwege konnten gerade nicht berechnet werden."
+            : `Wegzeiten für ${candidates.length} Schulen ab eurer Adresse berechnet.`,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setRouteStatus("Wegzeiten konnten gerade nicht berechnet werden.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [addressResult, catalog, filters.state, filters.neighbors, filters.level]);
   const matching = useMemo(
     () =>
       schools
@@ -208,6 +276,7 @@ export function SchoolWizard() {
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
   const [printThanks, setPrintThanks] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const selection = useMemo(
     () => selectSchools(matching, schools, extraIds),
     [matching, schools, extraIds],
@@ -579,6 +648,7 @@ export function SchoolWizard() {
                       </div>
                     )}
                     {stopStatus && <p className="field-note">{stopStatus}</p>}
+                    {routeStatus && <p className="field-note">{routeStatus}</p>}
                     <p className="field-note">
                       <LockKeyhole />
                       Nur für den Schulweg. Wird nicht gespeichert.
@@ -954,9 +1024,16 @@ export function SchoolWizard() {
                   priorities={priorities}
                   modes={filters.modes}
                   address={address}
+                  live={!!liveTimes[s.id]}
                   onRemove={() => setExtraIds((ids) => ids.filter((i) => i !== s.id))}
                 />
               ))}
+            </div>
+            <div className="mb-4 flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => setFeedbackOpen(true)}>
+                <MessageSquareWarning />
+                Fehler / Termin melden
+              </Button>
             </div>
             {selection.top.length > 0 && <SupportBox title="Hat dir der Schul-O-Mat geholfen?" />}
             <section className="extra-picker">
@@ -1062,6 +1139,13 @@ export function SchoolWizard() {
             >
               2 € für die Kaffeekasse
             </a>
+            <Button
+              variant="link"
+              className="h-auto p-0 text-xs text-muted-foreground"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              Fehler / Termin melden
+            </Button>
             <Link to="/schuldaten" className="text-xs text-muted-foreground hover:underline">
               Schuldaten verwalten
             </Link>
@@ -1139,8 +1223,8 @@ export function SchoolWizard() {
           ) : modal === "privacy" ? (
             <div className="space-y-4 text-sm leading-relaxed">
               <p>
-                <strong>Verantwortlich:</strong> Ruth Lübke, Hempenweg 26, 28197
-                Bremen, E-Mail: lastwagen23@gmail.com
+                <strong>Verantwortlich:</strong> Ruth Lübke, Hempenweg 26, 28197 Bremen, E-Mail:
+                lastwagen23@gmail.com
               </p>
               <p>
                 <strong>1. Eure Eingaben bleiben bei euch.</strong> Adresse, Filter, Prioritäten und
@@ -1148,10 +1232,12 @@ export function SchoolWizard() {
                 auf einem eigenen Server. Beim Neuladen der Seite sind sie weg.
               </p>
               <p>
-                <strong>2. Adresssuche.</strong> Wenn ihr eine Adresse sucht, wird sie an
-                OpenStreetMap (Nominatim) gesendet. Für die nächste Haltestelle gehen die
-                Koordinaten an den OpenStreetMap-Dienst Overpass. Die Wegzeiten sind Beispielwerte
-                aus unseren Schuldaten.
+                <strong>2. Adresssuche und Wegzeiten.</strong> Eure Start-Adresse wird an
+                OpenStreetMap (Nominatim) gesendet und in Koordinaten umgewandelt. Für Fuß- und
+                Radwege gehen die Koordinaten an den OpenStreetMap-Routingdienst (OSRM), für Bus und
+                Bahn an den bundesweiten Fahrplandienst Transitous (mit Daten der deutschen
+                Verkehrsverbünde/DELFI), für die nächste Haltestelle an Overpass. Wir speichern eure
+                Adresse dabei nicht dauerhaft auf eigenen Servern.
               </p>
               <p>
                 <strong>3. Externe Links.</strong> Beim Klick auf Schul-Websites, Google-Maps-Routen
@@ -1159,12 +1245,17 @@ export function SchoolWizard() {
                 die Datenschutzbestimmungen des jeweiligen Anbieters.
               </p>
               <p>
-                <strong>4. Technik.</strong> Die öffentlichen Schuldaten liegen in Lovable Cloud.
+                <strong>4. Meldungen.</strong> Wenn ihr „Fehler / Termin melden“ nutzt, wird eure
+                Nachricht (max. 300 Zeichen) gespeichert und öffnet sich in eurem E-Mail-Programm.
+                Schreibt bitte keine persönlichen Daten hinein.
+              </p>
+              <p>
+                <strong>5. Technik.</strong> Die öffentlichen Schuldaten liegen in Lovable Cloud.
                 Beim Aufruf der Seite verarbeitet das Hosting technisch notwendige Verbindungsdaten
                 (z. B. IP-Adresse). Schriftarten werden von Google Fonts geladen.
               </p>
               <p>
-                <strong>5. Eure Rechte.</strong> Ihr habt das Recht auf Auskunft, Berichtigung,
+                <strong>6. Eure Rechte.</strong> Ihr habt das Recht auf Auskunft, Berichtigung,
                 Löschung, Einschränkung und Widerspruch sowie auf Beschwerde bei einer
                 Datenschutz-Aufsichtsbehörde, z. B. der Landesbeauftragten für Datenschutz Bremen.
               </p>
@@ -1260,6 +1351,7 @@ export function SchoolWizard() {
           </Button>
         </DialogContent>
       </Dialog>
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} schools={catalog} />
       {printView && (
         <div className="print-view">
           <div className="print-toolbar no-print">

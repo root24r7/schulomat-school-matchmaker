@@ -100,11 +100,13 @@ export const schoolSchema = z.object({
   upper: z.boolean().nullable(),
   private: z.boolean(),
   students: z.number().nullable().default(null),
-  size: z.string().default("Noch nicht bestätigt"),
+  size: z.string().default(""),
   times: z.record(z.string(), z.number()).default({}),
-  connection: z.string().default("Noch nicht bestätigt"),
-  special: z.string().default("Schwerpunkte noch nicht bestätigt."),
-  building: z.string().default("Noch keine verlässliche Angabe zum Gebäudezustand."),
+  connection: z.string().default(""),
+  special: z.string().default(""),
+  building: z.string().default(""),
+  lat: z.number().nullable().default(null),
+  lng: z.number().nullable().default(null),
   features: z.record(z.string(), z.number()).default({}),
   source: z.string(),
   grades: z.array(z.number()).optional(),
@@ -147,7 +149,7 @@ export function setPriority(priorities: Priorities, id: string, value: number): 
 export function appendWish(wishes: string[]) {
   return wishes.length < 3 ? [...wishes, ""] : wishes;
 }
-const neighbors: Record<string, string[]> = {
+export const neighborStates: Record<string, string[]> = {
   Bremen: ["Niedersachsen"],
   Niedersachsen: [
     "Bremen",
@@ -182,6 +184,37 @@ const neighbors: Record<string, string[]> = {
   "Schleswig-Holstein": ["Hamburg", "Niedersachsen", "Mecklenburg-Vorpommern"],
   Thüringen: ["Hessen", "Niedersachsen", "Sachsen-Anhalt", "Sachsen", "Bayern"],
 };
+export const WALK_MAX = 15; // walking shown only when under 15 minutes
+export const BIKE_MAX = 30; // cycling shown up to 30 minutes
+/** Applies the display limits to calculated travel times. */
+export function limitTimes(times: { [K in Mode]?: number | undefined }) {
+  const out: Record<string, number> = {};
+  for (const [mode, minutes] of Object.entries(times)) {
+    if (minutes === undefined || !Number.isFinite(minutes)) continue;
+    if (mode === "walk" && minutes >= WALK_MAX) continue;
+    if (mode === "bike" && minutes > BIKE_MAX) continue;
+    out[mode] = Math.round(minutes);
+  }
+  return out;
+}
+/** Next school day (Mon–Fri) 08:00 Berlin time as ISO string, used as transit arrival. */
+export function nextSchoolMorning(now = new Date()) {
+  const d = new Date(now);
+  d.setUTCDate(d.getUTCDate() + 1);
+  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+  const ymd = d.toISOString().slice(0, 10);
+  // Berlin is UTC+1 in winter and UTC+2 in summer (last Sunday March–October).
+  const month = d.getUTCMonth();
+  const summer = month > 2 && month < 9;
+  return `${ymd}T${summer ? "06" : "07"}:00:00Z`;
+}
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
 export function fastestRoute(school: School, modes: Mode[]) {
   return modes
     .map((mode) => ({ mode, minutes: school.times[mode] }))
@@ -210,7 +243,7 @@ export function eligible(school: School, filters: Filters) {
   if (filters.pinned.includes(school.id)) return true;
   if (
     school.state !== filters.state &&
-    !(filters.neighbors && neighbors[filters.state]?.includes(school.state))
+    !(filters.neighbors && neighborStates[filters.state]?.includes(school.state))
   )
     return false;
   const route = fastestRoute(school, filters.modes);
@@ -283,11 +316,11 @@ function parseDate(value: string | null) {
 function startOfDay(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
-/** Visit date label: missing → null; past → "Neuer Termin folgt". */
+/** Visit date label: missing or past → null (nothing is shown then). */
 export function eventLabel(value: string | null, today = new Date()) {
   const d = parseDate(value);
   if (!d) return null;
-  if (d < startOfDay(today)) return "Neuer Termin folgt";
+  if (d < startOfDay(today)) return null;
   return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 /** Freshness guard: returns reasons why a school needs a review (empty = up to date). */
@@ -336,6 +369,8 @@ export const csvColumns = [
   "elterninfoabend",
   "zuletzt_geprueft",
   "source",
+  "lat",
+  "lng",
   ...modes.map((m) => `zeit_${m}`),
   "oekologisch_nachhaltig",
   "features",
@@ -397,17 +432,27 @@ const yes = (v: string) => ["ja", "true", "1", "x"].includes(v.trim().toLowerCas
 /** Parses an upload, checks columns and skips duplicates (same id or same name + city). */
 export function csvToSchools(text: string, existing: School[]) {
   const [header, ...body] = parseCsvRows(text.replace(/^\uFEFF/, ""));
-  if (!header) return { schools: [], errors: ["Die Datei ist leer."], duplicates: [] as string[] };
+  if (!header)
+    return {
+      schools: [],
+      errors: ["Die Datei ist leer."],
+      duplicates: [] as string[],
+      updates: [] as string[],
+    };
   const cols = header.map((h) => h.trim());
   const missing = requiredColumns.filter((c) => !cols.includes(c));
   const unknown = cols.filter((c) => !(csvColumns as readonly string[]).includes(c));
   const errors: string[] = [];
   if (missing.length) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
   if (unknown.length) errors.push(`Unbekannte Spalten: ${unknown.join(", ")}`);
-  if (errors.length) return { schools: [], errors, duplicates: [] as string[] };
+  if (errors.length)
+    return { schools: [], errors, duplicates: [] as string[], updates: [] as string[] };
   const key = (s: { name: string; city: string }) =>
     `${s.name.trim().toLocaleLowerCase("de")}|${s.city.trim().toLocaleLowerCase("de")}`;
   const seenIds = new Set(existing.map((s) => s.id));
+  const existingIds = new Set(seenIds);
+  const seenInFile = new Set<string>();
+  const updates: string[] = [];
   const seenKeys = new Set(existing.map(key));
   const schools: School[] = [];
   const duplicates: string[] = [];
@@ -467,11 +512,24 @@ export function csvToSchools(text: string, existing: School[]) {
       tag_der_offenen_tuer: get("tag_der_offenen_tuer") || null,
       elterninfoabend: get("elterninfoabend") || null,
       zuletzt_geprueft: get("zuletzt_geprueft") || null,
+      lat: get("lat") ? Number(get("lat").replace(",", ".")) : null,
+      lng: get("lng") ? Number(get("lng").replace(",", ".")) : null,
       times,
       features,
     });
+    if (!states.includes(get("state"))) {
+      errors.push(`Zeile ${index + 2}: Unbekanntes Bundesland „${get("state")}“.`);
+      return;
+    }
     if (!parsed.success || !parsed.data.id || !parsed.data.name) {
       errors.push(`Zeile ${index + 2}: Pflichtangaben fehlen oder sind ungültig.`);
+      return;
+    }
+    if (existingIds.has(parsed.data.id) && !seenInFile.has(parsed.data.id)) {
+      // Same id as an existing school: an update (e.g. new visit dates), merged on the server.
+      seenInFile.add(parsed.data.id);
+      updates.push(parsed.data.name);
+      schools.push(parsed.data);
       return;
     }
     if (seenIds.has(parsed.data.id) || seenKeys.has(key(parsed.data))) {
@@ -479,8 +537,9 @@ export function csvToSchools(text: string, existing: School[]) {
       return;
     }
     seenIds.add(parsed.data.id);
+    seenInFile.add(parsed.data.id);
     seenKeys.add(key(parsed.data));
     schools.push(parsed.data);
   });
-  return { schools, errors, duplicates };
+  return { schools, errors, duplicates, updates };
 }
