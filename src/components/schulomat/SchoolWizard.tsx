@@ -35,7 +35,6 @@ import {
   Coffee,
   CircleHelp,
   LockKeyhole,
-  ChevronDown,
   Leaf,
   CheckCircle2,
   ListChecks,
@@ -48,6 +47,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { schoolsQuery } from "@/lib/schulomat/queries";
 import {
   searchAddress,
+  reverseAddress,
   nearestStop,
   calculateRoutes,
   submitFeedback,
@@ -62,20 +62,20 @@ import {
   defaultFilters,
   initialPriorities,
   setPriority,
-  eligible,
   fastestRoute,
-  matchScore,
-  mapsLink,
   schoolSchema,
-  states,
   modeLabels,
   addExtra,
   selectSchools,
   distanceKm,
   isPrimarySchool,
-  neighborStates,
   shortAddressLabel,
   sortByDistance,
+  stateFromAddress,
+  withinRadius,
+  eligibleInRadius,
+  toggleFavorite,
+  MAX_FAVORITES,
   type School,
   type Mode,
   type Goal,
@@ -207,10 +207,13 @@ export function SchoolWizard() {
   const [addressResult, setAddressResult] = useState<AddressResult | null>(null);
   const [addressOptions, setAddressOptions] = useState<AddressResult[]>([]);
   const [addressLoading, setAddressLoading] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
   const [addressError, setAddressError] = useState("");
   const [stop, setStop] = useState<{ name: string; distance: number } | null>(null);
   const [stopStatus, setStopStatus] = useState("");
   const [schoolSearch, setSchoolSearch] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [customSchools, setCustomSchools] = useState<School[]>([]);
   const [customName, setCustomName] = useState("");
   const [customTime, setCustomTime] = useState("15");
@@ -224,6 +227,17 @@ export function SchoolWizard() {
   );
   useEffect(() => {
     setShareUrl(window.location.origin);
+  }, []);
+  useEffect(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem("schulomat-favorites") ?? "[]");
+      if (Array.isArray(stored)) {
+        const ids = stored.filter((id): id is string => typeof id === "string");
+        setFavoriteIds([...new Set(ids)].slice(0, MAX_FAVORITES));
+      }
+    } catch {
+      setFavoriteIds([]);
+    }
   }, []);
   const [liveTimes, setLiveTimes] = useState<Record<string, Record<string, number>>>({});
   const [routeStatus, setRouteStatus] = useState<{
@@ -247,19 +261,16 @@ export function SchoolWizard() {
       return;
     }
     const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
-    const region = [
-      filters.state,
-      ...(filters.neighbors ? (neighborStates[filters.state] ?? []) : []),
-    ];
     const candidates = catalog
       .filter(
         (s): s is School & { lat: number; lng: number } =>
           s.lat !== null &&
           s.lng !== null &&
-          region.includes(s.state) &&
+          withinRadius(s, home, filters.radiusKm) &&
           isPrimarySchool(s) === (filters.level === "primary"),
       )
       .sort((a, b) => distanceKm(home, a) - distanceKm(home, b));
+    setLiveTimes({});
     if (!candidates.length) {
       setRouteStatus(null);
       return;
@@ -287,27 +298,36 @@ export function SchoolWizard() {
     return () => {
       cancelled = true;
     };
-  }, [addressResult, catalog, filters.state, filters.neighbors, filters.level]);
+  }, [addressResult, catalog, filters.radiusKm, filters.level]);
   const matching = useMemo(() => {
-    const eligibleSchools = schools.filter((s) => eligible(s, filters));
-    if (addressResult) {
-      const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
-      return sortByDistance(eligibleSchools, home);
-    }
-    return eligibleSchools.sort(
-      (a, b) =>
-        (matchScore(b, priorities, ratings[b.id]).percent ?? 0) -
-        (matchScore(a, priorities, ratings[a.id]).percent ?? 0),
+    if (!addressResult) return [];
+    const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
+    return sortByDistance(
+      schools.filter((school) => eligibleInRadius(school, filters, home)),
+      home,
     );
-  }, [schools, filters, priorities, ratings, addressResult]);
+  }, [schools, filters, addressResult]);
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
   const [printThanks, setPrintThanks] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const selection = useMemo(
-    () => selectSchools(matching, schools, extraIds),
-    [matching, schools, extraIds],
+    () => selectSchools(matching, matching, extraIds),
+    [matching, extraIds],
   );
+  const favoriteSchools = matching.filter((school) => favoriteIds.includes(school.id));
+  const visibleSchools = favoritesOnly ? favoriteSchools : selection.all;
+  function toggleSavedSchool(id: string) {
+    setFavoriteIds((current) => {
+      const next = toggleFavorite(current, id);
+      try {
+        localStorage.setItem("schulomat-favorites", JSON.stringify(next));
+      } catch {
+        // Storage can be unavailable in private browsing; the session list still works.
+      }
+      return next;
+    });
+  }
   function openPrint() {
     setPrintView(true);
     setPrintThanks(false);
@@ -316,7 +336,7 @@ export function SchoolWizard() {
   const levelCriteria = criteriaFor(filters.level);
   const weighted = levelCriteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0).length;
   const reviewed = Object.values(priorities).filter((p) => p.reviewed).length;
-  const searchResults = schools
+  const searchResults = matching
     .filter(
       (s) =>
         schoolSearch.trim().length > 1 &&
@@ -335,6 +355,7 @@ export function SchoolWizard() {
     setFilters((f) => ({ ...f, level, pinned: [] }));
     updatePriorities(initialPriorities(level));
     setExtraIds([]);
+    setFavoritesOnly(false);
   }
   function toggleMode(mode: Mode) {
     setFilters((f) => ({
@@ -374,10 +395,44 @@ export function SchoolWizard() {
       setAddressLoading(false);
     }
   }
+  function useMyLocation() {
+    setAddressError("");
+    setAddressResult(null);
+    if (!navigator.geolocation) {
+      setAddressError("Standort konnte nicht bestimmt werden. Bitte Adresse eingeben.");
+      return;
+    }
+    setLocationLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        void (async () => {
+          try {
+            const result = await reverseAddress({
+              data: { lat: position.coords.latitude, lon: position.coords.longitude },
+            });
+            if (!result) throw new Error("No complete address");
+            await chooseAddress(result);
+          } catch {
+            setAddressError("Standort konnte nicht bestimmt werden. Bitte Adresse eingeben.");
+          } finally {
+            setLocationLoading(false);
+          }
+        })();
+      },
+      () => {
+        setLocationLoading(false);
+        setAddressError("Standort konnte nicht bestimmt werden. Bitte Adresse eingeben.");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
   async function chooseAddress(result: AddressResult) {
     setAddressResult(result);
     setAddressError("");
     setAddress(result.display_name);
+    setExtraIds([]);
+    const detectedState = stateFromAddress(result);
+    if (detectedState) setFilters((current) => ({ ...current, state: detectedState }));
     setAddressOptions([]);
     setStop(null);
     setStopStatus("Nächste Haltestelle wird gesucht …");
@@ -558,41 +613,6 @@ export function SchoolWizard() {
                       ))}
                     </div>
                   </section>
-                  <Section t={t} icon={MapPin} title="Wo sucht ihr?">
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <div className="sm:col-span-2">
-                        <label htmlFor="state" className="field-label">
-                          {t("Dein Bundesland")}
-                        </label>
-                        <div className="relative">
-                          <select
-                            id="state"
-                            className="field appearance-none pr-8"
-                            value={filters.state}
-                            onChange={(e) => setFilters((f) => ({ ...f, state: e.target.value }))}
-                          >
-                            {states.map((s) => (
-                              <option key={s}>{s}</option>
-                            ))}
-                          </select>
-                          <ChevronDown
-                            size={16}
-                            className="pointer-events-none absolute right-3 top-4 text-muted-foreground"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed">
-                      <Checkbox
-                        checked={filters.neighbors}
-                        onCheckedChange={(v) =>
-                          setFilters((f) => ({ ...f, neighbors: v === true }))
-                        }
-                        className="mt-0.5"
-                      />
-                      {t("Auch Schulen im Nachbar-Bundesland im gewählten Umkreis anzeigen")}
-                    </label>
-                  </Section>
                   <Section t={t} icon={Building2} title="Wo startet euer Schulweg?">
                     <label htmlFor="address" className="field-label">
                       {t("Eure Wohnadresse")}
@@ -638,6 +658,20 @@ export function SchoolWizard() {
                         )}
                       </Button>
                     </form>
+                    <p className="field-note">
+                      <LockKeyhole />
+                      {t("Datenschutz-Garantie: Deine Adresse wird nicht gespeichert, sondern nur lokal im Browser zur Entfernungsberechnung genutzt.")}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="mt-2 h-auto min-h-11 px-0 text-xs"
+                      disabled={locationLoading}
+                      onClick={useMyLocation}
+                    >
+                      <MapPin />
+                      {t(locationLoading ? "Standort wird ermittelt …" : "Meinen Standort verwenden")}
+                    </Button>
                     {addressOptions.length > 0 && (
                       <div className="mt-2 divide-y rounded-md border border-border bg-card">
                         {addressOptions.map((o) => (
@@ -675,10 +709,7 @@ export function SchoolWizard() {
                     {routeStatus && (
                       <p className="field-note">{t(routeStatus.text, routeStatus.values)}</p>
                     )}
-                    <p className="field-note">
-                      <LockKeyhole />
-                      {t("Nur für den Schulweg. Wird nicht gespeichert.")}
-                    </p>
+
                   </Section>
                   {filters.level === "primary" ? (
                     <Section t={t} icon={Clock3} title="Was braucht ihr von der Grundschule?">
@@ -802,6 +833,29 @@ export function SchoolWizard() {
                         {t("Die Sicherheit und Steigung sind noch nicht geprüft. Bitte die Radroute vor Ort testen.")}
                       </p>
                     )}
+                    <div className="mb-4 mt-6 flex items-center justify-between gap-4">
+                      <label htmlFor="radius" className="text-sm font-medium">
+                        {t("Umkreis um eure Adresse")}
+                      </label>
+                      <select
+                        id="radius"
+                        className="field w-auto"
+                        value={filters.radiusKm}
+                        onChange={(event) => {
+                          setFilters((current) => ({
+                            ...current,
+                            radiusKm: Number(event.target.value),
+                          }));
+                          setExtraIds([]);
+                        }}
+                      >
+                        {[3, 5, 10, 20, 30].map((radius) => (
+                          <option key={radius} value={radius}>
+                            {radius} km
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <div className="mb-4 mt-6 flex items-center justify-between">
                       <label htmlFor="maxTime" className="text-sm font-medium">
                         {t("Maximale Wegzeit")}
@@ -1004,10 +1058,30 @@ export function SchoolWizard() {
           </div>
         ) : (
           <div className="result-page step-content">
+            <div className="result-tabs no-print" role="tablist" aria-label={t("Euer Schulvergleich")}>
+              <Button
+                variant="ghost"
+                role="tab"
+                aria-selected={!favoritesOnly}
+                onClick={() => setFavoritesOnly(false)}
+              >
+                {t("Alle Schulen")}
+              </Button>
+              <Button
+                variant="ghost"
+                role="tab"
+                aria-selected={favoritesOnly}
+                onClick={() => setFavoritesOnly(true)}
+              >
+                <Heart className={favoriteIds.length ? "favorite-active" : undefined} />
+                {t("Meine Merkliste ({count})", { count: favoriteIds.length })}
+              </Button>
+            </div>
             <div className="print-cta">
               <Button
                 size="lg"
                 className="h-auto min-h-12 w-full whitespace-normal sm:w-auto"
+                disabled={visibleSchools.length === 0}
                 onClick={openPrint}
               >
                 <Printer />
@@ -1018,15 +1092,31 @@ export function SchoolWizard() {
               <DeadlineStar address={addressResult} level={filters.level} t={t} />
             )}
             <div className="mb-5">
-              <strong>{t("Eure Top {count}", { count: selection.top.length })}</strong>
+              <strong>
+                {favoritesOnly
+                  ? t("Meine Merkliste ({count})", { count: favoriteIds.length })
+                  : t("Eure Top {count}", { count: selection.top.length })}
+              </strong>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("{state} · bis {minutes} Min. · {count} Prioritäten", {
+                {t("{state} · Umkreis {radius} km · bis {minutes} Min. · {count} Prioritäten", {
                   state: filters.state,
+                  radius: filters.radiusKm,
                   minutes: filters.maxTime,
                   count: weighted,
                 })}
               </p>
             </div>
+            {!favoritesOnly && matching.length < 3 && (
+              <div className="info-banner mb-5" role="note">
+                <Info />
+                <p>
+                  {t(
+                    "Im gewählten Umkreis von {radius} km wurden {count} Schulen gefunden. Vergrößere den Radius für mehr weiterführende Schulen in der Umgebung – oder prüfe für Grundschulen deinen zuständigen Schulbezirk vor Ort.",
+                    { radius: filters.radiusKm, count: matching.length },
+                  )}
+                </p>
+              </div>
+            )}
             {filters.level === "primary" && (
               <div className="info-banner mb-5" role="note">
                 <Info />
@@ -1035,34 +1125,38 @@ export function SchoolWizard() {
                 </p>
               </div>
             )}
-            {weighted === 0 && (
+            {!favoritesOnly && weighted === 0 && (
               <p className="mb-5 rounded-md bg-secondary px-4 py-3 text-sm text-primary">
                 {t("Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.")}
               </p>
             )}
-            {selection.top.length === 0 && (
+            {visibleSchools.length === 0 && (
               <div className="mb-6 border-y border-border py-10 text-center">
-                <Search size={32} className="mx-auto mb-3 text-primary" />
-                <h2 className="text-lg font-bold">{t("Keine passende Schule gefunden.")}</h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {t("Wegzeit erhöhen oder unten eine Schule hinzufügen.")}
-                </p>
-                <Button className="mt-4" onClick={() => move(1)}>
+                {favoritesOnly ? <Heart size={32} className="mx-auto mb-3 text-primary" /> : <Search size={32} className="mx-auto mb-3 text-primary" />}
+                <h2 className="text-lg font-bold">
+                  {favoritesOnly
+                    ? t(favoriteIds.length ? "Keine gemerkte Schule im gewählten Umkreis." : "Meine Merkliste ist noch leer.")
+                    : t("Keine passende Schule gefunden.")}
+                </h2>
+                <Button className="mt-4" onClick={() => (favoritesOnly ? setFavoritesOnly(false) : move(1))}>
                   <ArrowLeft />
-                  {t("Auswahl anpassen")}
+                  {t(favoritesOnly ? "Alle Schulen" : "Auswahl anpassen")}
                 </Button>
               </div>
             )}
             <div className="school-grid">
-              {selection.all.map((s) => (
+              {visibleSchools.map((s) => (
                 <SchoolCard
                   key={s.id}
                   school={s}
-                  extra={!selection.top.some((t) => t.id === s.id)}
+                  extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
                   priorities={priorities}
                   modes={filters.modes}
                   address={address}
                   live={!!liveTimes[s.id]}
+                  favorite={favoriteIds.includes(s.id)}
+                  favoriteDisabled={favoriteIds.length >= MAX_FAVORITES}
+                  onToggleFavorite={() => toggleSavedSchool(s.id)}
                   t={t}
                   locale={locales[language]}
                   onRemove={() => setExtraIds((ids) => ids.filter((i) => i !== s.id))}
@@ -1078,88 +1172,85 @@ export function SchoolWizard() {
             {addressResult && (
               <DeadlineStar address={addressResult} level={filters.level} t={t} linkOnly />
             )}
-            {selection.top.length > 0 && <SupportBox t={t} title="Hat dir der Schul-O-Mat geholfen?" />}
-            <section className="extra-picker">
-              <div className="flex items-center justify-between gap-3">
-                <label htmlFor="extraSearch" className="field-label mb-0">
-                  {t("Weitere Schule zum Vergleichen hinzufügen – max. 3")}
-                </label>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {t("{count} von 3 gewählt", { count: extraIds.length })}
-                </span>
-              </div>
-              <div className="relative mt-2">
-                <Search size={17} className="absolute left-3 top-3.5 text-muted-foreground" />
-                <input
-                  id="extraSearch"
-                  className="field pl-10"
-                  placeholder={t(extraIds.length >= 3 ? "Maximum erreicht" : "Schulname eingeben …")}
-                  disabled={extraIds.length >= 3}
-                  value={schoolSearch}
-                  onChange={(e) => setSchoolSearch(e.target.value)}
-                />
-              </div>
-              {searchResults.length > 0 && (
-                <div className="mt-2 divide-y rounded-md border border-border bg-card">
-                  {searchResults.map((s) => (
-                    <Button
-                      key={s.id}
-                      variant="ghost"
-                      className="h-auto min-h-11 w-full justify-between whitespace-normal py-3 text-left text-sm"
-                      onClick={() => {
-                        setExtraIds((ids) => addExtra(ids, s.id));
-                        setSchoolSearch("");
-                      }}
-                    >
-                      <span>
-                        {s.name}
-                        <small className="block text-muted-foreground">{s.city}</small>
-                      </span>
-                      <Plus />
-                    </Button>
-                  ))}
+            {visibleSchools.length > 0 && <SupportBox t={t} title="Hat dir der Schul-O-Mat geholfen?" />}
+            {!favoritesOnly && (
+              <section className="extra-picker">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="extraSearch" className="field-label mb-0">
+                    {t("Weitere Schule zum Vergleichen hinzufügen – max. 3")}
+                  </label>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {t("{count} von 3 gewählt", { count: extraIds.length })}
+                  </span>
                 </div>
-              )}
-              {schoolSearch.length > 1 && !searchResults.length && (
-                <p className="field-note">{t("Keine Schule gefunden.")}</p>
-              )}
-              {extraIds.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {extraIds.map((id) => {
-                    const school = schools.find((s) => s.id === id);
-                    return school ? (
-                      <span key={id} className="extra-chip">
-                        {school.name}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`${school.name} ${t("entfernen")}`}
-                          onClick={() => setExtraIds((ids) => ids.filter((i) => i !== id))}
-                        >
-                          <X />
-                        </Button>
-                      </span>
-                    ) : null;
-                  })}
+                <div className="relative mt-2">
+                  <Search size={17} className="absolute left-3 top-3.5 text-muted-foreground" />
+                  <input
+                    id="extraSearch"
+                    className="field pl-10"
+                    placeholder={t(extraIds.length >= 3 ? "Maximum erreicht" : "Schulname eingeben …")}
+                    disabled={extraIds.length >= 3}
+                    value={schoolSearch}
+                    onChange={(e) => setSchoolSearch(e.target.value)}
+                  />
                 </div>
-              )}
-              {extraIds.length < 3 && (
-                <Button
-                  variant="link"
-                  className="mt-1 h-auto px-0 py-2 text-xs"
-                  onClick={() => setCustomDialog(true)}
-                >
-                  <Plus />
-                  {t("Schule nicht dabei? Selbst eintragen")}
-                </Button>
-              )}
-            </section>
+                {searchResults.length > 0 && (
+                  <div className="mt-2 divide-y rounded-md border border-border bg-card">
+                    {searchResults.map((s) => (
+                      <Button
+                        key={s.id}
+                        variant="ghost"
+                        className="h-auto min-h-11 w-full justify-between whitespace-normal py-3 text-left text-sm"
+                        onClick={() => {
+                          setExtraIds((ids) => addExtra(ids, s.id));
+                          setSchoolSearch("");
+                        }}
+                      >
+                        <span>
+                          {s.name}
+                          <small className="block text-muted-foreground">{s.city}</small>
+                        </span>
+                        <Plus />
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {schoolSearch.length > 1 && !searchResults.length && (
+                  <p className="field-note">{t("Keine Schule gefunden.")}</p>
+                )}
+                {extraIds.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {extraIds.map((id) => {
+                      const school = matching.find((s) => s.id === id);
+                      return school ? (
+                        <span key={id} className="extra-chip">
+                          {school.name}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${school.name} ${t("entfernen")}`}
+                            onClick={() => setExtraIds((ids) => ids.filter((i) => i !== id))}
+                          >
+                            <X />
+                          </Button>
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
             <div className="form-actions">
               <Button variant="ghost" onClick={() => move(2)}>
                 <ArrowLeft />
                 Zurück
               </Button>
-              <Button size="lg" className="next-button" onClick={openPrint}>
+              <Button
+                size="lg"
+                className="next-button"
+                disabled={visibleSchools.length === 0}
+                onClick={openPrint}
+              >
                 <Printer />
                 {t("Printversion")}
               </Button>
@@ -1273,7 +1364,7 @@ export function SchoolWizard() {
               </p>
               <p>
                 <strong>{t("1. Eure Eingaben bleiben bei euch.")}</strong>{" "}
-                {t("Adresse, Filter, Prioritäten und Bewertungen werden nur lokal in eurem Browser verarbeitet. Wir speichern sie nicht auf einem eigenen Server. Beim Neuladen der Seite sind sie weg.")}
+                {t("Adresse, Filter, Prioritäten und Bewertungen werden nur lokal in eurem Browser verarbeitet und nicht auf einem eigenen Server gespeichert. Beim Neuladen sind sie weg. Nur die Schul-IDs eurer Merkliste (maximal 4) bleiben lokal im Browser gespeichert; sie enthalten keine Adresse oder Bewertung.")}
               </p>
               <p>
                 <strong>{t("2. Adresssuche und Wegzeiten.")}</strong>{" "}
@@ -1401,9 +1492,10 @@ export function SchoolWizard() {
               <SupportBox t={t} title="Danke fürs Nutzen!" />
             </div>
           )}
-          <Comparison
+            <Comparison
             level={filters.level}
-            schools={selection.all}
+            schools={visibleSchools}
+            favoritesOnly={favoritesOnly}
             priorities={priorities}
             wishes={wishes}
             t={t}

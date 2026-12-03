@@ -29,6 +29,7 @@ export function Comparison({
   level,
   t,
   locale,
+  favoritesOnly = false,
 }: {
   level: Level;
   schools: School[];
@@ -36,6 +37,7 @@ export function Comparison({
   wishes: string[];
   t: Translator;
   locale: string;
+  favoritesOnly?: boolean;
 }) {
   const dateLabel = (value: string | null) => eventLabel(value, undefined, locale);
   const hasOpen = schools.some((s) => dateLabel(s.tag_der_offenen_tuer));
@@ -57,7 +59,9 @@ export function Comparison({
   );
   return (
     <div className="print-sheet">
-      <h2 className="mb-1 text-xl font-bold">{t("Schul-O-Mat · Euer Schulvergleich")}</h2>
+      <h2 className="mb-1 text-xl font-bold">
+        {t(favoritesOnly ? "Schul-O-Mat · Eure Familien-Übersicht" : "Schul-O-Mat · Euer Schulvergleich")}
+      </h2>
       <p className="mb-3 text-xs text-muted-foreground">{t("Angaben bitte vor Ort prüfen.")}</p>
       {level === "primary" && (
         <p className="mb-3 text-[11px]">

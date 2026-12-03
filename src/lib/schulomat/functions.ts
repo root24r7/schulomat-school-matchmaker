@@ -48,6 +48,25 @@ export const getDeadlines = createServerFn({ method: "GET" }).handler(async () =
   return (data ?? []).map((d) => ({ ...d, level: d.level === "primary" ? "primary" as const : "secondary" as const }));
 });
 
+const nominatimResultSchema = z.object({
+  place_id: z.number(),
+  display_name: z.string(),
+  lat: z.string(),
+  lon: z.string(),
+  address: z.object({
+    country_code: z.string().optional(),
+    road: z.string().optional(),
+    house_number: z.string().optional(),
+    postcode: z.string().optional(),
+    city: z.string().optional(),
+    town: z.string().optional(),
+    village: z.string().optional(),
+    municipality: z.string().optional(),
+    state: z.string().optional(),
+    "ISO3166-2-lvl4": z.string().optional(),
+  }),
+});
+
 // Nominatim's public service does not allow autocomplete: search only on explicit submission.
 export const searchAddress = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
@@ -70,32 +89,37 @@ export const searchAddress = createServerFn({ method: "POST" })
         `Adresssuche gerade nicht verfügbar (${response.status}). Bitte später erneut versuchen.`,
       );
     return z
-      .array(
-        z.object({
-          place_id: z.number(),
-          display_name: z.string(),
-          lat: z.string(),
-          lon: z.string(),
-          address: z
-            .object({
-              country_code: z.string().optional(),
-              road: z.string().optional(),
-              house_number: z.string().optional(),
-              postcode: z.string().optional(),
-              city: z.string().optional(),
-              town: z.string().optional(),
-              village: z.string().optional(),
-              municipality: z.string().optional(),
-              state: z.string().optional(),
-              "ISO3166-2-lvl4": z.string().optional(),
-            }),
-        }),
-      )
+      .array(nominatimResultSchema)
       .parse(await response.json())
       .map(({ address, ...result }) => ({ ...result, addressdetails: address }))
       .filter(isVerifiedGermanAddress);
   });
 export type AddressResult = Awaited<ReturnType<typeof searchAddress>>[number];
+
+// Reverse geocoding happens only after an explicit click on “Use my location”.
+export const reverseAddress = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ lat: z.number().min(47).max(56), lon: z.number().min(5).max(16) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams({
+      lat: String(data.lat),
+      lon: String(data.lon),
+      format: "jsonv2",
+      addressdetails: "1",
+      zoom: "18",
+    });
+    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
+      headers: { "User-Agent": "Schulomat/1.0 (school comparison)", "Accept-Language": "de" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error("Der Standort konnte gerade nicht geprüft werden.");
+    const parsed = nominatimResultSchema.safeParse(await response.json());
+    if (!parsed.success) return null;
+    const { address, ...result } = parsed.data;
+    const mapped = { ...result, addressdetails: address };
+    return isVerifiedGermanAddress(mapped) ? mapped : null;
+  });
 export const nearestStop = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z

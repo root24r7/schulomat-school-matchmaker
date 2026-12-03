@@ -125,6 +125,7 @@ export type Filters = {
   private: boolean;
   modes: Mode[];
   maxTime: number;
+  radiusKm: number;
   pinned: string[];
 };
 export const defaultFilters: Filters = {
@@ -135,6 +136,7 @@ export const defaultFilters: Filters = {
   private: false,
   modes: ["bike", "direct"],
   maxTime: 25,
+  radiusKm: 10,
   pinned: [],
 };
 export function initialPriorities(level: Level = "secondary"): Priorities {
@@ -304,6 +306,26 @@ export function eligible(school: School, filters: Filters) {
   const route = fastestRoute(school, filters.modes);
   return route !== undefined && route.minutes <= filters.maxTime;
 }
+export function withinRadius(
+  school: School,
+  home: { lat: number; lng: number },
+  radiusKm: number,
+) {
+  return (
+    school.lat !== null &&
+    school.lng !== null &&
+    distanceKm(home, { lat: school.lat, lng: school.lng }) <= radiusKm
+  );
+}
+/** Address mode: radius is a hard filter; state borders and pinned schools never override it. */
+export function eligibleInRadius(
+  school: School,
+  filters: Filters,
+  home: { lat: number; lng: number },
+) {
+  if (!withinRadius(school, home, filters.radiusKm)) return false;
+  return eligible(school, { ...filters, state: school.state, neighbors: false, pinned: [] });
+}
 export function matchScore(
   school: School,
   priorities: Priorities,
@@ -349,6 +371,11 @@ export function selectSchools(sortedEligible: School[], all: School[], extraIds:
 }
 export function addExtra(ids: string[], id: string) {
   return ids.length >= MAX_EXTRA || ids.includes(id) ? ids : [...ids, id];
+}
+export const MAX_FAVORITES = 4;
+export function toggleFavorite(ids: string[], id: string) {
+  if (ids.includes(id)) return ids.filter((savedId) => savedId !== id);
+  return ids.length >= MAX_FAVORITES ? ids : [...ids, id];
 }
 /** Up to 3 of the family's priorities this school fulfils best (very important first). */
 export function matchReasons(
@@ -414,7 +441,7 @@ export function reviewReasons(school: School, today = new Date()) {
 /* ---------- CSV ---------- */
 const modes: Mode[] = ["walk", "bike", "direct", "transit", "car"];
 export const csvColumns = [
-  "id",
+  "schul_id",
   "name",
   "schulstufe",
   "state",
@@ -438,7 +465,7 @@ export const csvColumns = [
   "oekologisch_nachhaltig",
   "features",
 ] as const;
-const requiredColumns = ["id", "name", "state", "city", "type", "source"];
+const requiredColumns = ["name", "state", "city", "type", "source"];
 function esc(v: unknown) {
   const s = v === null || v === undefined ? "" : String(v);
   return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -447,6 +474,7 @@ export function schoolsToCsv(schools: School[]) {
   const rows = schools.map((s) =>
     csvColumns
       .map((c) => {
+        if (c === "schul_id") return esc(s.id);
         if (c.startsWith("zeit_")) return esc(s.times[c.slice(5)]);
         if (c === "oekologisch_nachhaltig") return esc(s.features["eco"]);
         if (c === "features") {
@@ -504,7 +532,9 @@ export function csvToSchools(text: string, existing: School[]) {
     };
   const cols = header.map((h) => h.trim());
   const missing = requiredColumns.filter((c) => !cols.includes(c));
-  const unknown = cols.filter((c) => !(csvColumns as readonly string[]).includes(c));
+  if (!cols.includes("schul_id") && !cols.includes("id")) missing.unshift("schul_id");
+  const allowedColumns: readonly string[] = [...csvColumns, "id"];
+  const unknown = cols.filter((c) => !allowedColumns.includes(c));
   const errors: string[] = [];
   if (missing.length) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
   if (unknown.length) errors.push(`Unbekannte Spalten: ${unknown.join(", ")}`);
@@ -529,13 +559,12 @@ export function csvToSchools(text: string, existing: School[]) {
     let features: Record<string, number> = {};
     try {
       features = get("features")
-        ? z
-            .record(
-              z.enum(criteria.map((c) => c.id) as [string, ...string[]]),
-              z.number().int().min(0).max(2),
-            )
-            .parse(JSON.parse(get("features")))
+        ? z.record(z.string(), z.number().int().min(0).max(2)).parse(JSON.parse(get("features")))
         : {};
+      const criterionIds = new Set(criteria.map((criterion) => criterion.id));
+      if (Object.keys(features).some((id) => !criterionIds.has(id))) {
+        throw new Error("Unknown criterion");
+      }
     } catch {
       errors.push(
         `Zeile ${index + 2}: Spalte „features“ ist ungültig (nur bekannte Kriterien mit 0, 1 oder 2).`,
@@ -557,7 +586,7 @@ export function csvToSchools(text: string, existing: School[]) {
     }
     const opt = (c: string) => get(c) || undefined;
     const parsed = schoolSchema.safeParse({
-      id: get("id"),
+      id: get("schul_id") || get("id"),
       name: get("name"),
       state: get("state"),
       city: get("city"),
@@ -605,4 +634,12 @@ export function csvToSchools(text: string, existing: School[]) {
     schools.push(parsed.data);
   });
   return { schools, errors, duplicates, updates };
+}
+
+export function catalogStats(schools: School[]) {
+  const perState = Object.fromEntries(states.map((state) => [state, 0]));
+  for (const school of schools) {
+    if (school.state in perState) perState[school.state] = (perState[school.state] ?? 0) + 1;
+  }
+  return { total: schools.length, perState };
 }

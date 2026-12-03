@@ -662,6 +662,28 @@ button {
   background: var(--muted);
   color: var(--muted-foreground);
 }
+.result-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.result-tabs button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.result-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+.favorite-active {
+  fill: currentColor;
+  color: var(--primary);
+}
 .print-cta {
   margin-bottom: 22px;
 }

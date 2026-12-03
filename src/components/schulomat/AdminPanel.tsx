@@ -25,6 +25,7 @@ import {
 import { DeadlineAdmin } from "./DeadlineAdmin";
 import { bundeslaender, groupByBundesland } from "@/data/schoolsPool";
 import {
+  catalogStats,
   csvColumns,
   csvToSchools,
   eventLabel,
@@ -122,11 +123,18 @@ export function AdminPanel() {
     }
     try {
       const { added, updated } = await upload.mutateAsync(result.schools);
-      setSchools(await list({ data: { pin } }));
+      const refreshed = await list({ data: { pin } });
+      setSchools(refreshed);
       await queryClient.invalidateQueries({ queryKey: ["schools"] });
+      const stats = catalogStats(refreshed);
       setMessage({
         ok: true,
-        lines: [`${added} Schulen hinzugefügt, ${updated} aktualisiert.`, ...lines],
+        lines: [
+          `${added} Schulen hinzugefügt, ${updated} aktualisiert.`,
+          `Schulen insgesamt: ${stats.total}`,
+          ...Object.entries(stats.perState).map(([state, count]) => `${state}: ${count} Schulen`),
+          ...lines,
+        ],
       });
     } catch (e) {
       setMessage({ ok: false, lines: [e instanceof Error ? e.message : "Upload fehlgeschlagen."] });

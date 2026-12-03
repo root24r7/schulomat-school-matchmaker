@@ -5,6 +5,7 @@ import {
   Clock3,
   ExternalLink,
   Globe,
+  Heart,
   TrainFront,
   Users,
   X,
@@ -33,6 +34,9 @@ export function SchoolCard({
   address,
   live,
   onRemove,
+  favorite,
+  favoriteDisabled,
+  onToggleFavorite,
   t,
   locale,
 }: {
@@ -43,6 +47,9 @@ export function SchoolCard({
   modes: Mode[];
   address: string;
   onRemove: () => void;
+  favorite: boolean;
+  favoriteDisabled: boolean;
+  onToggleFavorite: () => void;
   t: Translator;
   locale: string;
 }) {
@@ -57,17 +64,32 @@ export function SchoolCard({
         <div className="min-w-0 text-xs text-muted-foreground">
           {s.city} · {s.type}
         </div>
-        {extra && (
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           <Button
             variant="ghost"
             size="sm"
             className="h-7 px-2 text-xs"
-            aria-label={`${s.name} ${t("aus dem Vergleich entfernen")}`}
-            onClick={onRemove}
+            aria-label={`${s.name}: ${t(favorite ? "Gemerkt" : "Merken")}`}
+            aria-pressed={favorite}
+            disabled={favoriteDisabled && !favorite}
+            title={favoriteDisabled && !favorite ? t("Maximal 4 Schulen können gemerkt werden.") : undefined}
+            onClick={onToggleFavorite}
           >
-            {t("Eigene Wahl")} <X />
+            <Heart className={favorite ? "favorite-active" : undefined} />
+            {t(favorite ? "Gemerkt" : "Merken")}
           </Button>
-        )}
+          {extra && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              aria-label={`${s.name} ${t("aus dem Vergleich entfernen")}`}
+              onClick={onRemove}
+            >
+              {t("Eigene Wahl")} <X />
+            </Button>
+          )}
+        </div>
       </div>
       <h2>{s.name}</h2>
       <div className="score mt-3">
@@ -148,7 +170,7 @@ export function SchoolCard({
           <Button asChild variant="outline" className="h-auto min-h-11 w-full whitespace-normal">
             <a href={mapsLink(address, s)} target="_blank" rel="noopener noreferrer">
               <TrainFront />
-              {t("Bus-/Bahnverbindung ab Haustür öffnen")}
+              {t("Schulweg prüfen (ÖPNV & Rad)")}
               <ExternalLink />
             </a>
           </Button>

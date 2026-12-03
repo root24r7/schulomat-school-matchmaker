@@ -17,3 +17,7 @@
 - [x] Runde 6: weiterführende Schule nur noch mit Abitur-Frage Ja/Nein/Egal.
 - [x] Runde 6: DE/EN/AR/TR/UK/RU inklusive RTL und Übersetzungen auch im Druck.
 - [x] Runde 7: Frist-Stern je erkanntem Bundesland (Admin-Tabelle), Anmelde-Fahrplan, neuer PayPal-Text.
+- [x] Runde 8: Adresse als alleiniger Ausgangspunkt, Datenschutz-Hinweis direkt darunter.
+- [x] Runde 8: strenger Umkreis, Hinweis bei weniger als 3 Treffern, Schulweg-Button.
+- [x] Runde 8: lokale Merkliste mit maximal 4 Schulen, Filter und Familiendruck.
+- [x] Runde 8: Impressum/Datenschutz prüfen; Master-CSV mit schul_id und Bundesland-Statistik.

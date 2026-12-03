@@ -30,13 +30,13 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
-- Keep the school wizard at `/` and its session-only state in the wizard; never persist household addresses or visit ratings.
+- Keep the school wizard at `/` and its state session-only, except up to 4 saved school IDs in localStorage; never persist household addresses or visit ratings.
 - Store the public school catalog in Cloud and read it via a public server function with SELECT-only RLS, so no privileged client enters the UI.
 - Keep eligibility and scoring as pure functions in the school domain module and test hard filters independently of presentation.
 - Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
 - Display provided travel times as examples, not address-derived routes; unverified school data stays missing rather than fabricated.
 - Render the print comparison outside modal portals so the A4 landscape sheet can print while application controls remain hidden.
-- Results show the top 5 eligible schools plus at most 3 user-picked extras (`selectSchools`), so the comparison stays readable and printable.
+- With a confirmed address, a hard radius filters every result and favorite; state borders and pinned schools never override it. Results show the top 5 eligible schools plus at most 3 user-picked extras (`selectSchools`), and the saved-school tab prints only the visible favorites.
 - The print view is a full-screen in-page document without links; only `.print-view` prints, A4 landscape.
 - New school fields live in the `schools.data` JSON validated by `schoolSchema`, avoiding schema migrations for catalog fields.
 - The data admin (`/schuldaten`) checks its PIN only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
