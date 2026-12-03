@@ -31,7 +31,7 @@ use the editor.
 
 ## Application architecture
 - Keep the school wizard at `/` and its state session-only, except up to 4 saved school IDs in localStorage; never persist household addresses or visit ratings.
-- Store only CSV-imported schools in the public Cloud catalog and read it via a public server function with SELECT-only RLS; keep an empty catalog empty, without seeds or fallback rows, so no privileged client or synthetic catalog enters the UI.
+- Store only CSV-imported schools in the public Cloud catalog with SELECT-only RLS; the wizard never loads the whole catalog: it reads only `schools_in_area` around the confirmed address (`areaAround`, larger than the max radius), state counts via `catalog_state_counts`, and wish schools via `search_schools_by_name`, so it scales to many states; keep an empty catalog empty, without seeds or fallback rows, so no privileged client or synthetic catalog enters the UI.
 - Keep eligibility and scoring as pure functions in the school domain module and test hard filters independently of presentation.
 - Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
 - Display provided travel times as examples, not address-derived routes; unverified school data stays missing rather than fabricated.

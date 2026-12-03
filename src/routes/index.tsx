@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { schoolsQuery } from "@/lib/schulomat/queries";
+import { catalogStatesQuery } from "@/lib/schulomat/queries";
 import { SchoolWizard } from "@/components/schulomat/SchoolWizard";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(schoolsQuery),
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogStatesQuery),
   head: () => ({
     meta: [
       { title: "Schul-O-Mat – Findet die passende weiterführende Schule" },

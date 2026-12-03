@@ -191,3 +191,14 @@ describe("Admin-Tabellenfilter", () => {
     expect(filterAdminSchools(list, "stuhr").map((s) => s.id)).toEqual(["p2"]);
   });
 });
+import { areaAround, availableStates, distanceKm } from "@/lib/schulomat/model";
+describe("Regionales Laden", () => {
+  it("loaded area covers the largest 30 km radius in every direction", () => {
+    const home = { lat: 53.08, lng: 8.8 };
+    const a = areaAround(home);
+    expect(distanceKm(home, { lat: a.max_lat, lng: home.lng })).toBeGreaterThan(30);
+    expect(distanceKm(home, { lat: home.lat, lng: a.max_lng })).toBeGreaterThan(30);
+  });
+  it("lists only states with at least one school", () =>
+    expect(availableStates([{ state: "Niedersachsen", schools: 2593 }, { state: "Bremen", schools: 125 }, { state: "Bayern", schools: 0 }])).toEqual(["Bremen", "Niedersachsen"]));
+});

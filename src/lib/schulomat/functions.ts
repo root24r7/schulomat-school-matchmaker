@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { isVerifiedGermanAddress, schoolSchema } from "./model";
+import { areaAround, isVerifiedGermanAddress, schoolSchema, states } from "./model";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
@@ -44,6 +44,42 @@ export const getSchools = createServerFn({ method: "GET" }).handler(async () => 
     }),
   );
 });
+
+function toSchools(rows: { id: string; data: unknown }[] | null) {
+  return (rows ?? []).map((row) =>
+    schoolSchema.parse({
+      ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data) ? row.data : {}),
+      id: row.id,
+    }),
+  );
+}
+
+/** Only the region around the confirmed home address is loaded, never the whole catalog. */
+export const getSchoolsInArea = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) =>
+    z.object({ lat: z.number().min(47).max(56), lng: z.number().min(5).max(16) }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { data: rows, error } = await publicClient().rpc("schools_in_area", areaAround(data));
+    if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
+    return toSchools(rows);
+  });
+
+export const getCatalogStates = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient().rpc("catalog_state_counts");
+  if (error) return [];
+  return (data ?? []).map((r) => ({ state: r.state ?? "", schools: Number(r.schools) }));
+});
+
+export const searchSchoolsByName = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) =>
+    z.object({ state: z.enum(states as [string, ...string[]]), query: z.string().trim().min(2).max(80) }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { data: rows, error } = await publicClient().rpc("search_schools_by_name", { _state: data.state, _query: data.query });
+    if (error) return [];
+    return toSchools(rows);
+  });
 
 export const getDeadlines = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await publicClient()

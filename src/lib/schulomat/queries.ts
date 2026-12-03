@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getDeadlines, getSchools } from "./functions";
+import { getCatalogStates, getDeadlines, getSchools, getSchoolsInArea, searchSchoolsByName } from "./functions";
 export const schoolsQuery = queryOptions({
   queryKey: ["schools"],
   queryFn: () => getSchools(),
@@ -10,3 +10,22 @@ export const deadlinesQuery = queryOptions({
   queryFn: () => getDeadlines(),
   staleTime: 300000,
 });
+export const catalogStatesQuery = queryOptions({
+  queryKey: ["schools", "states"],
+  queryFn: () => getCatalogStates(),
+  staleTime: 300000,
+});
+export const schoolsAreaQuery = (home: { lat: number; lng: number } | null) =>
+  queryOptions({
+    queryKey: ["schools", "area", home ? Math.round(home.lat * 100) / 100 : null, home ? Math.round(home.lng * 100) / 100 : null],
+    queryFn: () => (home ? getSchoolsInArea({ data: home }) : Promise.resolve([])),
+    enabled: !!home,
+    staleTime: 300000,
+  });
+export const schoolNameSearchQuery = (state: string | null, query: string) =>
+  queryOptions({
+    queryKey: ["schools", "search", state, query.trim().toLocaleLowerCase("de")],
+    queryFn: () => (state ? searchSchoolsByName({ data: { state, query: query.trim() } }) : Promise.resolve([])),
+    enabled: !!state && query.trim().length >= 2,
+    staleTime: 60000,
+  });

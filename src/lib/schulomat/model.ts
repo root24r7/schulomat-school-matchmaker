@@ -737,3 +737,15 @@ export function filterAdminSchools(schools: School[], query: string) {
     [s.name, s.city, s.adresse ?? ""].some((v) => v.toLocaleLowerCase("de").includes(q)),
   );
 }
+
+/** Generous area loaded around the home address: covers the largest radius (30 km) with margin. */
+export const AREA_MARGIN_KM = 45;
+export function areaAround(home: { lat: number; lng: number }, marginKm = AREA_MARGIN_KM) {
+  const dLat = marginKm / 111;
+  const dLng = marginKm / (111 * Math.max(0.2, Math.cos((home.lat * Math.PI) / 180)));
+  return { min_lat: home.lat - dLat, max_lat: home.lat + dLat, min_lng: home.lng - dLng, max_lng: home.lng + dLng };
+}
+/** States with at least one imported school, in alphabetical order. */
+export function availableStates(counts: { state: string; schools: number }[]) {
+  return counts.filter((c) => c.schools > 0 && states.includes(c.state)).map((c) => c.state).sort((a, b) => a.localeCompare(b, "de"));
+}

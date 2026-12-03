@@ -107,6 +107,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      catalog_state_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          schools: number
+          state: string
+        }[]
+      }
       claim_geocoding_request: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -124,6 +131,25 @@ export type Database = {
           school_id: string
         }
         Returns: boolean
+      }
+      schools_in_area: {
+        Args: {
+          max_lat: number
+          max_lng: number
+          min_lat: number
+          min_lng: number
+        }
+        Returns: {
+          data: Json
+          id: string
+        }[]
+      }
+      search_schools_by_name: {
+        Args: { _query: string; _state: string }
+        Returns: {
+          data: Json
+          id: string
+        }[]
       }
     }
     Enums: {

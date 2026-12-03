@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Backpack,
@@ -44,7 +44,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { schoolsQuery } from "@/lib/schulomat/queries";
+import { catalogStatesQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
 import {
   searchAddress,
   reverseAddress,
@@ -69,6 +69,7 @@ import {
   addExtra,
   selectSchools,
   wishSchoolMatches,
+  availableStates,
   distanceKm,
   isPrimarySchool,
   shortAddressLabel,
@@ -168,6 +169,33 @@ export const DISTRICT_NOTE =
   "In vielen Städten und Bundesländern gilt für Grundschulen das Einzugsgebiet (Wohnortprinzip). Prüft vor der Anmeldung, welche Grundschule für eure Adresse zuständig ist – Ausnahmen sind meist nur mit triftigem Grund (z. B. Geschwisterkind oder Betreuung) möglich.";
 export const SUPPORT_TEXT =
   "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, freue ich mich über 2 € für die Kaffeekasse & Serverkosten.";
+function MissingStateCard({ state, t }: { state: string | null; t: Translator }) {
+  const name = state ?? t("dein Bundesland");
+  return (
+    <section className="support-box no-print mt-3" role="status">
+      <Coffee className="shrink-0 text-primary" size={26} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm">
+          {t(
+            "Für {state} liegen uns die vollständigen amtlichen Schuldaten aktuell noch nicht vor, da viele Landesämter dafür Gebühren erheben. Du möchtest den Schul-O-Mat für dein Bundesland freischalten? Unterstütze dieses unabhängige Eltern-Projekt gerne mit 10 € oder 20 € (mit Angabe deines Bundeslandes) – sobald die Daten finanziert sind, schalten wir {state} für alle Eltern frei!",
+            { state: name },
+          )}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[10, 20].map((amount) => (
+            <Button key={amount} asChild size="sm">
+              <a href={PAYPAL_URL.replace(/\/2$/, `/${amount}`)} target="_blank" rel="noopener noreferrer">
+                {t("{amount} € über PayPal senden", { amount })}
+                <ExternalLink />
+              </a>
+            </Button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function SupportBox({ title, t }: { title: string; t: Translator }) {
   return (
     <section className="support-box no-print">
@@ -187,7 +215,8 @@ function SupportBox({ title, t }: { title: string; t: Translator }) {
 }
 
 export function SchoolWizard() {
-  const { data: catalog } = useSuspenseQuery(schoolsQuery);
+  const { data: stateCounts } = useSuspenseQuery(catalogStatesQuery);
+  const readyStates = availableStates(stateCounts);
   const [language, setLanguage] = useState<Language>("de");
   const t: Translator = (text, values) => translate(language, text, values);
   useEffect(() => {
@@ -208,6 +237,13 @@ export function SchoolWizard() {
   const [careForm, setCareForm] = useState("egal");
   const [address, setAddress] = useState("");
   const [addressResult, setAddressResult] = useState<AddressResult | null>(null);
+  const homePoint = addressResult ? { lat: Number(addressResult.lat), lng: Number(addressResult.lon) } : null;
+  const areaQuery = useQuery(schoolsAreaQuery(homePoint));
+  const catalog = useMemo(() => areaQuery.data ?? [], [areaQuery.data]);
+  const homeState = addressResult ? stateFromAddress(addressResult) : null;
+  const stateMissing = !!homeState && !readyStates.includes(homeState);
+  const [missingInfoOpen, setMissingInfoOpen] = useState(false);
+  const [wishSchools, setWishSchools] = useState<School[]>([]);
   const [addressOptions, setAddressOptions] = useState<AddressResult[]>([]);
   const [addressLoading, setAddressLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
@@ -299,9 +335,10 @@ export function SchoolWizard() {
         const live = liveTimes[s.id];
         return live ? { ...s, times: live } : s;
       }),
+      ...wishSchools.filter((w) => !locatedCatalog.some((s) => s.id === w.id)),
       ...customSchools,
     ],
-    [locatedCatalog, customSchools, liveTimes],
+    [locatedCatalog, wishSchools, customSchools, liveTimes],
   );
   useEffect(() => {
     if (!addressResult) {
@@ -389,11 +426,12 @@ export function SchoolWizard() {
   const levelCriteria = criteriaFor(filters.level);
   const weighted = levelCriteria.filter((c) => (priorities[c.id]?.value ?? 0) > 0).length;
   const reviewed = Object.values(priorities).filter((p) => p.reviewed).length;
+  const nameSearch = useQuery(schoolNameSearchQuery(homeState, schoolSearch));
   const searchResults = wishSchoolMatches(
-    schools,
+    nameSearch.data ?? [],
     schoolSearch,
     filters.level,
-    addressResult ? stateFromAddress(addressResult) : null,
+    homeState,
     [...extraIds, ...selection.top.map((m) => m.id)],
   );
   function move(next: number) {
@@ -630,7 +668,7 @@ export function SchoolWizard() {
           <h1>{t(headings[1] ?? "")}</h1>
           <p>{t(headings[2] ?? "")}</p>
         </div>
-        {catalog.length === 0 && (
+        {readyStates.length === 0 && (
           <div className="info-banner mb-5 no-print" role="status">
             <Info />
             <p>{t("Noch keine Schuldaten vorhanden.")}</p>
@@ -767,6 +805,22 @@ export function SchoolWizard() {
                       <p className="field-note">{t(routeStatus.text, routeStatus.values)}</p>
                     )}
                     {coordinateStatus && <p className="field-note" role="status">{t(coordinateStatus)}</p>}
+                    {readyStates.length > 0 && (
+                      <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
+                        <Info size={14} className="mt-0.5 shrink-0" />
+                        <span>
+                          {t("Aktuell vollständig verfügbar für: {states} – weitere Bundesländer folgen schrittweise.", {
+                            states: readyStates.join(" & "),
+                          })}{" "}
+                          <button type="button" className="underline" onClick={() => setMissingInfoOpen((v) => !v)}>
+                            {t("Dein Bundesland fehlt noch?")}
+                          </button>
+                        </span>
+                      </p>
+                    )}
+                    {(stateMissing || missingInfoOpen) && (
+                      <MissingStateCard state={stateMissing ? homeState : null} t={t} />
+                    )}
 
                   </Section>
                   {filters.level === "primary" ? (
@@ -1262,6 +1316,7 @@ export function SchoolWizard() {
                         variant="ghost"
                         className="h-auto min-h-11 w-full justify-between whitespace-normal py-3 text-left text-sm"
                         onClick={() => {
+                          setWishSchools((list) => (list.some((w) => w.id === s.id) ? list : [...list, s]));
                           setExtraIds((ids) => addExtra(ids, s.id));
                           setSchoolSearch("");
                         }}
