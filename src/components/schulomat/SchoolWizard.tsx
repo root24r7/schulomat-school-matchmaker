@@ -1120,14 +1120,14 @@ export function SchoolWizard() {
                 <br />
                 Ruth Lübke
                 <br />
-                [Straße & Hausnummer ergänzen]
+                Hempenweg 26
                 <br />
                 28197 Bremen
               </p>
               <p>
                 <strong>Kontakt:</strong>
                 <br />
-                E-Mail: [E-Mail-Adresse ergänzen]
+                E-Mail: lastwagen23@gmail.com
               </p>
               <p>
                 <strong>Streitbeilegung:</strong>
@@ -1139,8 +1139,8 @@ export function SchoolWizard() {
           ) : modal === "privacy" ? (
             <div className="space-y-4 text-sm leading-relaxed">
               <p>
-                <strong>Verantwortlich:</strong> Ruth Lübke, [Straße & Hausnummer ergänzen], 28197
-                Bremen, E-Mail: [E-Mail-Adresse ergänzen]
+                <strong>Verantwortlich:</strong> Ruth Lübke, Hempenweg 26, 28197
+                Bremen, E-Mail: lastwagen23@gmail.com
               </p>
               <p>
                 <strong>1. Eure Eingaben bleiben bei euch.</strong> Adresse, Filter, Prioritäten und

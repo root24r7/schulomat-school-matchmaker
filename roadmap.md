@@ -8,7 +8,7 @@
 - [x] Branding, Mobile-Leiste, Top 5 + 3 eigene Schulen, Printversion, Schuldaten-Verwaltung mit CSV und Aktualitäts-Wächter.
 - [ ] Website-Links und Termine: Bremer Beispiele eingetragen, aber ungeprüft; echte Angaben für alle Schulen per CSV prüfen.
 - [ ] Vollständige deutschlandweite Schulprofile und echte Reisezeitberechnung: benötigt bestätigten Datenbestand und geeigneten Routingdienst; der Startkatalog und Beispielzeiten sind klar gekennzeichnet.
-- [ ] Impressum und Datenschutz: Text steht; Straße, Hausnummer und E-Mail fehlen noch (Frage an Ruth offen). Rechtliche Prüfung empfohlen.
+- [x] Impressum und Datenschutz mit Betreiberangaben (rechtliche Prüfung empfohlen).
 - [ ] Nächste Haltestelle live bestätigen: öffentliche Overpass-Dienste antworten momentan mit Fehlern; verständlicher Fehlerzustand geprüft.
 - [x] Runde 3: Grundschul-Weiche, Öko-Kriterium, Bus/Bahn-Namen, PayPal an 3 Stellen, Bremer Websites/Termine + 5 Grundschulen.
 - [x] Runde 4: 9 Kriterien (weiterführend), Schulbezirk-Hinweis, Impressum/Datenschutz-Text.
