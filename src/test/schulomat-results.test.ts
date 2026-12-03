@@ -167,3 +167,10 @@ describe("Schul-O-Mat – Wegzeiten & Daten", () => {
   it("CSV rejects unknown states", () =>
     expect(csv2("id;name;state;city;type;source\nb;B;Bremerhaven;X;GS;T", []).errors[0]).toMatch(/Bundesland/));
 });
+import { wishSchoolMatches } from "@/lib/schulomat/model";
+describe("Wunschschule", () => {
+  it("finds schools in the state regardless of radius, excluding other states and listed ids", () => {
+    const list = [mk("w1", { name: "Lessing" }), mk("w2", { name: "Lessing Nord", state: "Hamburg" }), mk("w3", { name: "Lessing Süd" })];
+    expect(wishSchoolMatches(list, "lessing", "secondary", "Bremen", ["w3"]).map((s) => s.id)).toEqual(["w1"]);
+  });
+});

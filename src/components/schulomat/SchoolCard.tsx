@@ -41,7 +41,7 @@ export function SchoolCard({
   live: boolean;
   school: School;
   extra: boolean;
-  rank?: number;
+  rank?: number | undefined;
   priorities: Priorities;
   modes: Mode[];
   address: string;
