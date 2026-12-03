@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { schoolSchema } from "./model";
+import { isVerifiedGermanAddress, schoolSchema } from "./model";
 import type { Database } from "@/integrations/supabase/types";
 
 export const getSchools = createServerFn({ method: "GET" }).handler(async () => {
@@ -63,9 +63,22 @@ export const searchAddress = createServerFn({ method: "POST" })
           display_name: z.string(),
           lat: z.string(),
           lon: z.string(),
+          address: z
+            .object({
+              country_code: z.string().optional(),
+              road: z.string().optional(),
+              house_number: z.string().optional(),
+              postcode: z.string().optional(),
+              city: z.string().optional(),
+              town: z.string().optional(),
+              village: z.string().optional(),
+              municipality: z.string().optional(),
+            }),
         }),
       )
-      .parse(await response.json());
+      .parse(await response.json())
+      .map(({ address, ...result }) => ({ ...result, addressdetails: address }))
+      .filter(isVerifiedGermanAddress);
   });
 export type AddressResult = Awaited<ReturnType<typeof searchAddress>>[number];
 export const nearestStop = createServerFn({ method: "POST" })
@@ -126,7 +139,7 @@ export const calculateRoutes = createServerFn({ method: "POST" })
         lng: z.number().min(5).max(16),
         schools: z
           .array(z.object({ id: z.string().max(100), lat: z.number(), lng: z.number() }))
-          .max(25),
+          .max(100),
       })
       .parse(input),
   )

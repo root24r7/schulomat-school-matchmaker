@@ -21,6 +21,7 @@ import {
   type Priorities,
   type School,
 } from "@/lib/schulomat/model";
+import type { Translator } from "@/lib/schulomat/i18n";
 
 export const PAYPAL_URL = "https://www.paypal.com/paypalme/Root24r7/2";
 
@@ -32,6 +33,8 @@ export function SchoolCard({
   address,
   live,
   onRemove,
+  t,
+  locale,
 }: {
   live: boolean;
   school: School;
@@ -40,12 +43,14 @@ export function SchoolCard({
   modes: Mode[];
   address: string;
   onRemove: () => void;
+  t: Translator;
+  locale: string;
 }) {
   const score = matchScore(s, priorities);
   const route = fastestRoute(s, modes);
-  const reasons = matchReasons(s, priorities);
-  const openDay = eventLabel(s.tag_der_offenen_tuer);
-  const infoEvening = eventLabel(s.elterninfoabend);
+  const reasons = matchReasons(s, priorities, t, t("teilweise"));
+  const openDay = eventLabel(s.tag_der_offenen_tuer, undefined, locale);
+  const infoEvening = eventLabel(s.elterninfoabend, undefined, locale);
   return (
     <article className="school-card">
       <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -57,30 +62,33 @@ export function SchoolCard({
             variant="ghost"
             size="sm"
             className="h-7 px-2 text-xs"
-            aria-label={`${s.name} aus dem Vergleich entfernen`}
+            aria-label={`${s.name} ${t("aus dem Vergleich entfernen")}`}
             onClick={onRemove}
           >
-            Eigene Wahl <X />
+            {t("Eigene Wahl")} <X />
           </Button>
         )}
       </div>
       <h2>{s.name}</h2>
       <div className="score mt-3">
         {score.percent === null ? "–" : `${score.percent} %`}
-        <small>Übereinstimmung</small>
+        <small>{t("Übereinstimmung")}</small>
       </div>
       <ul className="school-facts">
         {route && (
           <li>
             <Clock3 />
             <span>
-              <strong>{route.minutes} Min.</strong> · {modeLabels[route.mode]}{" "}
+              <strong>
+                {route.minutes} {t("Min.")}
+              </strong>{" "}
+              · {t(modeLabels[route.mode])}{" "}
               <small className="text-muted-foreground">
                 {!live
-                  ? "(Beispielzeit)"
+                  ? t("(Beispielzeit)")
                   : route.mode === "transit" || route.mode === "direct"
-                    ? "(Richtwert morgens 08:00 Uhr)"
-                    : "(ab Haustür)"}
+                    ? t("(Richtwert morgens 08:00 Uhr)")
+                    : t("(ab Haustür)")}
               </small>
             </span>
           </li>
@@ -88,7 +96,7 @@ export function SchoolCard({
         {s.students !== null && s.students > 0 && (
           <li>
             <Users />
-            <span>ca. {s.students.toLocaleString("de-DE")} Schüler:innen</span>
+            <span>{t("ca. {count} Schüler:innen", { count: s.students.toLocaleString(locale) })}</span>
           </li>
         )}
         {s.building.trim() && (
@@ -100,7 +108,7 @@ export function SchoolCard({
       </ul>
       {reasons.length > 0 && (
         <div className="school-highlight">
-          <strong className="mb-1 block">Warum diese Schule passt</strong>
+          <strong className="mb-1 block">{t("Warum diese Schule passt")}</strong>
           <ul className="grid gap-1">
             {reasons.map((r) => (
               <li key={r} className="flex items-start gap-1.5">
@@ -116,13 +124,13 @@ export function SchoolCard({
           {openDay && (
             <span className="flex items-center gap-2">
               <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
-              Tag der offenen Tür: <strong>{openDay}</strong>
+              {t("Tag der offenen Tür:")} <strong>{openDay}</strong>
             </span>
           )}
           {infoEvening && (
             <span className="flex items-center gap-2">
               <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
-              Elterninfoabend: <strong>{infoEvening}</strong>
+              {t("Elterninfoabend:")} <strong>{infoEvening}</strong>
             </span>
           )}
         </div>
@@ -132,7 +140,7 @@ export function SchoolCard({
           <Button asChild variant="outline" className="min-h-11 w-full">
             <a href={s.website_url} target="_blank" rel="noopener noreferrer">
               <Globe />
-              Zur Website der Schule
+              {t("Zur Website der Schule")}
             </a>
           </Button>
         )}
@@ -140,13 +148,13 @@ export function SchoolCard({
           <Button asChild variant="outline" className="h-auto min-h-11 w-full whitespace-normal">
             <a href={mapsLink(address, s)} target="_blank" rel="noopener noreferrer">
               <TrainFront />
-              Bus-/Bahnverbindung ab Haustür öffnen
+              {t("Bus-/Bahnverbindung ab Haustür öffnen")}
               <ExternalLink />
             </a>
           </Button>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Für die Verbindung: Adresse in Schritt 1 eingeben.
+            {t("Für die Verbindung: Adresse in Schritt 1 eingeben.")}
           </p>
         )}
       </div>

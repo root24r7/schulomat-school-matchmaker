@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { submitFeedback } from "@/lib/schulomat/functions";
 import type { School } from "@/lib/schulomat/model";
+import type { Translator } from "@/lib/schulomat/i18n";
 
 export const FEEDBACK_EMAIL = "lastwagen23@gmail.com";
 
@@ -13,10 +14,12 @@ export function FeedbackDialog({
   open,
   onOpenChange,
   schools,
+  t,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   schools: School[];
+  t: Translator;
 }) {
   const [message, setMessage] = useState("");
   const [schoolId, setSchoolId] = useState("");
@@ -29,21 +32,20 @@ export function FeedbackDialog({
       }),
   });
   function submit() {
-    const subject = `Schul-O-Mat: ${school ? school.name : "Meldung"}`;
-    const body = `${message.trim()}${school ? `\n\nSchule: ${school.name}, ${school.city}` : ""}`;
+    const subject = `Schul-O-Mat: ${school ? school.name : t("Meldung")}`;
+    const body = `${message.trim()}${school ? `\n\n${t("Schule:")} ${school.name}, ${school.city}` : ""}`;
     save.mutate(undefined, { onSettled: () => setMessage("") });
     window.location.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="no-print w-[calc(100%-32px)] max-w-md rounded-lg">
-        <DialogTitle>Fehler / Termin melden</DialogTitle>
+        <DialogTitle>{t("Fehler / Termin melden")}</DialogTitle>
         <DialogDescription>
-          Hinweis: Ich betreibe den Schul-O-Mat als Privatperson in meiner Freizeit und ohne
-          Bezahlung. Bitte halte deine Nachricht knapp (max. 300 Zeichen) – danke für deine Hilfe!
+          {t("Hinweis: Ich betreibe den Schul-O-Mat als Privatperson in meiner Freizeit und ohne Bezahlung. Bitte halte deine Nachricht knapp (max. 300 Zeichen) – danke für deine Hilfe!")}
         </DialogDescription>
         <label htmlFor="fb-school" className="field-label">
-          Schule (optional)
+          {t("Schule (optional)")}
         </label>
         <select
           id="fb-school"
@@ -51,7 +53,7 @@ export function FeedbackDialog({
           value={schoolId}
           onChange={(e) => setSchoolId(e.target.value)}
         >
-          <option value="">Keine bestimmte Schule</option>
+          <option value="">{t("Keine bestimmte Schule")}</option>
           {schools.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name} ({s.city})
@@ -59,7 +61,7 @@ export function FeedbackDialog({
           ))}
         </select>
         <label htmlFor="fb-message" className="field-label">
-          Deine Nachricht
+          {t("Deine Nachricht")}
         </label>
         <textarea
           id="fb-message"
@@ -69,12 +71,10 @@ export function FeedbackDialog({
           onChange={(e) => setMessage(e.target.value)}
         />
         <p className="text-right text-xs text-muted-foreground">{message.length} / 300</p>
-        {save.isSuccess && (
-          <p className="text-xs text-primary">Danke! Deine Meldung ist angekommen.</p>
-        )}
+        {save.isSuccess && <p className="text-xs text-primary">{t("Danke! Deine Meldung ist angekommen.")}</p>}
         <Button disabled={message.trim().length < 3} onClick={submit}>
           <Mail />
-          Per E-Mail senden
+          {t("Per E-Mail senden")}
         </Button>
       </DialogContent>
     </Dialog>

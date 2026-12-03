@@ -13,3 +13,6 @@
 - [x] Runde 3: Grundschul-Weiche, Öko-Kriterium, Bus/Bahn-Namen, PayPal an 3 Stellen, Bremer Websites/Termine + 5 Grundschulen.
 - [x] Runde 4: 9 Kriterien (weiterführend), Schulbezirk-Hinweis, Impressum/Datenschutz-Text.
 - [x] Runde 5: echte Wegzeiten, Null-Platzhalter, Admin (Löschen, Monats-Check, Termin-Finder), Feedback-Box, Datenschutz.
+- [x] Runde 6: Adresse erst nach Nominatim-Prüfung per Button/Enter freigeben, echte Nähe sortieren.
+- [x] Runde 6: weiterführende Schule nur noch mit Abitur-Frage Ja/Nein/Egal.
+- [x] Runde 6: DE/EN/AR/TR/UK/RU inklusive RTL und Übersetzungen auch im Druck.

@@ -82,8 +82,7 @@ export function isPrimarySchool(school: { schulstufe: string }) {
 export type Priority = { value: number; reviewed: boolean };
 export type Priorities = Record<string, Priority>;
 export type Mode = "walk" | "bike" | "direct" | "transit" | "car";
-export type Goal = "abitur" | "middle" | "practice" | "all";
-export type Grade = "five" | "middle" | "upper";
+export type Goal = "abitur" | "noAbitur" | "all";
 export const modeLabels: Record<Mode, string> = {
   walk: "Zu Fuß",
   bike: "Fahrrad",
@@ -122,7 +121,6 @@ export type Filters = {
   level: Level;
   state: string;
   neighbors: boolean;
-  grade: Grade;
   goal: Goal;
   private: boolean;
   modes: Mode[];
@@ -133,7 +131,6 @@ export const defaultFilters: Filters = {
   level: "secondary",
   state: "Bremen",
   neighbors: true,
-  grade: "five",
   goal: "all",
   private: false,
   modes: ["bike", "direct"],
@@ -215,6 +212,46 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
+/** Confirmed-address proximity is the primary result order; schools without a location go last. */
+export function sortByDistance<T extends { lat: number | null; lng: number | null; name: string }>(
+  schools: T[],
+  home: { lat: number; lng: number },
+) {
+  const distance = (school: T) =>
+    school.lat === null || school.lng === null
+      ? Number.POSITIVE_INFINITY
+      : distanceKm(home, { lat: school.lat, lng: school.lng });
+  return [...schools].sort((a, b) => distance(a) - distance(b) || a.name.localeCompare(b.name, "de"));
+}
+export type AddressSearchResult = {
+  display_name: string;
+  addressdetails: {
+    country_code?: string | undefined;
+    road?: string | undefined;
+    house_number?: string | undefined;
+    postcode?: string | undefined;
+    city?: string | undefined;
+    town?: string | undefined;
+    village?: string | undefined;
+    municipality?: string | undefined;
+  };
+};
+/** Only a full German street address can unlock the next step. */
+export function isVerifiedGermanAddress(result: AddressSearchResult) {
+  const a = result.addressdetails;
+  return Boolean(
+    a.country_code?.toLowerCase() === "de" &&
+      a.road?.trim() &&
+      a.house_number?.trim() &&
+      a.postcode?.trim() &&
+      (a.city ?? a.town ?? a.village ?? a.municipality)?.trim(),
+  );
+}
+export function shortAddressLabel(result: AddressSearchResult) {
+  const a = result.addressdetails;
+  const place = a.city ?? a.town ?? a.village ?? a.municipality ?? "";
+  return `${a.road ?? ""} ${a.house_number ?? ""}, ${a.postcode ?? ""} ${place}`.trim();
+}
 export function fastestRoute(school: School, modes: Mode[]) {
   return modes
     .map((mode) => ({ mode, minutes: school.times[mode] }))
@@ -226,19 +263,9 @@ export function eligible(school: School, filters: Filters) {
   if (school.private && !filters.private) return false;
   // Primary and secondary schools never mix, even when pinned.
   if (isPrimarySchool(school) !== (filters.level === "primary")) return false;
-  if (
-    filters.level === "secondary" &&
-    (filters.goal === "abitur" || filters.grade === "upper") &&
-    school.upper !== true
-  )
+  if (filters.level === "secondary" && filters.goal === "abitur" && school.upper !== true)
     return false;
-  if (
-    filters.level === "secondary" &&
-    school.grades &&
-    !school.grades.some((g) =>
-      filters.grade === "five" ? g === 5 : filters.grade === "middle" ? g >= 6 && g <= 10 : g >= 11,
-    )
-  )
+  if (filters.level === "secondary" && filters.goal === "noAbitur" && school.upper !== false)
     return false;
   if (filters.pinned.includes(school.id)) return true;
   if (
@@ -296,7 +323,12 @@ export function addExtra(ids: string[], id: string) {
   return ids.length >= MAX_EXTRA || ids.includes(id) ? ids : [...ids, id];
 }
 /** Up to 3 of the family's priorities this school fulfils best (very important first). */
-export function matchReasons(school: School, priorities: Priorities) {
+export function matchReasons(
+  school: School,
+  priorities: Priorities,
+  translateLabel: (label: string) => string = (label) => label,
+  partialLabel = "teilweise",
+) {
   return criteria
     .map((c) => ({
       label: c.label,
@@ -306,7 +338,10 @@ export function matchReasons(school: School, priorities: Priorities) {
     .filter((r) => r.weight > 0 && (r.f ?? 0) > 0)
     .sort((a, b) => b.weight * (b.f ?? 0) - a.weight * (a.f ?? 0))
     .slice(0, 3)
-    .map((r) => (r.f === 2 ? r.label : `${r.label} (teilweise)`));
+    .map((r) => {
+      const label = translateLabel(r.label);
+      return r.f === 2 ? label : `${label} (${partialLabel})`;
+    });
 }
 function parseDate(value: string | null) {
   if (!value) return null;
@@ -317,11 +352,11 @@ function startOfDay(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 /** Visit date label: missing or past → null (nothing is shown then). */
-export function eventLabel(value: string | null, today = new Date()) {
+export function eventLabel(value: string | null, today = new Date(), locale = "de-DE") {
   const d = parseDate(value);
   if (!d) return null;
   if (d < startOfDay(today)) return null;
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 /** Freshness guard: returns reasons why a school needs a review (empty = up to date). */
 export function reviewReasons(school: School, today = new Date()) {

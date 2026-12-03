@@ -47,10 +47,16 @@ describe("Schulomat – Regeln", () => {
     expect(eligible({ ...school, upper: null }, { ...defaultFilters, goal: "abitur" })).toBe(
       false,
     ));
-  it("upper school entry requires own upper school", () =>
-    expect(eligible({ ...school, upper: false }, { ...defaultFilters, grade: "upper" })).toBe(
-      false,
-    ));
+  it("Nein excludes schools with a confirmed Abitur option", () =>
+    expect(eligible(school, { ...defaultFilters, goal: "noAbitur" })).toBe(false));
+  it("Nein requires an explicitly missing upper school", () => {
+    expect(
+      eligible({ ...school, upper: false }, { ...defaultFilters, goal: "noAbitur" }),
+    ).toBe(true);
+    expect(
+      eligible({ ...school, upper: null }, { ...defaultFilters, goal: "noAbitur" }),
+    ).toBe(false);
+  });
   it("excludes schools beyond the maximum 10-minute trip", () =>
     expect(eligible(school, { ...defaultFilters, maxTime: 10 })).toBe(false));
   it("includes a school at exactly the time limit", () =>
