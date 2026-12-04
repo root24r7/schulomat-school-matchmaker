@@ -282,6 +282,15 @@ button {
   font-size: 15px;
   line-height: 1.7;
 }
+.data-stand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 290px;

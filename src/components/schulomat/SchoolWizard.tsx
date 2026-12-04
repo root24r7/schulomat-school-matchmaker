@@ -97,7 +97,9 @@ import { RADIUS_OPTIONS, matchesAtRadius } from "@/lib/schulomat/radius-search";
 import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { DeadlineStar } from "./DeadlineStar";
-import { SchoolCard, PAYPAL_URL } from "./SchoolCard";
+import { SchoolCard } from "./SchoolCard";
+import { PAYPAL_URL, paypalUrl } from "@/lib/schulomat/support";
+import { dataStandLabel } from "@/lib/schulomat/data-stand";
 import { PartnerDialog } from "./PartnerDialog";
 import { BACKGROUND_PAUSE_MS, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS } from "@/lib/schulomat/geocoding";
 
@@ -172,7 +174,7 @@ function Stars({
 export const DISTRICT_NOTE =
   "In vielen Städten und Bundesländern gilt für Grundschulen das Einzugsgebiet (Wohnortprinzip). Prüft vor der Anmeldung, welche Grundschule für eure Adresse zuständig ist – Ausnahmen sind meist nur mit triftigem Grund (z. B. Geschwisterkind oder Betreuung) möglich.";
 export const SUPPORT_TEXT =
-  "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, freue ich mich über 2 € für die Kaffeekasse & Serverkosten.";
+  "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, freue ich mich über mindestens 5 € für die Kaffeekasse & Serverkosten.";
 function MissingStateCard({ state, t }: { state: string | null; t: Translator }) {
   const name = state ?? t("dein Bundesland");
   return (
@@ -188,7 +190,7 @@ function MissingStateCard({ state, t }: { state: string | null; t: Translator })
         <div className="mt-3 flex flex-wrap gap-2">
           {[10, 20].map((amount) => (
             <Button key={amount} asChild size="sm">
-              <a href={PAYPAL_URL.replace(/\/2$/, `/${amount}`)} target="_blank" rel="noopener noreferrer">
+              <a href={paypalUrl(amount)} target="_blank" rel="noopener noreferrer">
                 {t("{amount} € über PayPal senden", { amount })}
                 <ExternalLink />
               </a>
@@ -210,7 +212,7 @@ function SupportBox({ title, t }: { title: string; t: Translator }) {
       </div>
       <Button asChild>
         <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
-          {t("2 € über PayPal senden")}
+          {t("ab 5 € über PayPal senden")}
           <ExternalLink />
         </a>
       </Button>
@@ -627,6 +629,10 @@ export function SchoolWizard() {
           </div>
           <h1>{t(headings[1] ?? "")}</h1>
           <p>{t(headings[2] ?? "")}</p>
+          <p className="data-stand">
+            <CalendarDays size={14} aria-hidden />
+            {t("Stand der Schuldaten: {stand}", { stand: dataStandLabel(locales[language]) })}
+          </p>
         </div>
         {readyStates.length === 0 && (
           <div className="info-banner mb-5 no-print" role="status">
@@ -1361,7 +1367,7 @@ export function SchoolWizard() {
               rel="noopener noreferrer"
               className="text-xs text-muted-foreground hover:underline"
             >
-              {t("2 € für die Kaffeekasse")}
+              {t("ab 5 € für die Kaffeekasse")}
             </a>
             <Button
               variant="link"
@@ -1466,7 +1472,7 @@ export function SchoolWizard() {
               </p>
               <p>
                 <strong>{t("3. Externe Links.")}</strong>{" "}
-                {t("Beim Klick auf Schul-Websites, Google-Maps-Routen oder den freiwilligen Unterstützungs-Link zu PayPal (paypal.me/Root24r7/2) gelten die Datenschutzbestimmungen des jeweiligen Anbieters.")}
+                {t("Beim Klick auf Schul-Websites, Google-Maps-Routen oder den freiwilligen Unterstützungs-Link zu PayPal (paypal.me/Root24r7/5) gelten die Datenschutzbestimmungen des jeweiligen Anbieters.")}
               </p>
               <p>
                 <strong>{t("4. Meldungen.")}</strong>{" "}

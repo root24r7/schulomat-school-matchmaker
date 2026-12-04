@@ -22,8 +22,6 @@ import {
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
 
-export const PAYPAL_URL = "https://www.paypal.com/paypalme/Root24r7/2";
-
 export function SchoolCard({
   school: s,
   distance,

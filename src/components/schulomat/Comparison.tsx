@@ -9,6 +9,7 @@ import {
   type Priorities,
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
+import { PAYPAL_TEXT } from "@/lib/schulomat/support";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 const BLANK = "________________";
@@ -148,8 +149,8 @@ export function Comparison({
           <strong className="text-xs">{t("Schul-O-Mat selbst nutzen & weiterempfehlen")}</strong>
         </div>
         <p className="max-w-sm text-right text-xs">
-          {t("Der Schul-O-Mat erspart dir rund 4,5 Stunden Recherche und 2 bis 3 Besichtigungen? Über 2 € für Kaffeekasse & Serverkosten freue ich mich:")}{" "}
-          <strong>paypal.me/Root24r7/2</strong>
+          {t("Der Schul-O-Mat erspart dir rund 4,5 Stunden Recherche und 2 bis 3 Besichtigungen? Über mindestens 5 € für Kaffeekasse & Serverkosten freue ich mich:")}{" "}
+          <strong>{PAYPAL_TEXT}</strong>
         </p>
       </div>
     </div>
