@@ -48,27 +48,12 @@ describe("Schulomat – Regeln", () => {
     expect(eligible({ ...school, upper: null }, { ...defaultFilters, goal: "abitur" })).toBe(
       false,
     ));
-  it("Nein excludes schools with a confirmed Abitur option", () =>
-    expect(eligible(school, { ...defaultFilters, goal: "noAbitur" })).toBe(false));
-  it("Nein requires an explicitly missing upper school", () => {
-    expect(
-      eligible({ ...school, upper: false }, { ...defaultFilters, goal: "noAbitur" }),
-    ).toBe(true);
-    expect(
-      eligible({ ...school, upper: null }, { ...defaultFilters, goal: "noAbitur" }),
-    ).toBe(false);
+  it("an unchecked Abitur filter accepts confirmed, absent and unknown qualifications", () => {
+    for (const upper of [true, false, null]) expect(eligible({ ...school, upper }, { ...defaultFilters, goal: "all" })).toBe(true);
   });
-  it("excludes schools beyond the maximum 10-minute trip", () =>
-    expect(eligible(school, { ...defaultFilters, maxTime: 10 })).toBe(false));
-  it("includes a school at exactly the time limit", () =>
-    expect(eligible(school, { ...defaultFilters, maxTime: 15 })).toBe(true));
-  it("pinned schools override the maximum trip time", () =>
-    expect(eligible(school, { ...defaultFilters, maxTime: 10, pinned: ["a"] })).toBe(true));
-  it("does not invent direct transit times from general transit", () =>
-    expect(fastestRoute({ ...school, times: { transit: 18 } }, ["direct"])).toBeUndefined());
-  it("excludes unknown times unless the school is pinned", () => {
-    expect(eligible({ ...school, times: {} }, defaultFilters)).toBe(false);
-    expect(eligible({ ...school, times: {} }, { ...defaultFilters, pinned: ["a"] })).toBe(true);
+  it("does not require journey times", () => {
+    expect(eligible({ ...school, times: {} }, defaultFilters)).toBe(true);
+    expect(eligible({ ...school, times: { bike: 180 } }, defaultFilters)).toBe(true);
   });
   it("neighbor checkbox controls neighboring-state schools", () => {
     expect(eligible({ ...school, state: "Niedersachsen" }, defaultFilters)).toBe(true);

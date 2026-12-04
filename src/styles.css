@@ -106,6 +106,14 @@
   --warning-soft: oklch(0.97 0.05 90);
   --overlay: oklch(0.2 0.02 150 / 45%);
   --accent-strong: oklch(0.88 0.07 150);
+  --criterion-strong: oklch(0.44 0.13 145);
+  --criterion-strong-text: oklch(0.99 0 0);
+  --criterion-partial: oklch(0.92 0.09 145);
+  --criterion-partial-text: oklch(0.28 0.06 145);
+  --criterion-unknown: oklch(0.95 0.10 95);
+  --criterion-unknown-text: oklch(0.32 0.05 80);
+  --criterion-unmet: oklch(0.90 0.06 25);
+  --criterion-unmet-text: oklch(0.35 0.13 25);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -684,6 +692,12 @@ button {
   background: var(--muted);
   font-weight: 600;
 }
+.criterion-field { padding: 10px 12px; border-radius: 4px; }
+.criterion-strong { background: var(--criterion-strong); color: var(--criterion-strong-text); }
+.criterion-partial { background: var(--criterion-partial); color: var(--criterion-partial-text); }
+.criterion-unknown { background: var(--criterion-unknown); color: var(--criterion-unknown-text); }
+.criterion-unmet { background: var(--criterion-unmet); color: var(--criterion-unmet-text); }
+[class*="criterion-"] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .match-2 {
   background: var(--primary);
   font-weight: 600;
@@ -1018,6 +1032,16 @@ button {
     min-width: 0;
     padding: 4px;
     overflow-wrap: anywhere;
+  }
+  .compare-table td.note-cell {
+    height: 28px;
+  }
+  .print-sheet .criterion-field {
+    padding: 4px 7px;
+  }
+  .print-footer {
+    margin-top: 12px;
+    padding-top: 10px;
   }
   * {
     print-color-adjust: exact;

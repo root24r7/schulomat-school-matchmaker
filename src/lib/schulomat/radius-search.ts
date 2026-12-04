@@ -9,7 +9,7 @@ export function matchesSchoolType(school: School, filters: Filters) {
   return matchesProfiles(school, filters) && isPrimarySchool(school) === (filters.level === "primary") &&
     (!school.private || filters.private) &&
     (filters.level === "primary" || filters.goal === "all" ||
-      (filters.goal === "abitur" ? school.upper === true : school.upper === false));
+      school.upper === true);
 }
 export function matchesAtRadius(schools: School[], filters: Filters, home: { lat: number; lng: number }, radius: number) {
   return sortByDistance(schools.filter((school) => eligibleInRadius(school, { ...filters, radiusKm: radius }, home)), home);

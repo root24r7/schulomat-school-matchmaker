@@ -35,23 +35,25 @@ use the editor.
 - Store only CSV-imported schools in the public Cloud catalog with SELECT-only RLS; the wizard never loads the whole catalog: it reads only `schools_in_area` around the confirmed address (`areaAround`, larger than the max radius), state counts via `catalog_state_counts`, and wish schools via `search_schools_by_name`, so it scales to many states; keep an empty catalog empty, without seeds or fallback rows, so no privileged client or synthetic catalog enters the UI.
 - Keep eligibility/scoring pure and test hard filters separately; unknown criteria affect coverage, not score.
 - Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
-- Display provided travel times as examples, not address-derived routes; unverified school data stays missing rather than fabricated.
+- Unverified school data stays missing rather than fabricated.
 - Render the print comparison outside modal portals so the A4 landscape sheet can print while application controls remain hidden.
-- With a confirmed address, radius-search.ts owns distance-stage selection: general recommendations expand only when no eligible school exists at the selected radius, stop at 45 km, preserve every other filter, and label outside-radius schools in cards and print. Favorites keep the selected hard radius; explicit wish schools remain separate. Results show top 5 plus at most 3 user-picked extras; favorites print only visible favorites. useRadiusSearch computes routes in sequential batches of 10 only for needed stages to avoid oversized requests and premature empty states.
+- With a confirmed address, radius-search.ts owns distance-stage selection: general recommendations expand only when no eligible school exists at the selected radius, stop at 45 km, preserve every other filter, and label outside-radius schools in cards and print. Favorites keep the selected hard radius; explicit wish schools remain separate. Results show top 5 plus at most 3 user-picked extras; favorites print only visible favorites. useRadiusSearch selects stages locally by straight-line distance, without route requests.
 - The print view is a full-screen in-page document without links; only `.print-view` prints, A4 landscape.
 - New school fields live in the `schools.data` JSON validated by `schoolSchema`, avoiding schema migrations for catalog fields.
 - The data admin (`/schuldaten`) checks its PIN (secret `ADMIN_PIN`) only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
 - School level (`filters.level`: primary/secondary) picks the criteria set via `criteriaFor`; primary and secondary schools never mix in results, so each mode stays age-appropriate.
 - CSV column `oekologisch_nachhaltig` maps to `features.eco`, keeping one scoring path for all criteria.
-- Travel times come from `routes.server.ts`: OSM routing (routing.openstreetmap.de foot/bike distances at 4.5/14 km/h) and Transitous for transit arriving 08:00; v6.db.transport.rest was unreachable, so Transitous (DELFI data) replaces it.
-- Omit empty/past facts; unknown selected profiles in cards and criteria in print get a neutral translated label without a dot. Schema defaults stay empty.
+- Distances are calculated locally with Haversine from confirmed coordinates; legacy CSV times stay stored but never filter or display wizard results.
+- Omit empty/past facts; criterionState shares rating status between cards and print, with unknown distinct from explicit zero. Schema defaults stay empty.
 - CSV rows with an existing id update that school (only filled values overwrite), so date refreshes need no deletion.
 - CSV aliases map to canonical fields/features, retaining criterion descriptions without guessing scores; unknown columns are ignored so future catalog exports remain importable.
 - School geocoding uses stored public `adresse` only, validates street/house-number/postcode matches, caches results in school JSON, and uses a shared server-only database lease for all Nominatim calls; this prevents concurrent quota violations and arbitrary public coordinate writes.
 - Single-school location edits require the server PIN and compare-and-swap writes on unconfirmed rows; manually confirmed coordinates are cached separately from OSM hits, so corrections cannot overwrite confirmed locations or concurrent updates.
-- Admin geocoding runs one school per request with cancellable browser progress; address-triggered fallback checks only schools already in the hard radius and recomputes results/routes after corrections, keeping household coordinates transient.
+- Admin geocoding runs one school per request with cancellable browser progress; address-triggered fallback checks only schools already in the hard radius and recomputes distances/results after corrections, keeping household coordinates transient.
 - Feedback is saved via a server function into `feedback` (service role only) and read in the admin after the PIN check.
 - `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.
 - Impressum/Datenschutz are dialogs only (not in server HTML, no own URL), so the home page stays indexable.
 - Registration deadlines live in `registration_deadlines` (state+level, public SELECT, PIN server writes); deadlineFor shows maintained secondary periods only for the confirmed address state; primary records stay in admin.
 - Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.
+
+- Missing-school reports use feedback.ts validation and the existing feedback function; reports never add catalog rows.

@@ -1,22 +1,19 @@
 import {
   Building2,
   CheckCircle2,
-  Clock3,
   ExternalLink,
   Globe,
   Heart,
-  TrainFront,
   Users,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  fastestRoute,
-  mapsLink,
-  matchReasons,
   profileCriteria,
-  modeLabels,
-  type Mode,
+  criteriaFor,
+  isPrimarySchool,
+  criterionState,
+  criterionStateLabels,
   type Priorities,
   type School,
 } from "@/lib/schulomat/model";
@@ -29,9 +26,6 @@ export function SchoolCard({
   extra,
   rank,
   priorities,
-  modes,
-  address,
-  live,
   onRemove,
   favorite,
   favoriteDisabled,
@@ -39,15 +33,12 @@ export function SchoolCard({
   t,
   locale,
 }: {
-  live: boolean;
   distance?: number | undefined;
   selectedRadius?: number | undefined;
   school: School;
   extra: boolean;
   rank?: number | undefined;
   priorities: Priorities;
-  modes: Mode[];
-  address: string;
   onRemove: () => void;
   favorite: boolean;
   favoriteDisabled: boolean;
@@ -55,8 +46,10 @@ export function SchoolCard({
   t: Translator;
   locale: string;
 }) {
-  const route = fastestRoute(s, modes);
-  const reasons = matchReasons(s, priorities, t, t("teilweise"));
+  const chosen = criteriaFor(isPrimarySchool(s) ? "primary" : "secondary").filter((criterion) =>
+    (priorities[criterion.id]?.value ?? 0) > 0 ||
+    (profileCriteria.some(([id]) => id === criterion.id) && (s.features[criterion.id] ?? 0) > 0),
+  );
   return (
     <article className="school-card">
       <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -95,24 +88,6 @@ export function SchoolCard({
       {distance !== undefined && <p className="mt-2 text-xs text-muted-foreground">{t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</p>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}
       <ul className="school-facts">
-        {route && (
-          <li>
-            <Clock3 />
-            <span>
-              <strong>
-                {route.minutes} {t("Min.")}
-              </strong>{" "}
-              · {t(modeLabels[route.mode])}{" "}
-              <small className="text-muted-foreground">
-                {!live
-                  ? t("(Beispielzeit)")
-                  : route.mode === "transit" || route.mode === "direct"
-                    ? t("(Richtwert morgens 08:00 Uhr)")
-                    : t("(ab Haustür)")}
-              </small>
-            </span>
-          </li>
-        )}
         {s.students !== null && s.students > 0 && (
           <li>
             <Users />
@@ -126,54 +101,25 @@ export function SchoolCard({
           </li>
         )}
       </ul>
-      {profileCriteria.some(([id]) => s.features[id] === 1 || s.features[id] === 2) && (
-        <ul className="mt-3 grid gap-1 text-xs">
-          {profileCriteria.filter(([id]) => s.features[id] === 1 || s.features[id] === 2).map(([id, label]) => (
-            <li key={id}>{t(label)} · {t(s.features[id] === 2 ? "Ausgeprägter Schwerpunkt" : "Dokumentiertes Angebot")}</li>
-          ))}
-        </ul>
-      )}
-      {profileCriteria.some(([id]) => (priorities[id]?.value ?? 0) > 0 && s.features[id] === undefined) && (
-        <ul className="mt-3 grid gap-1 text-xs text-muted-foreground">
-          {profileCriteria.filter(([id]) => (priorities[id]?.value ?? 0) > 0 && s.features[id] === undefined).map(([id, label]) => (
-            <li key={id}>{t(label)} · {t("Keine Angabe")}</li>
-          ))}
-        </ul>
-      )}
-      {reasons.length > 0 && (
-        <div className="school-highlight">
-          <strong className="mb-1 block">{t("Warum diese Schule passt")}</strong>
-          <ul className="grid gap-1">
-            {reasons.map((r) => (
-              <li key={r} className="flex items-start gap-1.5">
-                <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
-                {r}
-              </li>
-            ))}
-          </ul>
-        </div>
+      {chosen.length > 0 && (
+        <dl className="mt-4 grid gap-2 text-xs">
+          {chosen.map(({ id, label }) => {
+            const state = criterionState(s.features[id]);
+            return <div key={id} className={`criterion-field criterion-${state}`}>
+              <dt className="font-semibold">{t(label)}</dt>
+              <dd className="mt-1">{t(criterionStateLabels[state])}</dd>
+            </div>;
+          })}
+        </dl>
       )}
       <div className="mt-4 grid gap-2">
         {s.website_url?.trim() && (
           <Button asChild variant="outline" className="min-h-11 w-full">
             <a href={s.website_url} target="_blank" rel="noopener noreferrer">
               <Globe />
-              {t("Zur Website der Schule")}
+              {t("Schul-Website")}
             </a>
           </Button>
-        )}
-        {address.trim() ? (
-          <Button asChild variant="outline" className="h-auto min-h-11 w-full whitespace-normal">
-            <a href={mapsLink(address, s)} target="_blank" rel="noopener noreferrer">
-              <TrainFront />
-              {t("Schulweg prüfen (ÖPNV & Rad)")}
-              <ExternalLink />
-            </a>
-          </Button>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            {t("Für die Verbindung: Adresse in Schritt 1 eingeben.")}
-          </p>
         )}
       </div>
     </article>

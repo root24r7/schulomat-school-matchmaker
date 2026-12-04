@@ -1,4 +1,8 @@
 # Schul-O-Mat
+- [x] Auswahl und Hinweise gekürzt; Abitur-Kästchen nur für weiterführende Schulen geprüft.
+- [x] Wegzeitabfragen/-filter entfernt; Luftlinie in Ergebnis und PDF mit Umweg-Hinweis, echte Suche ohne Routing-Abfragen geprüft.
+- [x] Fehlende Schule über ein gespeichertes Meldeformular angebunden; Absenden und gespeicherten Eintrag geprüft, Prüfmeldung entfernt.
+- [x] Kriterienfelder in App und PDF farbig hinterlegt; Kaffeekasse und QR-Text gekürzt, sechs Sprachen, Mobilansicht und 214 Tests geprüft.
 - [x] Sichtbare Such-/Wegzeit-Anzeige mit echtem Stapelfortschritt und einheitliche 5-Euro-Kaffeekasse-Texte in sechs Sprachen ergänzt; echte Suche, Handyansicht, A4-Ausdruck und 211 Tests geprüft.
 - [ ] E-Mail-Versand für Werbeplatz-Anfragen live bestätigen: wartet auf die DNS-Bestätigung von notify.schulomat.ruthluebke.de.
 - [x] Frist-Stern nur für weiterführende Schulen, Niedersachsen-Text zentral aktualisiert und fehlende Kriterien neutral bewertet; sechs Sprachen, echte Ergebnisse, Ausdruck und 206 Tests geprüft.

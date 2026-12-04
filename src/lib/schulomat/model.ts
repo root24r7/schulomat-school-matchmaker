@@ -19,38 +19,38 @@ export const states = [
   "Thüringen",
 ];
 export const profileCriteria = [
-  ["mint", "MINT – Mathematik, Informatik, Naturwissenschaften & Technik"],
+  ["mint", "MINT (Mathe, Informatik, Naturwissenschaften, Technik)"],
   ["music", "Musik"],
-  ["theater", "Theater & darstellendes Spiel"],
-  ["art", "Kunst & kreatives Gestalten"],
+  ["theater", "Theater"],
+  ["art", "Kunst & Kreativität"],
   ["sport", "Sport"],
 ] as const;
 export type ProfileId = (typeof profileCriteria)[number][0];
-export const PROFILE_DATA_NOTE = "Angebot und ausgeprägter Schwerpunkt sind nicht dasselbe; fehlende Angaben und alte Sammelwerte bestätigen keinen einzelnen Schwerpunkt.";
-export const PROFILE_FILTER_NOTE = "Optional: Alle ausgewählten Angebote müssen dokumentiert sein; Schulen mit fehlenden Angaben werden dabei ausgeschlossen.";
+export const PROFILE_DATA_NOTE = "Keine Angabe heißt nicht: kein Angebot.";
+export const PROFILE_FILTER_NOTE = "Nur Schulen mit allen angekreuzten Angeboten; fehlende Angaben werden ausgeschlossen.";
 export const criterionGroups = [
   {
     title: "Weg, Zeit & Essen",
     items: [
       ["way", "Schulweg & sichere Radwege"],
-      ["fullDay", "Ganztag & Lernzeiten (statt Hausaufgaben)"],
-      ["canteen", "Mensa & gutes Mittagessen (Veggie/Allergien)"],
+      ["fullDay", "Ganztag & Lernzeiten"],
+      ["canteen", "Mensa & Mittagessen"],
     ],
   },
   {
     title: "Gebäude & Lernkultur",
     items: [
-      ["building", "Gebäudezustand, Toiletten & Ausstattung"],
-      ["support", "Individuelle Förderung & Lernklima"],
-      ["practice", "Berufsorientierung & Praxis (Werkstätten/Praktika)"],
+      ["building", "Gebäude & Ausstattung"],
+      ["support", "Förderung & Lernklima"],
+      ["practice", "Berufsorientierung & Praxis"],
     ],
   },
   {
     title: "Schwerpunkte",
     items: [
       ...profileCriteria,
-      ["languages", "Sprachen & Austausch-Projekte"],
-      ["eco", "Ökologische Schule & Nachhaltigkeit"],
+      ["languages", "Sprachen & Austausch"],
+      ["eco", "Umwelt & Nachhaltigkeit"],
     ],
   },
 ] as const;
@@ -58,17 +58,17 @@ export const primaryCriterionGroups = [
   {
     title: "Was euch bei der Grundschule wichtig ist",
     items: [
-      ["safeWay", "Sicherer Schulweg für 6-Jährige"],
-      ["care", "Verlässliche Betreuung & Hort / Ganztag"],
-      ["openLearning", "Offenes Lernen & individuelle Förderung"],
-      ["smallYard", "Kleiner, geschützter Schulhof & familiäre Größe"],
-      ["healthyFood", "Gesunde Verpflegung (Frühstück/Mittag, Veggie/Allergien)"],
-      ["eco", "Ökologische Schule & Nachhaltigkeit"],
+      ["safeWay", "Sicherer Schulweg"],
+      ["care", "Betreuung & Ganztag"],
+      ["openLearning", "Offenes Lernen & Förderung"],
+      ["smallYard", "Geschützter Schulhof & kleine Schule"],
+      ["healthyFood", "Gesundes Essen"],
+      ["eco", "Umwelt & Nachhaltigkeit"],
     ],
   },
 ] as const;
 export const criterionInfo: Record<string, string> = {
-  eco: "Zertifizierte Umweltschule, Schulgarten/Schulimkerei, Bio-/regionale Mensa, Müllvermeidung und konsequente Fahrrad-/ÖPNV-Kultur.",
+  eco: "Zum Beispiel Schulgarten, regionale Mensa oder Müllvermeidung.",
   safeWay: "Wenig Hauptstraßen, Zebrastreifen/Ampeln, kurze Wege.",
   care: "Inklusive Ferienbetreuung.",
   openLearning: "Z. B. jahrgangsübergreifend, Montessori, Vorschulklasse, Sprachförderung.",
@@ -92,7 +92,7 @@ export function isPrimarySchool(school: { schulstufe: string }) {
 export type Priority = { value: number; reviewed: boolean };
 export type Priorities = Record<string, Priority>;
 export type Mode = "walk" | "bike" | "direct" | "transit" | "car";
-export type Goal = "abitur" | "noAbitur" | "all";
+export type Goal = "abitur" | "all";
 export const modeLabels: Record<Mode, string> = {
   walk: "Zu Fuß",
   bike: "Fahrrad",
@@ -138,8 +138,6 @@ export type Filters = {
   neighbors: boolean;
   goal: Goal;
   private: boolean;
-  modes: Mode[];
-  maxTime: number;
   radiusKm: number;
   requiredProfiles: ProfileId[];
   pinned: string[];
@@ -150,8 +148,6 @@ export const defaultFilters: Filters = {
   neighbors: true,
   goal: "all",
   private: false,
-  modes: ["bike", "direct"],
-  maxTime: 25,
   radiusKm: 20,
   requiredProfiles: [],
   pinned: [],
@@ -311,14 +307,12 @@ export function matchesProfiles(school: School, filters: Filters) {
   );
 }
 export function eligible(school: School, filters: Filters) {
-  // Pinned schools override geographical/time preferences, never private/qualification rules.
+  // Pinned schools override state preferences, never private/qualification rules.
   if (school.private && !filters.private) return false;
   // Primary and secondary schools never mix, even when pinned.
   if (isPrimarySchool(school) !== (filters.level === "primary")) return false;
   if (!matchesProfiles(school, filters)) return false;
   if (filters.level === "secondary" && filters.goal === "abitur" && school.upper !== true)
-    return false;
-  if (filters.level === "secondary" && filters.goal === "noAbitur" && school.upper !== false)
     return false;
   if (filters.pinned.includes(school.id)) return true;
   if (
@@ -326,8 +320,7 @@ export function eligible(school: School, filters: Filters) {
     !(filters.neighbors && neighborStates[filters.state]?.includes(school.state))
   )
     return false;
-  const route = fastestRoute(school, filters.modes);
-  return route !== undefined && route.minutes <= filters.maxTime;
+  return true;
 }
 export function withinRadius(
   school: School,
@@ -349,6 +342,17 @@ export function eligibleInRadius(
   if (!withinRadius(school, home, filters.radiusKm)) return false;
   return eligible(school, { ...filters, state: school.state, neighbors: false, pinned: [] });
 }
+export const DISTANCE_NOTE = "Luftlinie: Straßen, Brücken und Flüsse können den tatsächlichen Weg verlängern.";
+export type CriterionState = "strong" | "partial" | "unknown" | "unmet";
+export function criterionState(value: number | undefined): CriterionState {
+  if (value === undefined) return "unknown";
+  if (value >= 1.5) return "strong";
+  if (value >= 1) return "partial";
+  return "unmet";
+}
+export const criterionStateLabels: Record<CriterionState, string> = {
+  strong: "Stark erfüllt", partial: "Teilweise", unknown: "Keine Angabe", unmet: "Nicht erfüllt",
+};
 export function matchScore(
   school: School,
   priorities: Priorities,

@@ -44,15 +44,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { catalogStatesQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
 import {
   searchAddress,
   reverseAddress,
-  nearestStop,
   refineSchoolCoordinates,
-  submitFeedback,
   type AddressResult,
 } from "@/lib/schulomat/functions";
 import {
@@ -67,9 +64,6 @@ import {
   defaultFilters,
   initialPriorities,
   setPriority,
-  fastestRoute,
-  schoolSchema,
-  modeLabels,
   addExtra,
   selectSchools,
   wishSchoolMatches,
@@ -82,9 +76,8 @@ import {
   eligibleInRadius,
   toggleFavorite,
   MAX_FAVORITES,
+  DISTANCE_NOTE,
   type School,
-  type Mode,
-  type Goal,
 } from "@/lib/schulomat/model";
 import {
   languageOptions,
@@ -99,23 +92,11 @@ import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { DeadlineStar } from "./DeadlineStar";
 import { SchoolCard } from "./SchoolCard";
-import { PAYPAL_URL, paypalUrl } from "@/lib/schulomat/support";
+import { PAYPAL_URL, paypalUrl, TIME_SAVING_TEXT, COFFEE_TEXT } from "@/lib/schulomat/support";
 import { dataStandLabel } from "@/lib/schulomat/data-stand";
 import { PartnerDialog } from "./PartnerDialog";
 import { BACKGROUND_PAUSE_MS, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS } from "@/lib/schulomat/geocoding";
 
-const abiturOptions: { id: Goal; label: string }[] = [
-  { id: "abitur", label: "Ja" },
-  { id: "noAbitur", label: "Nein" },
-  { id: "all", label: "Egal" },
-];
-const modeIcons: Record<Mode, typeof Bike> = {
-  walk: Footprints,
-  bike: Bike,
-  direct: TrainFront,
-  transit: TrainFront,
-  car: Car,
-};
 function Section({
   icon: Icon,
   title,
@@ -172,10 +153,8 @@ function Stars({
   );
 }
 
-export const DISTRICT_NOTE =
-  "In vielen Städten und Bundesländern gilt für Grundschulen das Einzugsgebiet (Wohnortprinzip). Prüft vor der Anmeldung, welche Grundschule für eure Adresse zuständig ist – Ausnahmen sind meist nur mit triftigem Grund (z. B. Geschwisterkind oder Betreuung) möglich.";
-export const SUPPORT_TEXT =
-  "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, kannst du freiwillig 5 Euro spenden für die Kaffeekasse.";
+export const DISTRICT_NOTE = "Grundschulen haben oft einen Schulbezirk. Prüft beim Schulamt, welche Schule zuständig ist.";
+export const SUPPORT_TEXT = TIME_SAVING_TEXT;
 function MissingStateCard({ state, t }: { state: string | null; t: Translator }) {
   const name = state ?? t("dein Bundesland");
   return (
@@ -210,10 +189,11 @@ function SupportBox({ title, t }: { title: string; t: Translator }) {
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-bold">{t(title)}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t(SUPPORT_TEXT)}</p>
+        <p className="mt-2 text-sm">{t(COFFEE_TEXT)}</p>
       </div>
       <Button asChild className="h-auto min-h-10 max-w-full whitespace-normal">
         <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
-          {t("5 Euro spenden für die Kaffeekasse")}
+          {t("5 € für die Kaffeekasse senden")}
           <ExternalLink />
         </a>
       </Button>
@@ -239,7 +219,6 @@ export function SchoolWizard() {
   const [priorities, updatePriorities] = useState(initialPriorities);
   const [wishes, setWishes] = useState([""]);
   const [ratings, setRatings] = useState<Record<string, Record<string, number>>>({});
-  const [safeBike, setSafeBike] = useState(false);
   const [reliable, setReliable] = useState(false);
   const [careForm, setCareForm] = useState("egal");
   const [address, setAddress] = useState("");
@@ -255,18 +234,9 @@ export function SchoolWizard() {
   const [addressLoading, setAddressLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [addressError, setAddressError] = useState("");
-  const [stop, setStop] = useState<{ name: string; distance: number } | null>(null);
-  const [stopStatus, setStopStatus] = useState("");
   const [schoolSearch, setSchoolSearch] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [customSchools, setCustomSchools] = useState<School[]>([]);
-  const [customName, setCustomName] = useState("");
-  const [customTime, setCustomTime] = useState("15");
-  const [customUpper, setCustomUpper] = useState(false);
-  const [customPrivate, setCustomPrivate] = useState(false);
-  const [customDialog, setCustomDialog] = useState(false);
-  const [customError, setCustomError] = useState("");
   const [modal, setModal] = useState<"about" | "legal" | "privacy" | "compare" | null>(null);
   const [shareUrl, setShareUrl] = useState(
     "https://id-preview--490fcafc-b27c-45f6-8a84-02fefe9e6a17.lovable.app",
@@ -332,35 +302,20 @@ export function SchoolWizard() {
     return () => { cancelled = true; };
   }, [addressResult, catalog, filters.radiusKm, filters.level]);
   const search = useRadiusSearch(locatedCatalog, homePoint, filters, areaQuery.isFetching);
-  const liveTimes = search.times;
   const searchPending = search.pending;
   const coordinatesPending = coordinateStatus === "Schulstandorte werden im Hintergrund geprüft …";
   const resultsWorking = searchPending || coordinatesPending;
-  const routeStatus = addressResult ? {
-    text: searchPending ? "Passende Schulen werden bis {radius} km geprüft …" : search.failed ? "Wegzeiten konnten gerade nicht vollständig berechnet werden. Bitte später erneut versuchen." : "Wegzeiten für {count} Schulen ab eurer Adresse berechnet.",
-    values: { radius: search.radius, count: Object.keys(liveTimes).length },
-  } : null;
-  const schools = useMemo(
-    () => [
-      ...locatedCatalog.map((s) => {
-        const live = liveTimes[s.id];
-        return { ...s, times: live ?? {} };
-      }),
-      ...wishSchools.filter((w) => !locatedCatalog.some((s) => s.id === w.id)),
-      ...customSchools,
-    ],
-    [locatedCatalog, wishSchools, customSchools, liveTimes],
-  );
-  const matching = useMemo(() => {
-    if (!homePoint || searchPending) return [];
-    const catalogIds = new Set(locatedCatalog.map((row) => row.id));
-    return matchesAtRadius(schools.filter((school) => catalogIds.has(school.id)), filters, homePoint, search.radius);
-  }, [schools, filters, homePoint?.lat, homePoint?.lng, search.radius, searchPending, locatedCatalog]);
+  const schools = useMemo(() => [
+    ...locatedCatalog,
+    ...wishSchools.filter((school) => !locatedCatalog.some((row) => row.id === school.id)),
+  ], [locatedCatalog, wishSchools]);
+  const matching = search.matches;
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
   const [printThanks, setPrintThanks] = useState(false);
   const [partnerOpen, setPartnerOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [missingSchoolOpen, setMissingSchoolOpen] = useState(false);
   const selection = useMemo(
     () => selectSchools(matching, schools, extraIds),
     [matching, schools, extraIds],
@@ -400,22 +355,16 @@ export function SchoolWizard() {
     [...extraIds, ...selection.top.map((m) => m.id)],
   );
   function move(next: number) {
-    if (step === 1 && next > 1 && (!addressResult || !filters.modes.length)) return;
+    if (step === 1 && next > 1 && !addressResult) return;
     setStep(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function chooseLevel(level: Level) {
     if (level === filters.level) return;
-    setFilters((f) => ({ ...f, level, pinned: [], requiredProfiles: [] }));
+    setFilters((f) => ({ ...f, level, goal: "all", pinned: [], requiredProfiles: [] }));
     updatePriorities(initialPriorities(level));
     setExtraIds([]);
     setFavoritesOnly(false);
-  }
-  function toggleMode(mode: Mode) {
-    setFilters((f) => ({
-      ...f,
-      modes: f.modes.includes(mode) ? f.modes.filter((m) => m !== mode) : [...f.modes, mode],
-    }));
   }
   function pin(id: string) {
     setFilters((f) => ({ ...f, pinned: [...f.pinned, id] }));
@@ -488,45 +437,6 @@ export function SchoolWizard() {
     const detectedState = stateFromAddress(result);
     if (detectedState) setFilters((current) => ({ ...current, state: detectedState }));
     setAddressOptions([]);
-    setStop(null);
-    setStopStatus("Nächste Haltestelle wird gesucht …");
-    try {
-      const found = await nearestStop({
-        data: { lat: Number(result.lat), lon: Number(result.lon) },
-      });
-      setStop(found);
-      setStopStatus(found ? "" : "Keine benannte Haltestelle im Umkreis von 500 m gefunden.");
-    } catch {
-      setStopStatus(
-        "Haltestellen konnten gerade nicht geladen werden. Die Adresse ist trotzdem ausgewählt.",
-      );
-    }
-  }
-  function addCustom() {
-    const minutes = Number(customTime);
-    if (!customName.trim() || !Number.isFinite(minutes) || minutes < 1 || minutes > 180) {
-      setCustomError("Bitte einen Namen und eine Wegzeit von 1 bis 180 Minuten eingeben.");
-      return;
-    }
-    const id = `custom-${Date.now()}`;
-    const school = schoolSchema.parse({
-      id,
-      name: customName.trim(),
-      state: filters.state,
-      city: "Eigene Schule",
-      type: "Selbst ergänzt",
-      upper: customUpper,
-      private: customPrivate,
-      times: Object.fromEntries(filters.modes.map((m) => [m, minutes])),
-      source: "Eigene Angabe",
-      custom: true,
-      schulstufe: filters.level === "primary" ? "grundschule" : "weiterfuehrend",
-    });
-    setCustomSchools((s) => [...s, school]);
-    setExtraIds((ids) => addExtra(ids, id));
-    setCustomDialog(false);
-    setCustomName("");
-    setCustomError("");
   }
   function rate(schoolId: string, key: string, value: number) {
     setRatings((r) => {
@@ -538,7 +448,7 @@ export function SchoolWizard() {
   }
   const headings =
     step === 1
-      ? ["AUSGANGSLAGE", "Wo sucht ihr?", "Ort, Schulart und Schulweg wählen."]
+      ? ["AUSGANGSLAGE", "Wo sucht ihr?", "Schulart und Umkreis wählen."]
       : step === 2
         ? ["PRIORITÄTEN", "Was ist euch wichtig?", "Jeden Punkt kurz einstufen."]
         : ["ERGEBNIS", "Eure passenden Schulen", "Die nächsten Schulen ab eurer Adresse."];
@@ -591,7 +501,7 @@ export function SchoolWizard() {
       <main className="page-width">
         <nav aria-label={t("Fortschritt")} className="stepper no-print">
           {[
-            { n: 1, label: "Eure Ausgangslage", hint: "Ort, Schulform & Schulweg", icon: MapPin },
+            { n: 1, label: "Eure Ausgangslage", hint: "Ort & Schulart", icon: MapPin },
             {
               n: 2,
               label: "Eure Prioritäten",
@@ -702,8 +612,6 @@ export function SchoolWizard() {
                           onChange={(e) => {
                             setAddress(e.target.value);
                             setAddressResult(null);
-                            setStop(null);
-                            setStopStatus("");
                           }}
                         />
                       </div>
@@ -724,7 +632,7 @@ export function SchoolWizard() {
                     </form>
                     <p className="field-note">
                       <LockKeyhole />
-                      {t("Datenschutz-Garantie: Deine Adresse wird nicht gespeichert, sondern nur lokal im Browser zur Entfernungsberechnung genutzt.")}
+                      {t("Deine Adresse wird nicht gespeichert.")}
                     </p>
                     <Button
                       type="button"
@@ -760,25 +668,14 @@ export function SchoolWizard() {
                       <div className="mt-3 rounded-md bg-secondary px-3 py-2 text-xs text-primary">
                         <CheckCircle2 size={15} className="mr-1 inline" />
                         {t("Adresse erkannt")}: <strong>{shortAddressLabel(addressResult)}</strong>
-                        {stop && (
-                          <>
-                            {" "}
-                            · {t("Nächste Haltestelle")}: <strong>{stop.name}</strong> ({t("ca.")}{" "}
-                            {stop.distance} {t("m Luftlinie")})
-                          </>
-                        )}
                       </div>
-                    )}
-                    {stopStatus && <p className="field-note">{t(stopStatus)}</p>}
-                    {routeStatus && (
-                      <p className="field-note">{t(routeStatus.text, routeStatus.values)}</p>
                     )}
                     {coordinateStatus && <p className="field-note" role="status">{t(coordinateStatus)}</p>}
                     {readyStates.length > 0 && (
                       <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
                         <Info size={14} className="mt-0.5 shrink-0" />
                         <span>
-                          {t("Aktuell vollständig verfügbar für: {states} – weitere Bundesländer folgen schrittweise.", {
+                          {t("Schuldaten verfügbar: {states}.", {
                             states: readyStates.join(" & "),
                           })}{" "}
                           <button type="button" className="underline" onClick={() => setMissingInfoOpen((v) => !v)}>
@@ -802,7 +699,7 @@ export function SchoolWizard() {
                             if (v === true) updatePriorities((p) => setPriority(p, "care", 2));
                           }}
                         />
-                        {t("Verlässliche Grundschule (feste Betreuungszeiten)")}
+                        {t("Feste Betreuungszeiten")}
                       </label>
                       <label htmlFor="careForm" className="field-label mt-4">
                         {t("Betreuung am Nachmittag")}
@@ -824,11 +721,11 @@ export function SchoolWizard() {
                       </select>
                       <p className="field-note">
                         <Info />
-                        {t("Grundschulen haben oft einen festen Schulbezirk. Fragt beim Schulamt nach eurer zuständigen Schule.")}
+                        {t("Fragt beim Schulamt nach eurer zuständigen Grundschule.")}
                       </p>
                       <div className="switch-row">
                         <label htmlFor="private" className="field-label mb-1">
-                          {t("Privatschulen / freie Schulen einbeziehen?")}
+                          {t("Privatschulen mit einbeziehen?")}
                         </label>
                         <Switch
                           id="private"
@@ -838,126 +735,27 @@ export function SchoolWizard() {
                       </div>
                     </Section>
                   ) : (
-                    <Section t={t} icon={GraduationCap} title="Soll Abitur an der Schule möglich sein?">
-                      <div className="grid grid-cols-3 gap-3">
-                        {abiturOptions.map((goal) => (
-                          <Button
-                            key={goal.id}
-                            variant="choice"
-                            data-selected={filters.goal === goal.id}
-                            aria-pressed={filters.goal === goal.id}
-                            onClick={() => setFilters((f) => ({ ...f, goal: goal.id }))}
-                          >
-                            <span>
-                              <strong>{t(goal.label)}</strong>
-                            </span>
-                            {filters.goal === goal.id && (
-                              <CheckCircle2 className="selection-check" />
-                            )}
-                          </Button>
-                        ))}
-                      </div>
-                      {filters.goal !== "all" && (
-                        <p className="field-note">
-                          <Info />
-                          {t(
-                            filters.goal === "abitur"
-                              ? "Nur Schulen mit bestätigter eigener Oberstufe werden angezeigt."
-                              : "Nur Schulen ohne bestätigte Abitur-Möglichkeit werden angezeigt.",
-                          )}
-                        </p>
-                      )}
+                    <Section t={t} icon={GraduationCap} title="Schulabschluss">
+                      <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                        <Checkbox checked={filters.goal === "abitur"}
+                          onCheckedChange={(checked) => setFilters((f) => ({ ...f, goal: checked === true ? "abitur" : "all" }))} />
+                        {t("Nur Schulen mit Abitur anzeigen")}
+                      </label>
                       <div className="switch-row">
-                        <div>
-                          <label htmlFor="private" className="field-label mb-1">
-                            {t("Privatschulen / freie Schulen einbeziehen?")}
-                          </label>
-                        </div>
-                        <Switch
-                          id="private"
-                          checked={filters.private}
-                          onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))}
-                        />
+                        <label htmlFor="private" className="field-label mb-1">{t("Privatschulen mit einbeziehen?")}</label>
+                        <Switch id="private" checked={filters.private} onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))} />
                       </div>
                     </Section>
                   )}
-                  <Section t={t} icon={Bike} title="Wie kommt ihr zur Schule?">
-                    <p className="mb-3 text-xs text-muted-foreground">
-                      {t("Ihr könnt mehrere Verkehrsmittel auswählen.")}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {(Object.keys(modeLabels) as Mode[]).map((mode) => {
-                        const Icon = modeIcons[mode];
-                        return (
-                          <Button
-                            key={mode}
-                            variant="transport"
-                            data-selected={filters.modes.includes(mode)}
-                            aria-pressed={filters.modes.includes(mode)}
-                            onClick={() => toggleMode(mode)}
-                          >
-                            <Icon />
-                            {t(modeLabels[mode])}
-                            {filters.modes.includes(mode) && <Check size={13} />}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                    {filters.modes.includes("bike") && (
-                      <label className="mt-4 flex items-center gap-2 text-xs">
-                        <Switch checked={safeBike} onCheckedChange={setSafeBike} />
-                        {t("Sichere / flache Radwege bevorzugen")}
-                      </label>
-                    )}
-                    {safeBike && (
-                      <p className="field-note">
-                        {t("Die Sicherheit und Steigung sind noch nicht geprüft. Bitte die Radroute vor Ort testen.")}
-                      </p>
-                    )}
-                    <div className="mb-4 mt-6 flex items-center justify-between gap-4">
-                      <label htmlFor="radius" className="text-sm font-medium">
-                        {t("Umkreis um eure Adresse")}
-                      </label>
-                      <select
-                        id="radius"
-                        className="field w-auto"
-                        value={filters.radiusKm}
-                        onChange={(event) => {
-                          setFilters((current) => ({
-                            ...current,
-                            radiusKm: Number(event.target.value),
-                          }));
-                          setExtraIds([]);
-                        }}
-                      >
-                        {RADIUS_OPTIONS.map((radius) => (
-                          <option key={radius} value={radius}>
-                            {radius} km
-                          </option>
-                        ))}
+                  <Section t={t} icon={MapPin} title="Entfernung">
+                    <div className="flex items-center justify-between gap-4">
+                      <label htmlFor="radius" className="text-sm font-medium">{t("Umkreis um eure Adresse")}</label>
+                      <select id="radius" className="field w-auto" value={filters.radiusKm}
+                        onChange={(event) => { setFilters((current) => ({ ...current, radiusKm: Number(event.target.value) })); setExtraIds([]); }}>
+                        {RADIUS_OPTIONS.map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
                       </select>
                     </div>
-                    <div className="mb-4 mt-6 flex items-center justify-between">
-                      <label htmlFor="maxTime" className="text-sm font-medium">
-                        {t("Maximale Wegzeit")}
-                      </label>
-                      <span className="rounded-md bg-secondary px-3 py-1.5 text-sm font-semibold text-primary">
-                        {filters.maxTime} {t("Minuten")}
-                      </span>
-                    </div>
-                    <Slider
-                      id="maxTime"
-                      aria-label={t("Maximale Wegzeit")}
-                      value={[filters.maxTime]}
-                      min={10}
-                      max={45}
-                      step={1}
-                      onValueChange={(v) => setFilters((f) => ({ ...f, maxTime: v[0] ?? 25 }))}
-                    />
-                    <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-                      <span>10 {t("Minuten")}</span>
-                      <span>45 {t("Minuten")}</span>
-                    </div>
+                    <p className="field-note">{t(DISTANCE_NOTE)}</p>
                   </Section>
                   <div className="form-actions">
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -967,7 +765,7 @@ export function SchoolWizard() {
                     <Button
                       className="next-button"
                       size="lg"
-                      disabled={!addressResult || filters.modes.length === 0}
+                      disabled={!addressResult}
                       onClick={() => move(2)}
                     >
                       {t("Weiter")}
@@ -976,11 +774,7 @@ export function SchoolWizard() {
                   </div>
                   {!addressResult ? (
                     <p role="note" className="text-xs text-muted-foreground">
-                      {t("Bitte zuerst eine echte Adresse prüfen und einen Treffer auswählen.")}
-                    </p>
-                  ) : !filters.modes.length ? (
-                    <p role="alert" className="text-xs text-destructive">
-                      {t("Bitte mindestens ein Verkehrsmittel auswählen.")}
+                      {t("Bitte zuerst die Adresse bestätigen.")}
                     </p>
                   ) : null}
                 </>
@@ -988,7 +782,7 @@ export function SchoolWizard() {
                 <>
                   <div className="info-banner">
                     <Info />
-                    <p>{t("Hier bewertet ihr noch keine Schule – nur, was euch wichtig ist.")}</p>
+                    <p>{t("Was zählt für euch?")}</p>
                   </div>
                   <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
@@ -1014,11 +808,6 @@ export function SchoolWizard() {
                           >
                             <div className="text-[13px] font-medium">
                               {t(label)}
-                              {criterionInfo[id] && (
-                                <small className="mt-0.5 block font-normal text-muted-foreground">
-                                  {t(criterionInfo[id])}
-                                </small>
-                              )}
                               {priority.reviewed && (
                                 <span className="priority-status">
                                   <Check size={12} />
@@ -1061,7 +850,6 @@ export function SchoolWizard() {
                           </label>
                         ))}
                       </div>
-                      <p className="mt-3 text-xs text-muted-foreground">{t(PROFILE_DATA_NOTE)}</p>
                     </section>
                   )}
                   <section className="wish-section">
@@ -1146,7 +934,7 @@ export function SchoolWizard() {
                   <LoaderCircle className="search-spinner mt-0.5 size-7 shrink-0 text-primary" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-base font-bold">{t("Schulsuche läuft")}</h2>
-                    <p className="mt-1 text-sm">{t("Schulen in deiner Umgebung und Wegzeiten werden geprüft – das kann einen Moment dauern. Bitte Seite offen lassen.")}</p>
+                    <p className="mt-1 text-sm">{t("Schulen werden geladen und Standorte geprüft. Bitte Seite offen lassen.")}</p>
                     <p className="mt-2 text-xs font-medium text-muted-foreground">
                       {areaQuery.isFetching
                         ? t("Schuldaten aus deiner Umgebung werden geladen …")
@@ -1154,9 +942,6 @@ export function SchoolWizard() {
                           ? t("Passende Schulen werden bis {radius} km geprüft …", { radius: search.radius })
                           : t("Schulstandorte werden im Hintergrund geprüft …")}
                     </p>
-                    {!areaQuery.isFetching && Object.keys(liveTimes).length > 0 && (
-                      <p className="mt-1 text-xs font-medium text-primary">{t("Wegzeiten für {count} Schulen geprüft.", { count: Object.keys(liveTimes).length })}</p>
-                    )}
                   </div>
                 </div>
                 <div className="search-progress-track mt-4" role="progressbar" aria-label={t("Schulsuche läuft")} />
@@ -1203,10 +988,9 @@ export function SchoolWizard() {
                   : resultsWorking ? t("Schulsuche läuft") : t("Eure Top {count}", { count: selection.top.length })}
               </strong>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("{state} · Umkreis {radius} km · bis {minutes} Min. · {count} Prioritäten", {
+                {t("{state} · {radius} km Umkreis · {count} Prioritäten", {
                   state: filters.state,
                   radius: filters.radiusKm,
-                  minutes: filters.maxTime,
                   count: weighted,
                 })}
               </p>
@@ -1222,7 +1006,7 @@ export function SchoolWizard() {
                 <Info />
                 <p>
                   {t(
-                    "Im gewählten Umkreis von {radius} km wurden {count} Schulen gefunden. Vergrößere den Radius für mehr weiterführende Schulen in der Umgebung – oder prüfe für Grundschulen deinen zuständigen Schulbezirk vor Ort.",
+                    "{count} Schulen im Umkreis von {radius} km. Für mehr Treffer: Umkreis vergrößern.",
                     { radius: filters.radiusKm, count: matching.length },
                   )}
                 </p>
@@ -1230,9 +1014,8 @@ export function SchoolWizard() {
             )}
             {!favoritesOnly && areaQuery.isError && <p className="info-banner mb-5" role="alert">{t("Schuldaten konnten nicht geladen werden. Bitte später erneut versuchen.")}</p>}
             {!favoritesOnly && !searchPending && matching.length > 0 && search.radius > filters.radiusKm && (
-              <div className="info-banner mb-5" role="note"><Info /><p>{t("Keine passende Schule innerhalb von {selected} km: Die Suche wurde auf {expanded} km erweitert. Diese Treffer liegen außerhalb eures gewählten Umkreises.", { selected: filters.radiusKm, expanded: search.radius })}</p></div>
+              <div className="info-banner mb-5" role="note"><Info /><p>{t("Keine Treffer bis {selected} km. Die Suche wurde auf {expanded} km erweitert.", { selected: filters.radiusKm, expanded: search.radius })}</p></div>
             )}
-            {!favoritesOnly && !searchPending && search.failed && <p className="info-banner mb-5" role="status">{t("Wegzeiten konnten gerade nicht vollständig berechnet werden. Bitte später erneut versuchen.")}</p>}
             {filters.level === "primary" && (
               <div className="info-banner mb-5" role="note">
                 <Info />
@@ -1252,7 +1035,7 @@ export function SchoolWizard() {
                 <h2 className="text-lg font-bold">
                   {favoritesOnly
                     ? t(favoriteIds.length ? "Keine gemerkte Schule im gewählten Umkreis." : "Meine Merkliste ist noch leer.")
-                    : t(search.failed ? "Keine passende Schule mit verfügbaren Wegzeiten gefunden." : "Auch bis 45 km wurde keine passende Schule gefunden.")}
+                    : t("Auch bis 45 km wurde keine passende Schule gefunden.")}
                 </h2>
                 <Button className="mt-4" onClick={() => (favoritesOnly ? setFavoritesOnly(false) : move(1))}>
                   <ArrowLeft />
@@ -1260,6 +1043,7 @@ export function SchoolWizard() {
                 </Button>
               </div>
             )}
+            <p className="mb-4 text-xs text-muted-foreground">{t(DISTANCE_NOTE)}</p>
             <div className="school-grid">
               {visibleSchools.map((s) => (
                 <SchoolCard
@@ -1270,9 +1054,6 @@ export function SchoolWizard() {
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
                   rank={favoritesOnly ? undefined : rankOf(s.id)}
                   priorities={priorities}
-                  modes={filters.modes}
-                  address={address}
-                  live={!!liveTimes[s.id]}
                   favorite={favoriteIds.includes(s.id)}
                   favoriteDisabled={favoriteIds.length >= MAX_FAVORITES}
                   onToggleFavorite={() => toggleSavedSchool(s.id)}
@@ -1285,7 +1066,7 @@ export function SchoolWizard() {
             <div className="mb-4 flex justify-end">
               <Button variant="ghost" size="sm" onClick={() => setFeedbackOpen(true)}>
                 <MessageSquareWarning />
-                {t("Fehler / Termin melden")}
+                {t("Fehler melden")}
               </Button>
             </div>
             {addressResult && (
@@ -1296,7 +1077,7 @@ export function SchoolWizard() {
               <section className="extra-picker">
                 <div className="flex items-center justify-between gap-3">
                   <label htmlFor="extraSearch" className="field-label mb-0">
-                    {t("Eigene Wunschschule hinzufügen (aus allen Schulen im Bundesland)")}
+                    {t("Wunschschule hinzufügen")}
                   </label>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {t("{count} von 3 gewählt", { count: extraIds.length })}
@@ -1358,12 +1139,15 @@ export function SchoolWizard() {
                     })}
                   </div>
                 )}
+                <Button variant="link" className="mt-3 h-auto whitespace-normal px-0 text-sm" onClick={() => setMissingSchoolOpen(true)}>
+                  <Plus />{t("Deine Schule fehlt? Schule melden")}
+                </Button>
               </section>
             )}
             <div className="form-actions">
               <Button variant="ghost" onClick={() => move(2)}>
                 <ArrowLeft />
-                Zurück
+                {t("Zurück")}
               </Button>
               <Button
                 size="lg"
@@ -1391,14 +1175,14 @@ export function SchoolWizard() {
               rel="noopener noreferrer"
               className="text-xs text-muted-foreground hover:underline"
             >
-              {t("5 € spenden für die Kaffeekasse")}
+              {t("5 € für die Kaffeekasse senden")}
             </a>
             <Button
               variant="link"
               className="h-auto p-0 text-xs text-muted-foreground"
               onClick={() => setFeedbackOpen(true)}
             >
-              Fehler / Termin melden
+              {t("Fehler melden")}
             </Button>
             <Link to="/schuldaten" className="text-xs text-muted-foreground hover:underline">
               {t("Schuldaten verwalten")}
@@ -1487,20 +1271,20 @@ export function SchoolWizard() {
               </p>
               <p>
                 <strong>{t("1. Eure Eingaben bleiben bei euch.")}</strong>{" "}
-                {t("Adresse, Filter, Prioritäten und Bewertungen werden nur lokal in eurem Browser verarbeitet und nicht auf einem eigenen Server gespeichert. Beim Neuladen sind sie weg. Nur die Schul-IDs eurer Merkliste (maximal 4) bleiben lokal im Browser gespeichert; sie enthalten keine Adresse oder Bewertung.")}
+                {t("Adresse und Auswahl bleiben nur für diesen Besuch im Browser. Nur bis zu 4 gemerkte Schul-IDs bleiben gespeichert.")}
               </p>
               <p>
-                <strong>{t("2. Adresssuche und Wegzeiten.")}</strong>{" "}
-                {t("Eure Start-Adresse wird an OpenStreetMap (Nominatim) gesendet und in Koordinaten umgewandelt. Für Fuß- und Radwege gehen die Koordinaten an den OpenStreetMap-Routingdienst (OSRM), für Bus und Bahn an den bundesweiten Fahrplandienst Transitous (mit Daten der deutschen Verkehrsverbünde/DELFI), für die nächste Haltestelle an Overpass. Wir speichern eure Adresse dabei nicht dauerhaft auf eigenen Servern.")}
-                {" "}{t("Öffentliche Schuladressen werden bei Bedarf über OpenStreetMap geprüft; nur die Schulkoordinaten und ihr Prüfstatus werden dauerhaft gespeichert.")}
+                <strong>{t("2. Adresse und Entfernung.")}</strong>{" "}
+                {t("OpenStreetMap (Nominatim) prüft eure Adresse. Die Luftlinie wird im Browser berechnet; wir speichern eure Adresse nicht.")}
+                {" "}{t("Öffentliche Schulstandorte und ihr Prüfstatus werden gespeichert.")}
               </p>
               <p>
                 <strong>{t("3. Externe Links.")}</strong>{" "}
-                {t("Beim Klick auf Schul-Websites, Google-Maps-Routen oder „5 Euro spenden für die Kaffeekasse“ über PayPal (paypal.me/Root24r7/5) gelten die Datenschutzbestimmungen des jeweiligen Anbieters.")}
+                {t("Für Schul-Websites und „5 € für die Kaffeekasse senden“ (paypal.me/Root24r7/5) gilt der Datenschutz des jeweiligen Anbieters.")}
               </p>
               <p>
                 <strong>{t("4. Meldungen.")}</strong>{" "}
-                {t("Wenn ihr „Fehler / Termin melden“ nutzt, wird eure Nachricht (max. 300 Zeichen) gespeichert und öffnet sich in eurem E-Mail-Programm. Schreibt bitte keine persönlichen Daten hinein.")}
+                {t("Meldungen werden gespeichert. Bitte keine persönlichen Daten senden.")}
               </p>
               <p>
                 <strong>{t("5. Technik.")}</strong>{" "}
@@ -1517,89 +1301,37 @@ export function SchoolWizard() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {t("Adress- und Haltestellendaten © OpenStreetMap-Mitwirkende")}
+                  {t("Adressdaten © OpenStreetMap-Mitwirkende")}
                 </a>
               </p>
             </div>
           ) : (
             <div className="space-y-4 text-sm leading-relaxed">
               <p>
-                {t("Der Schul-O-Mat hilft Familien, weiterführende Schulen anhand ihrer eigenen Wünsche zu vergleichen – beim Einstieg in Klasse 5 oder bei einem späteren Schulwechsel.")}
+                {t("Vergleicht Schulen nach euren Wünschen.")}
               </p>
               <p>
                 {t("Der Schulkatalog enthält ausschließlich die über die Schuldaten-Verwaltung importierten CSV-Daten.")}
               </p>
               <p>
-                {t("Die Übereinstimmung gewichtet eure Prioritäten nur anhand vorhandener Angaben. Fehlende Angaben senken die Bewertung nicht; die Datenabdeckung zeigt die Vollständigkeit. Besuchs-Sterne fließen mit jeweils sechs möglichen Punkten ein.")}
+                {t("Nur vorhandene Angaben zählen. Fehlende Angaben senken die Bewertung nicht.")}
               </p>
               <p>
-                {t("Schulprofile, Oberstufen, Termine und Verbindungen bitte direkt bei der Schule prüfen. Eine Übereinstimmung ist keine Aufnahmegarantie.")}
+                {t("Prüft die Angaben bei der Schule. Der Vergleich garantiert keinen Schulplatz.")}
               </p>
             </div>
           )}
         </DialogContent>
       </Dialog>
-      <Dialog open={customDialog} onOpenChange={setCustomDialog}>
-        <DialogContent className="no-print w-[calc(100%-32px)] rounded-lg">
-          <DialogTitle>{t("Eigene Schule hinzufügen")}</DialogTitle>
-          <DialogDescription>
-            {t("Ergänzt eine Schule mit eurer geschätzten Wegzeit. Sie bleibt für diesen Besuch im Vergleich.")}
-          </DialogDescription>
-          <div>
-            <label htmlFor="customName" className="field-label">
-              {t("Name der Schule")}
-            </label>
-            <input
-              id="customName"
-              className="field"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-            />
-          </div>
-          <div>
-            <label htmlFor="customTime" className="field-label">
-              {t("Geschätzte Wegzeit in Minuten")}
-            </label>
-            <input
-              id="customTime"
-              className="field"
-              type="number"
-              min={1}
-              max={180}
-              value={customTime}
-              onChange={(e) => setCustomTime(e.target.value)}
-            />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={customUpper} onCheckedChange={(v) => setCustomUpper(v === true)} />
-            {t("Eigene Oberstufe bestätigt")}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={customPrivate}
-              onCheckedChange={(v) => setCustomPrivate(v === true)}
-            />
-            {t("Privatschule / freie Schule")}
-          </label>
-          {customError && (
-            <p role="alert" className="text-xs text-destructive">
-              {t(customError)}
-            </p>
-          )}
-          <Button onClick={addCustom}>
-            <Plus />
-            {t("Schule hinzufügen")}
-          </Button>
-        </DialogContent>
-      </Dialog>
       <PartnerDialog open={partnerOpen} onOpenChange={setPartnerOpen} t={t} />
-      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} schools={catalog} t={t} />
+      <FeedbackDialog key={feedbackOpen ? "feedback-open" : "feedback-closed"} open={feedbackOpen} onOpenChange={setFeedbackOpen} schools={catalog} t={t} />
+      <FeedbackDialog key={missingSchoolOpen ? "missing-open" : "missing-closed"} open={missingSchoolOpen} onOpenChange={setMissingSchoolOpen} schools={[]} missing t={t} />
       {printView && (
         <div className="print-view">
           <div className="print-toolbar no-print">
             <Button variant="ghost" onClick={() => setPrintView(false)}>
               <ArrowLeft />
-              Zurück
+              {t("Zurück")}
             </Button>
             <Button
               size="lg"

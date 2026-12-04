@@ -3,24 +3,17 @@ import {
   criteriaFor,
   PROFILE_DATA_NOTE,
   type Level,
-  fastestRoute,
-  modeLabels,
+  criterionState,
+  criterionStateLabels,
+  DISTANCE_NOTE,
   type School,
   type Priorities,
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
-import { PAYPAL_TEXT } from "@/lib/schulomat/support";
+import { PAYPAL_TEXT, TIME_SAVING_TEXT, COFFEE_TEXT } from "@/lib/schulomat/support";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 const BLANK = "________________";
-
-/** Traffic-light dot: green = strongly met, yellow = partly, grey = not applicable; unknown stays empty. */
-function featureCell(value: number | undefined, t: Translator) {
-  if (value === undefined) return null;
-  if (value >= 1.5) return { cls: "dot-green", text: t("Stark erfüllt") };
-  if (value >= 1) return { cls: "dot-yellow", text: t("Teilweise") };
-  return { cls: "dot-grey", text: t("Nicht zutreffend") };
-}
 
 /** Paper document: no links or web buttons, A4 landscape when printed. */
 export function Comparison({
@@ -71,14 +64,14 @@ export function Comparison({
       {level === "primary" && (
         <p className="mb-3 text-[11px]">
           <strong>{t("Hinweis zum Schulbezirk:")}</strong>{" "}
-          {t("Für Grundschulen gilt oft das Einzugsgebiet. Prüft vor der Anmeldung, welche Schule für eure Adresse zuständig ist.")}
+          {t("Prüft beim Schulamt, welche Grundschule zuständig ist.")}
         </p>
       )}
-      <div className="mb-3 flex flex-wrap gap-3 text-[11px]">
-        <span className="flex items-center gap-1"><i className="dot dot-green" />{t("Stark erfüllt")}</span>
-        <span className="flex items-center gap-1"><i className="dot dot-yellow" />{t("Teilweise")}</span>
-        <span className="flex items-center gap-1"><i className="dot dot-grey" />{t("Nicht zutreffend")}</span>
-        <span>✎ {t("Platz für Notizen nach dem Besuch")}</span>
+      <p className="mb-3 text-[11px]">{t(DISTANCE_NOTE)}</p>
+      <div className="mb-3 flex flex-wrap gap-2 text-[11px]">
+        {(["strong", "partial", "unknown", "unmet"] as const).map((state) => (
+          <span key={state} className={`criterion-field criterion-${state}`}>{t(criterionStateLabels[state])}</span>
+        ))}
       </div>
       <div className="compare-scroll">
         <table className="compare-table">
@@ -103,16 +96,10 @@ export function Comparison({
                 <th>{t(c.label)}</th>
                 <td>{t(priorities[c.id]?.value === 2 ? "Sehr wichtig" : "Etwas wichtig")}</td>
                 {schools.map((s) => {
-                  const cell = featureCell(s.features[c.id], t);
+                  const state = criterionState(s.features[c.id]);
                   return (
-                    <td key={s.id} className="note-cell">
-                      {cell && (
-                        <span className="flex items-center gap-1.5">
-                          <i className={`dot ${cell.cls}`} />
-                          {cell.text}
-                        </span>
-                      )}
-                      {!cell && <span className="text-muted-foreground">{t("Keine Angabe")}</span>}
+                    <td key={s.id} className={`note-cell criterion-${state}`}>
+                      {t(criterionStateLabels[state])}
                     </td>
                   );
                 })}
@@ -122,10 +109,6 @@ export function Comparison({
             {schools.some((s) => distances[s.id] !== undefined) && textRow("Entfernung (Luftlinie)", "–", (s) => {
               const distance = distances[s.id];
               return distance === undefined ? "" : t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) });
-            })}
-            {textRow("Wegzeit", "–", (s) => {
-              const r = fastestRoute(s, ["walk", "bike", "direct", "transit", "car"]);
-              return r ? `${r.minutes} ${t("Min.")} · ${t(modeLabels[r.mode])}` : "";
             })}
             {schools.some((s) => s.students) &&
               textRow("Schüleranzahl", "–", (s) =>
@@ -146,10 +129,11 @@ export function Comparison({
       <div className="print-footer">
         <div className="flex items-center gap-3">
           <QRCodeSVG value={APP_URL} size={64} />
-          <strong className="text-xs">{t("Schul-O-Mat selbst nutzen & weiterempfehlen")}</strong>
+          <strong className="text-xs">{t("Schulomat weiterempfehlen")}</strong>
         </div>
         <p className="max-w-sm text-right text-xs">
-          {t("Hat dir der Schul-O-Mat geholfen? 5 Euro spenden für die Kaffeekasse:")}{" "}
+          {t(TIME_SAVING_TEXT)}<br />
+          {t(COFFEE_TEXT)}{" "}
           <strong>{PAYPAL_TEXT}</strong>
         </p>
       </div>

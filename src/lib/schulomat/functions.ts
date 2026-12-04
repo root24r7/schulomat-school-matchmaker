@@ -226,23 +226,6 @@ export const nearestStop = createServerFn({ method: "POST" })
     return stops[0] ?? null;
   });
 
-export const calculateRoutes = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        lat: z.number().min(47).max(56),
-        lng: z.number().min(5).max(16),
-        schools: z
-          .array(z.object({ id: z.string().max(100), lat: z.number(), lng: z.number() }))
-          .max(100),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data }) => {
-    const { computeRoutes } = await import("./routes.server");
-    return computeRoutes({ lat: data.lat, lng: data.lng }, data.schools);
-  });
-
 export const refineSchoolCoordinates = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z

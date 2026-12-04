@@ -89,13 +89,13 @@ describe("Unabhängige Schwerpunkte", () => {
     expect(eligibleInRadius(outer, filters, home)).toBe(false);
     expect(selectRadiusResults([mk({ music: 2 })], filters, home).matches).toEqual([]);
   });
-  it("never bypasses existing level, private, qualification or time restrictions", () => {
+  it("never bypasses level, private or qualification restrictions", () => {
     const filters = { ...defaultFilters, requiredProfiles: ["mint" as const], goal: "abitur" as const };
     const school = mk({ mint: 2 });
     expect(eligible({ ...school, private: true }, filters)).toBe(false);
     expect(eligible({ ...school, upper: false }, filters)).toBe(false);
     expect(eligible({ ...school, schulstufe: "grundschule" }, filters)).toBe(false);
-    expect(eligible({ ...school, times: { bike: 40 } }, filters)).toBe(false);
+    expect(eligible({ ...school, times: { bike: 40 } }, filters)).toBe(true);
   });
   it("ignores secondary profile filters in primary mode", () => {
     expect(eligible({ ...mk(), schulstufe: "grundschule" }, { ...defaultFilters, level: "primary", requiredProfiles: ["mint"] })).toBe(true);
