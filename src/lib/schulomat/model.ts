@@ -244,6 +244,7 @@ export function sortByDistance<T extends { lat: number | null; lng: number | nul
 }
 export type AddressSearchResult = {
   display_name: string;
+  addresstype?: string | undefined;
   addressdetails: {
     country_code?: string | undefined;
     road?: string | undefined;
@@ -284,7 +285,7 @@ export function deadlineFor(list: Deadline[], state: string | null, level: Level
 export function deadlineSteps(d: Deadline) {
   return d.steps.split("\n").map((x) => x.trim()).filter(Boolean);
 }
-/** Only a full German street address can unlock the next step. */
+/** Strict street-address check remains distinct from locality-centre searches. */
 export function isVerifiedGermanAddress(result: AddressSearchResult) {
   const a = result.addressdetails;
   return Boolean(
@@ -298,7 +299,36 @@ export function isVerifiedGermanAddress(result: AddressSearchResult) {
 export function shortAddressLabel(result: AddressSearchResult) {
   const a = result.addressdetails;
   const place = a.city ?? a.town ?? a.village ?? a.municipality ?? "";
+  if (!isVerifiedGermanAddress(result)) return [a.postcode, place || a.suburb].filter(Boolean).join(" ") || result.display_name;
   return `${a.road ?? ""} ${a.house_number ?? ""}, ${a.postcode ?? ""} ${place}`.trim();
+}
+export const LOCATION_REQUIRED = "Bitte gib eine Adresse, einen Ort oder eine Postleitzahl ein, damit wir passende Schulen suchen können.";
+export const LOCATION_CONFIRM = "Bitte Adresse, Ort oder PLZ mit der Lupe prüfen.";
+export const LOCATION_CENTER_NOTE = "Ohne genaue Adresse: Entfernungen sind Richtwerte ab der Orts-/PLZ-Mitte.";
+export const locationQuerySchema = z.object({ query: z.string().trim().min(2).max(250) });
+export function locationInputHint(query: string) {
+  return query.trim() ? LOCATION_CONFIRM : LOCATION_REQUIRED;
+}
+/** Localities and postal areas are allowed; incomplete street hits and regions are not. */
+export function isVerifiedGermanLocation(result: AddressSearchResult) {
+  if (isVerifiedGermanAddress(result)) return true;
+  const a = result.addressdetails;
+  if (a.country_code?.toLowerCase() !== "de" || a.road?.trim() || a.house_number?.trim()) return false;
+  if (result.addresstype && !["city", "town", "village", "municipality", "suburb", "quarter", "hamlet", "postcode", "postal_code"].includes(result.addresstype)) return false;
+  return Boolean((a.city ?? a.town ?? a.village ?? a.municipality)?.trim() || /^\d{5}$/.test(a.postcode ?? ""));
+}
+export function locationSearchParams(query: string) {
+  const { query: text } = locationQuerySchema.parse({ query });
+  const postal = /^(\d{5})(?:\s+(.+))?$/.exec(text);
+  const params = new URLSearchParams({ format: "jsonv2", countrycodes: "de", addressdetails: "1", limit: "5" });
+  if (postal?.[1]) {
+    params.set("postalcode", postal[1]);
+    if (postal[2]) params.set("city", postal[2]);
+  } else params.set("q", text);
+  return params;
+}
+export function childFeelingLabel(name: string, t: (text: string, values?: Record<string, string | number>) => string) {
+  return name.trim() ? t("{name} · Bauchgefühl", { name: name.trim() }) : t("Bauchgefühl des Kindes");
 }
 /** Only explicit district and city data match; this is never a ranking signal. */
 export function sameDistrict(school: School, home: AddressSearchResult | null) {

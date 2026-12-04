@@ -7,6 +7,8 @@ import {
   criterionStateLabels,
   DISTANCE_NOTE,
   ownVisitCriteria,
+  childFeelingLabel,
+  LOCATION_CENTER_NOTE,
   type School,
   type Priorities,
 } from "@/lib/schulomat/model";
@@ -29,6 +31,8 @@ export function Comparison({
   t,
   locale,
   favoritesOnly = false,
+  childName = "",
+  approximateLocation = false,
 }: {
   level: Level;
   schools: School[];
@@ -40,6 +44,8 @@ export function Comparison({
   t: Translator;
   locale: string;
   favoritesOnly?: boolean;
+  childName?: string;
+  approximateLocation?: boolean;
 }) {
   const chosen = criteriaFor(level).filter((c) => (priorities[c.id]?.value ?? 0) > 0);
   const ownCriteria = ownVisitCriteria(wishes);
@@ -59,9 +65,12 @@ export function Comparison({
   );
   return (
     <div className="print-sheet">
+      <div className="print-heading">
       <h2 className="mb-1 text-xl font-bold">
         {t(favoritesOnly ? "Schul-O-Mat · Eure Familien-Übersicht" : "Bewertungsbogen drucken / als PDF speichern").replace(/ \/.*$/, "")}
       </h2>
+      <p className="print-origin">Schul-O-Mat · schulomat.ruthluebke.de</p>
+      </div>
       <p className="mb-3 text-xs text-muted-foreground">{t("Angaben bitte vor Ort prüfen.")}</p>
       {level === "secondary" && <p className="mb-3 text-[11px]">{t(PROFILE_DATA_NOTE)}</p>}
       {level === "primary" && (
@@ -71,6 +80,7 @@ export function Comparison({
         </p>
       )}
       <p className="mb-3 text-[11px]">{t(DISTANCE_NOTE)}</p>
+      {approximateLocation && <p className="mb-3 text-[11px]">{t(LOCATION_CENTER_NOTE)}</p>}
       <div className="mb-3 flex flex-wrap gap-2 text-[11px]">
         {(["strong", "partial", "unknown", "unmet"] as const).map((state) => (
           <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}><CriterionDots state={state} />{t(criterionStateLabels[state])}</span>
@@ -129,7 +139,7 @@ export function Comparison({
             {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", "–", (s) => s.special)}
             {group("Vor-Ort-Check")}
             {textRow("Schulweg / Anfahrt vor Ort prüfen", "–", () => BLANK)}
-            {textRow("Bauchgefühl des Kindes", "1–3 Sterne", () => BLANK)}
+            {textRow(childFeelingLabel(childName, t), "1–3 Sterne", () => BLANK, false)}
             {ownCriteria.length > 0 && group("Eigene Kriterien")}
             {ownCriteria.map((wish) =>
               textRow(wish, "1–3 Sterne", () => BLANK, false),

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { areaAround, isVerifiedGermanAddress, schoolSchema, states } from "./model";
+import { areaAround, isVerifiedGermanLocation, locationQuerySchema, locationSearchParams, schoolSchema, states } from "./model";
 import type { Database } from "@/integrations/supabase/types";
 import { missingSchoolReportSchema } from "./feedback";
 
@@ -111,8 +111,9 @@ export const getDeadlines = createServerFn({ method: "GET" }).handler(async () =
 const nominatimResultSchema = z.object({
   place_id: z.number(),
   display_name: z.string(),
-  lat: z.string(),
-  lon: z.string(),
+  addresstype: z.string().optional(),
+  lat: z.string().refine((value) => Number.isFinite(Number(value)) && Number(value) >= 47 && Number(value) <= 56),
+  lon: z.string().refine((value) => Number.isFinite(Number(value)) && Number(value) >= 5 && Number(value) <= 16),
   address: z.object({
     country_code: z.string().optional(),
     road: z.string().optional(),
@@ -131,16 +132,10 @@ const nominatimResultSchema = z.object({
 // Nominatim's public service does not allow autocomplete: search only on explicit submission.
 export const searchAddress = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ query: z.string().trim().min(5).max(250) }).parse(input),
+    locationQuerySchema.parse(input),
   )
   .handler(async ({ data }) => {
-    const params = new URLSearchParams({
-      q: data.query,
-      format: "jsonv2",
-      countrycodes: "de",
-      addressdetails: "1",
-      limit: "5",
-    });
+    const params = locationSearchParams(data.query);
     const { nominatimJson } = await import("./geocoding.server");
     const response = await nominatimJson("search", params, { wait: true });
     if (response.status !== 200)
@@ -151,7 +146,7 @@ export const searchAddress = createServerFn({ method: "POST" })
       .array(nominatimResultSchema)
       .parse(response.body)
       .map(({ address, ...result }) => ({ ...result, addressdetails: address }))
-      .filter(isVerifiedGermanAddress);
+      .filter(isVerifiedGermanLocation);
   });
 export type AddressResult = Awaited<ReturnType<typeof searchAddress>>[number];
 
@@ -176,7 +171,7 @@ export const reverseAddress = createServerFn({ method: "POST" })
     if (!parsed.success) return null;
     const { address, ...result } = parsed.data;
     const mapped = { ...result, addressdetails: address };
-    return isVerifiedGermanAddress(mapped) ? mapped : null;
+    return isVerifiedGermanLocation(mapped) ? mapped : null;
   });
 export const nearestStop = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>

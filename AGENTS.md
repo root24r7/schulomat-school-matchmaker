@@ -31,7 +31,7 @@ use the editor.
 
 ## Application architecture
 - Individual profiles use explicit feature ratings only; legacy profile scores and free text never infer them. Optional profile filters require every selected positive rating, including during radius expansion, to avoid invented specialisms.
-- Keep the school wizard at `/` and its state session-only, except up to 4 saved school IDs in localStorage; never persist household addresses or visit ratings.
+- Keep the wizard at `/` with session-only state, including child names; only up to 4 school IDs persist in localStorage, never household data or visit ratings.
 - Store only CSV-imported schools in the public Cloud catalog with SELECT-only RLS; the wizard never loads the whole catalog: it reads only `schools_in_area` around the confirmed address (`areaAround`, larger than the max radius), state counts via `catalog_state_counts`, and wish schools via `search_schools_by_name`, so it scales to many states; keep an empty catalog empty, without seeds or fallback rows, so no privileged client or synthetic catalog enters the UI.
 - Keep eligibility/scoring pure and test hard filters separately; unknown criteria affect coverage, not score.
 - Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.

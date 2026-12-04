@@ -1,4 +1,6 @@
 # Schul-O-Mat
+- [x] Optionalen Sitzungsnamen unverändert in Ergebnis/PDF und Herkunft oben rechts ergänzt; neutraler Titel, Namenslöschung beim Neuladen, keine Namensübertragung und einseitiger Ausdruck geprüft.
+- [x] Ort-/PLZ-Suche mit Mittelpunkt-Hinweis und klarer Leerwarnung ergänzt; Bremen, 28195, PLZ+Ort und genaue Adresse echt geprüft, sechs Sprachen ohne Handy-Überlauf, alle 285 Tests bestanden.
 - [x] PDF: fehlende gewählte Kriterien mit Vor-Ort-Ausfüllzeile, Farben/Punkte unverändert; 261 Tests und echte Suche mit allen 13 Kriterien/25 Schreibfeldern auf einer A4-Seite geprüft.
 - [x] Handyansicht (360/390/430 px), vier Umkreisbuttons, Warnungen/Warteanzeige, Bewertungspunkte, Schulmeldung mit E-Mail-Pflicht/Honeypot/30-s-Limit, Browser-Zurück-Warnung und Sitemap-Datum geprüft; 238 Tests, echter Versand bestätigt, Prüfmeldung entfernt.
 - [x] Datei-Ergänzungen: einheitliche Kästchen, Umkreis 3/5/10/20 (Standard 10), PDF-Ausfüllfelder ohne Dummy-Zeilen, Stadtteil-Hinweis nur mit belegten Daten ohne Sortiereffekt und neuer Fußtitel; 220 Tests, echte Bremer Suche, Meldeformular, Mobilansicht und einseitiges PDF geprüft.

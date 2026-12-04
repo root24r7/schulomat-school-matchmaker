@@ -70,6 +70,10 @@ import {
   distanceKm,
   isPrimarySchool,
   shortAddressLabel,
+  isVerifiedGermanAddress,
+  locationInputHint,
+  locationQuerySchema,
+  LOCATION_CENTER_NOTE,
   sameDistrict,
   stateFromAddress,
   withinRadius,
@@ -222,8 +226,10 @@ export function SchoolWizard() {
   const [reliable, setReliable] = useState(false);
   const [careForm, setCareForm] = useState("egal");
   const [address, setAddress] = useState("");
+  const [childName, setChildName] = useState("");
   const [addressResult, setAddressResult] = useState<AddressResult | null>(null);
   const homePoint = addressResult ? { lat: Number(addressResult.lat), lng: Number(addressResult.lon) } : null;
+  const approximateLocation = Boolean(addressResult && !isVerifiedGermanAddress(addressResult));
   const areaQuery = useQuery(schoolsAreaQuery(homePoint));
   const catalog = useMemo(() => areaQuery.data ?? [], [areaQuery.data]);
   const homeState = addressResult ? stateFromAddress(addressResult) : null;
@@ -316,7 +322,7 @@ export function SchoolWizard() {
   const [partnerOpen, setPartnerOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [missingSchoolOpen, setMissingSchoolOpen] = useState(false);
-  const hasUnsavedInput = Boolean(address.trim() || step > 1 || wishes.some((wish) => wish.trim()) ||
+  const hasUnsavedInput = Boolean(childName.trim() || address.trim() || step > 1 || wishes.some((wish) => wish.trim()) ||
     filters.level !== defaultFilters.level || filters.private || filters.goal !== "all" || filters.radiusKm !== defaultFilters.radiusKm);
   useBlocker({
     shouldBlockFn: () => hasUnsavedInput && !window.confirm(t("Seite verlassen? Nicht gespeicherte Eingaben gehen verloren.")),
@@ -362,7 +368,7 @@ export function SchoolWizard() {
   );
   function move(next: number) {
     if (step === 1 && next > 1 && !addressResult) {
-      setAddressError("Bitte zuerst die Adresse bestätigen.");
+      setAddressError(locationInputHint(address));
       document.getElementById("address")?.focus();
       return;
     }
@@ -384,8 +390,8 @@ export function SchoolWizard() {
     setAddressError("");
     setAddressOptions([]);
     setAddressResult(null);
-    if (address.trim().length < 5) {
-      setAddressError("Bitte Straße, Hausnummer und Ort eingeben.");
+    if (!locationQuerySchema.safeParse({ query: address }).success) {
+      setAddressError(address.trim() ? "Bitte mindestens zwei Zeichen eingeben." : locationInputHint(address));
       return;
     }
     setAddressLoading(true);
@@ -397,8 +403,8 @@ export function SchoolWizard() {
         setAddressOptions(result);
         setAddressError(
           result.length
-            ? "Bitte einen der gefundenen Adress-Treffer auswählen."
-            : "Diese Adresse wurde nicht gefunden – bitte überprüfe Straße, Hausnummer und PLZ",
+            ? "Bitte einen gefundenen Ort auswählen."
+            : "Nichts gefunden. Bitte Adresse, Ort oder PLZ prüfen.",
         );
       }
     } catch (error) {
@@ -461,7 +467,7 @@ export function SchoolWizard() {
       ? ["AUSGANGSLAGE", "Wo sucht ihr?", "Schulart und Umkreis wählen."]
       : step === 2
         ? ["PRIORITÄTEN", "Was ist euch wichtig?", "Jeden Punkt kurz einstufen."]
-        : ["ERGEBNIS", "Eure passenden Schulen", "Die nächsten Schulen ab eurer Adresse."];
+        : ["ERGEBNIS", "Eure passenden Schulen", "Die nächsten Schulen ab eurem Startpunkt."];
   return (
     <>
       <header className="app-header no-print">
@@ -569,6 +575,8 @@ export function SchoolWizard() {
               {step === 1 ? (
                 <>
                   <section className="form-section">
+                    <label htmlFor="child-name" className="field-label">{t("Vorname oder Spitzname des Kindes (optional)")}</label>
+                    <input id="child-name" className="field mb-5" autoComplete="off" maxLength={80} value={childName} onChange={(e) => setChildName(e.target.value)} />
                     <div className="section-heading">
                       <School2 />
                       <h2>{t("Welche Schule sucht ihr?")}</h2>
@@ -599,7 +607,7 @@ export function SchoolWizard() {
                   </section>
                   <Section t={t} icon={Building2} title="Wo startet euer Schulweg?">
                     <label htmlFor="address" className="field-label">
-                      {t("Eure Wohnadresse")}
+                      {t("Adresse, Ort oder PLZ")}
                     </label>
                     <form
                       onSubmit={(e) => {
@@ -616,17 +624,17 @@ export function SchoolWizard() {
                         <input
                           id="address"
                           className="field pl-10"
-                          placeholder={t("Straße, Hausnummer, PLZ und Ort")}
+                          placeholder={t("Adresse, Ort oder PLZ")}
                           autoComplete="off"
                           maxLength={250}
                           aria-invalid={Boolean(addressError)}
                           aria-describedby="address-status"
-                          onBlur={() => { if (!addressResult && !addressLoading && !locationLoading) setAddressError(address.trim().length < 5 ? "Bitte Straße, Hausnummer und Ort eingeben." : "Bitte zuerst die Adresse bestätigen."); }}
+                          onBlur={() => { if (!addressResult && !addressLoading && !locationLoading) setAddressError(locationInputHint(address)); }}
                           value={address}
                           onChange={(e) => {
                             setAddress(e.target.value);
                             setAddressResult(null);
-                            setAddressError(e.target.value.trim().length < 5 ? "Bitte Straße, Hausnummer und Ort eingeben." : "Bitte zuerst die Adresse bestätigen.");
+                            setAddressError(locationInputHint(e.target.value));
                           }}
                         />
                       </div>
@@ -687,9 +695,10 @@ export function SchoolWizard() {
                     {addressResult && (
                       <div className="mt-3 rounded-md bg-secondary px-3 py-2 text-xs text-primary">
                         <CheckCircle2 size={15} className="mr-1 inline" />
-                        {t("Adresse erkannt")}: <strong>{shortAddressLabel(addressResult)}</strong>
+                        {t("Startpunkt bestätigt")}: <strong>{shortAddressLabel(addressResult)}</strong>
                       </div>
                     )}
+                    {approximateLocation && <p className="field-note" role="note"><Info />{t(LOCATION_CENTER_NOTE)}</p>}
                     {coordinateStatus && <p className="field-note" role="status">{t(coordinateStatus)}</p>}
                     {readyStates.length > 0 && (
                       <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
@@ -1060,11 +1069,13 @@ export function SchoolWizard() {
               </div>
             )}
             <p className="mb-4 text-xs text-muted-foreground">{t(DISTANCE_NOTE)}</p>
+            {approximateLocation && <p className="mb-4 text-xs text-muted-foreground">{t(LOCATION_CENTER_NOTE)}</p>}
             <div className="school-grid">
               {visibleSchools.map((s) => (
                 <SchoolCard
                   key={s.id}
                   school={s}
+                  childName={childName}
                   sameDistrict={sameDistrict(s, addressResult)}
                   distance={distances[s.id]}
                   selectedRadius={filters.radiusKm}
@@ -1368,6 +1379,8 @@ export function SchoolWizard() {
           )}
             <Comparison
             level={filters.level}
+            childName={childName}
+            approximateLocation={approximateLocation}
             distances={distances}
             selectedRadius={filters.radiusKm}
             schools={visibleSchools}
