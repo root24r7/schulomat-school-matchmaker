@@ -96,7 +96,7 @@ import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { DeadlineStar } from "./DeadlineStar";
 import { SchoolCard } from "./SchoolCard";
-import { PAYPAL_URL, paypalUrl, TIME_SAVING_TEXT, COFFEE_TEXT } from "@/lib/schulomat/support";
+import { PAYPAL_URL, paypalUrl, SUPPORT_MESSAGE } from "@/lib/schulomat/support";
 import { dataStandLabel } from "@/lib/schulomat/data-stand";
 import { PartnerDialog } from "./PartnerDialog";
 import { BACKGROUND_PAUSE_MS, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS } from "@/lib/schulomat/geocoding";
@@ -158,7 +158,7 @@ function Stars({
 }
 
 export const DISTRICT_NOTE = "Grundschulen haben oft einen Schulbezirk. Prüft beim Schulamt, welche Schule zuständig ist.";
-export const SUPPORT_TEXT = TIME_SAVING_TEXT;
+export const SUPPORT_TEXT = SUPPORT_MESSAGE;
 function MissingStateCard({ state, t }: { state: string | null; t: Translator }) {
   const name = state ?? t("dein Bundesland");
   return (
@@ -193,7 +193,6 @@ function SupportBox({ title, t }: { title: string; t: Translator }) {
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-bold">{t(title)}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t(SUPPORT_TEXT)}</p>
-        <p className="mt-2 text-sm">{t(COFFEE_TEXT)}</p>
       </div>
       <Button asChild className="h-auto min-h-10 max-w-full whitespace-normal">
         <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
@@ -786,7 +785,7 @@ export function SchoolWizard() {
                   <div className="form-actions">
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Clock3 size={14} />
-                      {t("Etwa 5 Minuten für eure Auswahl")}
+                      {t("In nur 2 Minuten zu deinem Ergebnis")}
                     </span>
                     <Button
                       className="next-button"

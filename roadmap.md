@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] Genauen Unterstützungstext in Ergebnis/Danke/PDF und Zwei-Minuten-Hinweis in sechs Sprachen aktualisiert; echte Suche, einseitiges PDF und alle 285 Tests geprüft, alte Zeit-/Unterstützungstexte entfernt.
 - [x] Optionalen Sitzungsnamen unverändert in Ergebnis/PDF und Herkunft oben rechts ergänzt; neutraler Titel, Namenslöschung beim Neuladen, keine Namensübertragung und einseitiger Ausdruck geprüft.
 - [x] Ort-/PLZ-Suche mit Mittelpunkt-Hinweis und klarer Leerwarnung ergänzt; Bremen, 28195, PLZ+Ort und genaue Adresse echt geprüft, sechs Sprachen ohne Handy-Überlauf, alle 285 Tests bestanden.
 - [x] PDF: fehlende gewählte Kriterien mit Vor-Ort-Ausfüllzeile, Farben/Punkte unverändert; 261 Tests und echte Suche mit allen 13 Kriterien/25 Schreibfeldern auf einer A4-Seite geprüft.

@@ -13,7 +13,7 @@ import {
   type Priorities,
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
-import { PAYPAL_TEXT, TIME_SAVING_TEXT, COFFEE_TEXT } from "@/lib/schulomat/support";
+import { PAYPAL_TEXT, SUPPORT_MESSAGE } from "@/lib/schulomat/support";
 import { CriterionDots } from "./CriterionDots";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
@@ -154,8 +154,7 @@ export function Comparison({
           <strong className="text-xs">{t("Schulomat weiterempfehlen")}</strong>
         </div>
         <p className="max-w-sm text-right text-xs">
-          {t(TIME_SAVING_TEXT)}<br />
-          {t(COFFEE_TEXT)}{" "}
+          {t(SUPPORT_MESSAGE)}{" "}
           <strong>{PAYPAL_TEXT}</strong>
         </p>
       </div>
