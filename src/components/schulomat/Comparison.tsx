@@ -111,6 +111,7 @@ export function Comparison({
                           {cell.text}
                         </span>
                       )}
+                      {!cell && <span className="text-muted-foreground">{t("Keine Angabe")}</span>}
                     </td>
                   );
                 })}

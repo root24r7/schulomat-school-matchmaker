@@ -274,9 +274,9 @@ export function stateFromAddress(result: AddressSearchResult): string | null {
   return states.find((s) => s === name) ?? states.find((s) => name.endsWith(s)) ?? null;
 }
 export type Deadline = { state: string; level: Level; period: string; steps: string };
-/** Only a maintained, non-empty entry for exactly this state and level is shown. */
+/** Only secondary schools show a maintained entry; primary deadlines remain stored for administration. */
 export function deadlineFor(list: Deadline[], state: string | null, level: Level) {
-  if (!state) return null;
+  if (!state || level === "primary") return null;
   const hit = list.find((d) => d.state === state && d.level === level);
   return hit && hit.period.trim() ? hit : null;
 }
@@ -356,25 +356,25 @@ export function matchScore(
 ) {
   let earned = 0,
     possible = 0,
-    covered = 0;
+    requested = 0;
   for (const c of criteria) {
     const weight = priorities[c.id]?.value ?? 0;
     if (weight === 0) continue;
-    possible += weight * 2;
+    requested += weight * 2;
     const feature = school.features[c.id];
     if (feature !== undefined) {
+      possible += weight * 2;
       earned += weight * feature;
-      covered += weight * 2;
     }
   }
   for (const rating of Object.values(ratings)) {
     possible += 6;
     earned += rating * 2;
-    covered += 6;
+    requested += 6;
   }
   return {
     percent: possible ? Math.round((earned / possible) * 100) : null,
-    coverage: possible ? Math.round((covered / possible) * 100) : 0,
+    coverage: requested ? Math.round((possible / requested) * 100) : 0,
   };
 }
 export function mapsLink(address: string, school: School) {

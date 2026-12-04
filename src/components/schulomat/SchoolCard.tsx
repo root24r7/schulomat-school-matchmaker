@@ -135,6 +135,13 @@ export function SchoolCard({
           ))}
         </ul>
       )}
+      {profileCriteria.some(([id]) => (priorities[id]?.value ?? 0) > 0 && s.features[id] === undefined) && (
+        <ul className="mt-3 grid gap-1 text-xs text-muted-foreground">
+          {profileCriteria.filter(([id]) => (priorities[id]?.value ?? 0) > 0 && s.features[id] === undefined).map(([id, label]) => (
+            <li key={id}>{t(label)} · {t("Keine Angabe")}</li>
+          ))}
+        </ul>
+      )}
       {reasons.length > 0 && (
         <div className="school-highlight">
           <strong className="mb-1 block">{t("Warum diese Schule passt")}</strong>

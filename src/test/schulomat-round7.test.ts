@@ -24,8 +24,16 @@ describe("Runde 7 – Bundesland & Fristen", () => {
   it("hides a deadline whose period is empty", () => {
     expect(deadlineFor(list, "Hamburg", "secondary")).toBeNull();
   });
+  it("hides maintained primary deadlines without changing the stored entries", () => {
+    const entries: Deadline[] = ["Bremen", "Niedersachsen", "Schleswig-Holstein"].map((state) => ({ state, level: "primary", period: "Frühjahr", steps: "Anmelden" }));
+    const before = structuredClone(entries);
+    for (const entry of entries) expect(deadlineFor(entries, entry.state, "primary")).toBeNull();
+    expect(entries).toEqual(before);
+  });
   it("splits steps per line", () => {
-    expect(deadlineSteps(list[0]!)).toEqual(["A", "B", "C"]);
+    const entry = list[0];
+    if (!entry) throw new Error("Missing deadline fixture");
+    expect(deadlineSteps(entry)).toEqual(["A", "B", "C"]);
   });
   it("translates the deadline hint into all languages", () => {
     for (const { id } of languageOptions.filter((l) => l.id !== "de"))

@@ -31,6 +31,7 @@ describe("Unabhängige Schwerpunkte", () => {
       expect(matchScore(mk({ [id]: 1 }), priorities).percent).toBe(50);
       expect(matchScore(mk({ [id]: 0 }), priorities).percent).toBe(0);
       expect(matchScore(mk({ profile: 2 }), priorities).coverage).toBe(0);
+      expect(matchScore(mk({ profile: 2 }), priorities).percent).toBeNull();
       expect(matchReasons(mk({ profile: 2 }), priorities)).toEqual([]);
     });
     it(`filters ${id} only on documented positive values`, () => {

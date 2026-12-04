@@ -1500,7 +1500,7 @@ export function SchoolWizard() {
                 {t("Der Schulkatalog enthält ausschließlich die über die Schuldaten-Verwaltung importierten CSV-Daten.")}
               </p>
               <p>
-                {t("Die Übereinstimmung gewichtet eure Prioritäten. Nicht bestätigte Angaben liefern keine Punkte und werden als offen gekennzeichnet; die Datenabdeckung zeigt, wie vollständig der Vergleich ist. Besuchs-Sterne fließen mit jeweils sechs möglichen Punkten ein.")}
+                {t("Die Übereinstimmung gewichtet eure Prioritäten nur anhand vorhandener Angaben. Fehlende Angaben senken die Bewertung nicht; die Datenabdeckung zeigt die Vollständigkeit. Besuchs-Sterne fließen mit jeweils sechs möglichen Punkten ein.")}
               </p>
               <p>
                 {t("Schulprofile, Oberstufen, Termine und Verbindungen bitte direkt bei der Schule prüfen. Eine Übereinstimmung ist keine Aufnahmegarantie.")}

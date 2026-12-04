@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   appendWish,
+  criteria,
   defaultFilters,
   eligible,
   fastestRoute,
@@ -91,6 +92,17 @@ describe("Schulomat – Regeln", () => {
   });
   it("no weighted points means no invented matching percentage", () =>
     expect(matchScore(school, initialPriorities()).percent).toBeNull());
+  for (const criterion of criteria) {
+    it(`does not penalize missing ${criterion.id}, but retains explicit zero`, () => {
+      const other = criterion.id === "languages" ? "building" : "languages";
+      const p = setPriority(setPriority({}, other, 1), criterion.id, 2);
+      const missing = { ...school, features: { [other]: 2 } };
+      expect(matchScore(missing, p)).toEqual({ percent: 100, coverage: 33 });
+      expect(matchScore({ ...missing, features: { [other]: 2, [criterion.id]: 2 } }, p).percent).toBe(100);
+      expect(matchScore({ ...missing, features: { [other]: 2, [criterion.id]: 0 } }, p).percent).toBe(33);
+      expect(matchScore({ ...missing, features: {} }, p)).toEqual({ percent: null, coverage: 0 });
+    });
+  }
   it("visit stars update overall weighted score", () => {
     const p = setPriority(initialPriorities(), "building", 2);
     expect(matchScore(school, p).percent).toBe(0);
