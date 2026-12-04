@@ -11,7 +11,7 @@ const mk = (id: string, km: number) => schoolSchema.parse({ id, name: id, state:
 beforeEach(() => { routes.mockReset(); });
 describe("Bedarfsgerechte Routen und Erweiterung", () => {
   it("routes the selected radius first and never requests outer schools when an inner school matches", async () => {
-    routes.mockImplementation(async ({ data }) => ({ times: Object.fromEntries(data.schools.map((s: { id: string }) => [s.id, { transit: 20 }])), failed: false }));
+    routes.mockImplementation(async ({ data }: { data: { schools: { id: string }[] } }) => ({ times: Object.fromEntries(data.schools.map((s) => [s.id, { transit: 20 }])), failed: false }));
     const rows = [mk("inside", 10), mk("outer", 25)];
     const { result } = renderHook(() => useRadiusSearch(rows, home, filters, false));
     await waitFor(() => expect(result.current.pending).toBe(false));

@@ -43,9 +43,6 @@ export function useRadiusSearch(catalog: School[], home: { lat: number; lng: num
             failed = true;
             for (const school of batch) times[school.id] = {};
           }
-          const checked = catalog.map((school) => ({ ...school, times: times[school.id] ?? {} }));
-          // Candidates are distance-ordered: once the nearest five are known, farther routes cannot enter the top five.
-          if (matchesAtRadius(checked, filters, point, radius).length >= 5) break;
         }
         const withRoutes = catalog.map((school) => ({ ...school, times: times[school.id] ?? {} }));
         if (matchesAtRadius(withRoutes, filters, point, radius).length) {
