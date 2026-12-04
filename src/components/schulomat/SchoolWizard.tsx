@@ -994,7 +994,7 @@ export function SchoolWizard() {
             <div className="print-cta">
               <Button
                 size="lg"
-                className="h-auto min-h-12 w-full whitespace-normal sm:w-auto"
+                className="worksheet-button"
                 disabled={visibleSchools.length === 0}
                 onClick={openPrint}
               >

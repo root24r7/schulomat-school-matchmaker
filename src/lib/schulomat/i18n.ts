@@ -30,7 +30,6 @@ const rows: [string, string, string, string, string, string][] = [
   ["Nichts gefunden. Bitte Adresse, Ort oder PLZ prüfen.", "No results. Please check the address, town or postcode.", "لا نتائج. تحقق من العنوان أو المدينة أو الرمز البريدي.", "Sonuç yok. Adres, şehir veya posta kodunu kontrol et.", "Нічого не знайдено. Перевірте адресу, місто або індекс.", "Ничего не найдено. Проверьте адрес, город или индекс."],
   ["Startpunkt bestätigt", "Starting point confirmed", "تم تأكيد نقطة البداية", "Başlangıç noktası doğrulandı", "Початкову точку підтверджено", "Начальная точка подтверждена"],
   ["Die nächsten Schulen ab eurem Startpunkt.", "The nearest schools to your starting point.", "أقرب المدارس من نقطة البداية.", "Başlangıç noktanıza en yakın okullar.", "Найближчі школи від початкової точки.", "Ближайшие школы от начальной точки."],
-  ["Vor Ort ergänzen:", "Fill in during your visit:", "أكمل أثناء الزيارة:", "Ziyarette doldurun:", "Доповніть під час візиту:", "Дополните при посещении:"],
   ["Adresse wird geprüft …", "Checking address …", "جارٍ التحقق من العنوان …", "Adres kontrol ediliyor …", "Перевіряємо адресу …", "Проверяем адрес …"],
   ["Deine E-Mail-Adresse", "Your email address", "بريدك الإلكتروني", "E-posta adresin", "Ваша електронна адреса", "Ваш адрес электронной почты"],
   ["Name und Ort der Schule nennen; E-Mail nur für Rückfragen.", "Include the school name and town; email is for follow-up questions only.", "اذكر اسم المدرسة والمدينة؛ البريد للاستفسارات فقط.", "Okulun adını ve şehrini yaz; e-posta yalnızca sorular için.", "Вкажіть назву школи та місто; пошта лише для уточнень.", "Укажите название школы и город; почта только для уточнений."],
@@ -41,7 +40,7 @@ const rows: [string, string, string, string, string, string][] = [
   ["Schulmeldungen und die Absender-E-Mail werden für Rückfragen gespeichert und per E-Mail weitergeleitet.", "School reports and the sender’s email are saved for follow-up questions and forwarded by email.", "تُحفظ بلاغات المدارس وبريد المرسل للاستفسارات وتُحوّل بالبريد.", "Okul bildirimleri ve gönderenin e-postası sorular için kaydedilir ve e-postayla iletilir.", "Повідомлення про школи та пошта відправника зберігаються для уточнень і пересилаються поштою.", "Сообщения о школах и почта отправителя сохраняются для уточнений и пересылаются по почте."],
   ["Schul-O-Mat – Finde deine Schule", "Schul-O-Mat – Find your school", "Schul-O-Mat – اعثر على مدرستك", "Schul-O-Mat – Okulunu bul", "Schul-O-Mat – Знайди свою школу", "Schul-O-Mat – Найди свою школу"],
   ["Gleicher Stadtteil", "Same neighbourhood", "نفس الحي", "Aynı mahalle", "Той самий район", "Тот же район"],
-  ["Schulweg / Anfahrt vor Ort prüfen", "Check school journey / access on site", "تحقق من الطريق إلى المدرسة والوصول إليها ميدانياً", "Okul yolunu / ulaşımı yerinde kontrol et", "Перевірити шлях / доїзд до школи на місці", "Проверить путь / проезд к школе на месте"],
+  ["Schulweg in Minuten", "School journey in minutes", "الطريق إلى المدرسة بالدقائق", "Dakika olarak okul yolu", "Шлях до школи у хвилинах", "Дорога до школы в минутах"],
   ["Bauchgefühl des Kindes", "Child’s gut feeling", "انطباع الطفل", "Çocuğun içgüdüsel hissi", "Внутрішнє відчуття дитини", "Интуитивное ощущение ребёнка"],
   ["Nur Schulen mit Abitur anzeigen", "Only schools offering Abitur", "فقط المدارس التي تقدم الأبيتور", "Yalnızca Abitur sunan okullar", "Лише школи з Abitur", "Только школы с Abitur"],
   ["Schulabschluss", "School qualification", "الشهادة المدرسية", "Okul diploması", "Шкільний атестат", "Школьный аттестат"],
@@ -378,8 +377,7 @@ const rows: [string, string, string, string, string, string][] = [
   ["Vor-Ort-Check", "On-site checklist", "قائمة التحقق محلياً", "Yerinde kontrol", "Перевірка на місці", "Проверка на месте"],
   ["Bauchgefühl", "Gut feeling", "الانطباع العام", "İçgüdüsel his", "Внутрішнє відчуття", "Интуитивное ощущение"],
   ["1–3 Sterne", "1–3 stars", "1–3 نجوم", "1–3 yıldız", "1–3 зірки", "1–3 звезды"],
-  ["Unsere Reihenfolge", "Our ranking", "ترتيبنا", "Sıralamamız", "Наш рейтинг", "Наш порядок"],
-  ["1.–3. Wunsch", "1st–3rd choice", "الاختيار 1–3", "1.–3. tercih", "1–3-й вибір", "1–3-й выбор"],
+  ["Gesamtpunktzahl", "Total points", "مجموع النقاط", "Toplam puan", "Загальна кількість балів", "Общая сумма баллов"],
   ["Schul-O-Mat selbst nutzen & weiterempfehlen", "Use and recommend Schul-O-Mat", "استخدموا Schul-O-Mat وأوصوا به", "Schul-O-Mat’i kullanın ve önerin", "Користуйтеся Schul-O-Mat і рекомендуйте", "Пользуйтесь Schul-O-Mat и рекомендуйте"],
 
   // Feedback dialog

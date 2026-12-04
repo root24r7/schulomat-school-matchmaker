@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] PDF: fehlende Angaben grau/leer, Vor-Ort-Felder ohne Striche, Schulweg in Minuten und leere Gesamtpunktzahl; großer Bewertungsbogen-Button, echte Suche mit 5 Schulen/13 Kriterien, einseitiges A4-PDF und alle 285 Tests geprüft.
 - [x] Genauen Unterstützungstext in Ergebnis/Danke/PDF und Zwei-Minuten-Hinweis in sechs Sprachen aktualisiert; echte Suche, einseitiges PDF und alle 285 Tests geprüft, alte Zeit-/Unterstützungstexte entfernt.
 - [x] Optionalen Sitzungsnamen unverändert in Ergebnis/PDF und Herkunft oben rechts ergänzt; neutraler Titel, Namenslöschung beim Neuladen, keine Namensübertragung und einseitiger Ausdruck geprüft.
 - [x] Ort-/PLZ-Suche mit Mittelpunkt-Hinweis und klarer Leerwarnung ergänzt; Bremen, 28195, PLZ+Ort und genaue Adresse echt geprüft, sechs Sprachen ohne Handy-Überlauf, alle 285 Tests bestanden.

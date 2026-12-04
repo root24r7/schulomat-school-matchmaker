@@ -17,7 +17,6 @@ import { PAYPAL_TEXT, SUPPORT_MESSAGE } from "@/lib/schulomat/support";
 import { CriterionDots } from "./CriterionDots";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
-const BLANK = "________________";
 
 /** Paper document: no links or web buttons, A4 landscape when printed. */
 export function Comparison({
@@ -83,7 +82,7 @@ export function Comparison({
       {approximateLocation && <p className="mb-3 text-[11px]">{t(LOCATION_CENTER_NOTE)}</p>}
       <div className="mb-3 flex flex-wrap gap-2 text-[11px]">
         {(["strong", "partial", "unknown", "unmet"] as const).map((state) => (
-          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}><CriterionDots state={state} />{t(criterionStateLabels[state])}</span>
+          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}>{state !== "unknown" && <CriterionDots state={state} />}{t(criterionStateLabels[state])}</span>
         ))}
       </div>
       <div className="compare-scroll">
@@ -112,13 +111,7 @@ export function Comparison({
                   const { state, selfFill } = printCriterion(s.features[c.id]);
                   return (
                     <td key={s.id} className={`note-cell criterion-${state}`}>
-                      {selfFill ? (
-                        <div className="criterion-self-fill">
-                          <CriterionDots state={state} />
-                          <span>{t("Vor Ort ergänzen:")}</span>
-                          <span className="criterion-write-line" aria-hidden="true" />
-                        </div>
-                      ) : (
+                      {!selfFill && (
                         <><CriterionDots state={state} />{" "}{t(criterionStateLabels[state])}</>
                       )}
                     </td>
@@ -138,13 +131,13 @@ export function Comparison({
             {schools.some((s) => s.building.trim()) && textRow("Gebäudezustand", "–", (s) => s.building)}
             {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", "–", (s) => s.special)}
             {group("Vor-Ort-Check")}
-            {textRow("Schulweg / Anfahrt vor Ort prüfen", "–", () => BLANK)}
-            {textRow(childFeelingLabel(childName, t), "1–3 Sterne", () => BLANK, false)}
+            {textRow("Schulweg in Minuten", "", () => "")}
+            {textRow(childFeelingLabel(childName, t), "1–3 Sterne", () => "", false)}
             {ownCriteria.length > 0 && group("Eigene Kriterien")}
             {ownCriteria.map((wish) =>
-              textRow(wish, "1–3 Sterne", () => BLANK, false),
+              textRow(wish, "1–3 Sterne", () => "", false),
             )}
-            {textRow("Unsere Reihenfolge", "1.–3. Wunsch", () => BLANK)}
+            {textRow("Gesamtpunktzahl", "", () => "")}
           </tbody>
         </table>
       </div>
