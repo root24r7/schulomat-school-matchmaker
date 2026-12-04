@@ -39,6 +39,7 @@ import {
   Leaf,
   CheckCircle2,
   ListChecks,
+  LoaderCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -174,7 +175,7 @@ function Stars({
 export const DISTRICT_NOTE =
   "In vielen Städten und Bundesländern gilt für Grundschulen das Einzugsgebiet (Wohnortprinzip). Prüft vor der Anmeldung, welche Grundschule für eure Adresse zuständig ist – Ausnahmen sind meist nur mit triftigem Grund (z. B. Geschwisterkind oder Betreuung) möglich.";
 export const SUPPORT_TEXT =
-  "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, freue ich mich über mindestens 5 € für die Kaffeekasse & Serverkosten.";
+  "Der Schul-O-Mat erspart dir im Schnitt rund 4,5 Stunden mühsame Online-Recherche und 2 bis 3 unnötige Besichtigungstermine. Wenn dir die Übersicht geholfen hat, kannst du freiwillig 5 Euro spenden für die Kaffeekasse.";
 function MissingStateCard({ state, t }: { state: string | null; t: Translator }) {
   const name = state ?? t("dein Bundesland");
   return (
@@ -210,9 +211,9 @@ function SupportBox({ title, t }: { title: string; t: Translator }) {
         <h2 className="text-base font-bold">{t(title)}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t(SUPPORT_TEXT)}</p>
       </div>
-      <Button asChild>
+      <Button asChild className="h-auto min-h-10 max-w-full whitespace-normal">
         <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer">
-          {t("ab 5 € über PayPal senden")}
+          {t("5 Euro spenden für die Kaffeekasse")}
           <ExternalLink />
         </a>
       </Button>
@@ -333,6 +334,8 @@ export function SchoolWizard() {
   const search = useRadiusSearch(locatedCatalog, homePoint, filters, areaQuery.isFetching);
   const liveTimes = search.times;
   const searchPending = search.pending;
+  const coordinatesPending = coordinateStatus === "Schulstandorte werden im Hintergrund geprüft …";
+  const resultsWorking = searchPending || coordinatesPending;
   const routeStatus = addressResult ? {
     text: searchPending ? "Passende Schulen werden bis {radius} km geprüft …" : search.failed ? "Wegzeiten konnten gerade nicht vollständig berechnet werden. Bitte später erneut versuchen." : "Wegzeiten für {count} Schulen ab eurer Adresse berechnet.",
     values: { radius: search.radius, count: Object.keys(liveTimes).length },
@@ -1137,7 +1140,29 @@ export function SchoolWizard() {
           </div>
         ) : (
           <div className="result-page step-content">
-            {coordinateStatus && <p className="mb-4 text-sm text-muted-foreground" role="status">{t(coordinateStatus)}</p>}
+            {resultsWorking && (
+              <section className="search-progress no-print" role="status" aria-live="polite" aria-atomic="true">
+                <div className="flex items-start gap-3">
+                  <LoaderCircle className="search-spinner mt-0.5 size-7 shrink-0 text-primary" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-base font-bold">{t("Schulsuche läuft")}</h2>
+                    <p className="mt-1 text-sm">{t("Schulen in deiner Umgebung und Wegzeiten werden geprüft – das kann einen Moment dauern. Bitte Seite offen lassen.")}</p>
+                    <p className="mt-2 text-xs font-medium text-muted-foreground">
+                      {areaQuery.isFetching
+                        ? t("Schuldaten aus deiner Umgebung werden geladen …")
+                        : searchPending
+                          ? t("Passende Schulen werden bis {radius} km geprüft …", { radius: search.radius })
+                          : t("Schulstandorte werden im Hintergrund geprüft …")}
+                    </p>
+                    {!areaQuery.isFetching && Object.keys(liveTimes).length > 0 && (
+                      <p className="mt-1 text-xs font-medium text-primary">{t("Wegzeiten für {count} Schulen geprüft.", { count: Object.keys(liveTimes).length })}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="search-progress-track mt-4" role="progressbar" aria-label={t("Schulsuche läuft")} />
+              </section>
+            )}
+            {coordinateStatus && !coordinatesPending && <p className="mb-4 text-sm text-muted-foreground" role="status">{t(coordinateStatus)}</p>}
             <div className="result-tabs no-print" role="tablist" aria-label={t("Euer Schulvergleich")}>
               <Button
                 variant="ghost"
@@ -1175,7 +1200,7 @@ export function SchoolWizard() {
               <strong>
                 {favoritesOnly
                   ? t("Meine Merkliste ({count})", { count: favoriteIds.length })
-                  : t("Eure Top {count}", { count: selection.top.length })}
+                  : resultsWorking ? t("Schulsuche läuft") : t("Eure Top {count}", { count: selection.top.length })}
               </strong>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("{state} · Umkreis {radius} km · bis {minutes} Min. · {count} Prioritäten", {
@@ -1204,7 +1229,6 @@ export function SchoolWizard() {
               </div>
             )}
             {!favoritesOnly && areaQuery.isError && <p className="info-banner mb-5" role="alert">{t("Schuldaten konnten nicht geladen werden. Bitte später erneut versuchen.")}</p>}
-            {!favoritesOnly && searchPending && <p className="info-banner mb-5" role="status">{t("Passende Schulen werden bis {radius} km geprüft …", { radius: search.radius })}</p>}
             {!favoritesOnly && !searchPending && matching.length > 0 && search.radius > filters.radiusKm && (
               <div className="info-banner mb-5" role="note"><Info /><p>{t("Keine passende Schule innerhalb von {selected} km: Die Suche wurde auf {expanded} km erweitert. Diese Treffer liegen außerhalb eures gewählten Umkreises.", { selected: filters.radiusKm, expanded: search.radius })}</p></div>
             )}
@@ -1222,7 +1246,7 @@ export function SchoolWizard() {
                 {t("Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.")}
               </p>
             )}
-            {visibleSchools.length === 0 && !searchPending && !areaQuery.isError && (
+            {visibleSchools.length === 0 && !resultsWorking && !areaQuery.isError && (
               <div className="mb-6 border-y border-border py-10 text-center">
                 {favoritesOnly ? <Heart size={32} className="mx-auto mb-3 text-primary" /> : <Search size={32} className="mx-auto mb-3 text-primary" />}
                 <h2 className="text-lg font-bold">
@@ -1367,7 +1391,7 @@ export function SchoolWizard() {
               rel="noopener noreferrer"
               className="text-xs text-muted-foreground hover:underline"
             >
-              {t("ab 5 € für die Kaffeekasse")}
+              {t("5 € spenden für die Kaffeekasse")}
             </a>
             <Button
               variant="link"
@@ -1472,7 +1496,7 @@ export function SchoolWizard() {
               </p>
               <p>
                 <strong>{t("3. Externe Links.")}</strong>{" "}
-                {t("Beim Klick auf Schul-Websites, Google-Maps-Routen oder den freiwilligen Unterstützungs-Link zu PayPal (paypal.me/Root24r7/5) gelten die Datenschutzbestimmungen des jeweiligen Anbieters.")}
+                {t("Beim Klick auf Schul-Websites, Google-Maps-Routen oder „5 Euro spenden für die Kaffeekasse“ über PayPal (paypal.me/Root24r7/5) gelten die Datenschutzbestimmungen des jeweiligen Anbieters.")}
               </p>
               <p>
                 <strong>{t("4. Meldungen.")}</strong>{" "}

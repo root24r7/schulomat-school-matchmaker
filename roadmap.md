@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] Sichtbare Such-/Wegzeit-Anzeige mit echtem Stapelfortschritt und einheitliche 5-Euro-Kaffeekasse-Texte in sechs Sprachen ergänzt; echte Suche, Handyansicht, A4-Ausdruck und 211 Tests geprüft.
 - [ ] E-Mail-Versand für Werbeplatz-Anfragen live bestätigen: wartet auf die DNS-Bestätigung von notify.schulomat.ruthluebke.de.
 - [x] Frist-Stern nur für weiterführende Schulen, Niedersachsen-Text zentral aktualisiert und fehlende Kriterien neutral bewertet; sechs Sprachen, echte Ergebnisse, Ausdruck und 206 Tests geprüft.
 - [x] Getrennte Schwerpunktkriterien, sichere CSV-Zuordnung und optionale Filter umgesetzt; sechs Sprachen, echte Suche, Filterwechsel, Mobilansicht, Ausdruck und 187 Tests geprüft.

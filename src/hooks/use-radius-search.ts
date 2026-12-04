@@ -43,6 +43,7 @@ export function useRadiusSearch(catalog: School[], home: { lat: number; lng: num
             failed = true;
             for (const school of batch) times[school.id] = {};
           }
+          publish(radius, true);
         }
         const withRoutes = catalog.map((school) => ({ ...school, times: times[school.id] ?? {} }));
         if (matchesAtRadius(withRoutes, filters, point, radius).length) {

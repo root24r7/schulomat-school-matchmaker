@@ -502,6 +502,36 @@ button {
   width: 20px;
   flex-shrink: 0;
 }
+.search-progress {
+  position: sticky;
+  top: 12px;
+  z-index: 10;
+  margin-bottom: 24px;
+  padding: 20px;
+  border-block: 2px solid var(--primary);
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.search-progress-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border);
+}
+.search-progress-track::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .search-spinner { animation: search-spin 1s linear infinite; }
+  .search-progress-track::after { animation: search-sweep 1.8s ease-in-out infinite alternate; }
+  @keyframes search-spin { to { transform: rotate(360deg); } }
+  @keyframes search-sweep { to { transform: translateX(150%); } }
+}
 .priority-row {
   background: var(--card);
   border: 1px solid var(--border);

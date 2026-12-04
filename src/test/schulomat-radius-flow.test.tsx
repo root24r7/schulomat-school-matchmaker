@@ -48,6 +48,24 @@ describe("Bedarfsgerechte Routen und Erweiterung", () => {
     expect(routes.mock.calls.map((call) => call[0].data.schools.length)).toEqual([10, 10, 3]);
     expect(result.current.radius).toBe(45);
   });
+  it("publishes checked schools after each completed batch while the next batch is pending", async () => {
+    let finish: ((value: { times: Record<string, Record<string, number>>; failed: boolean }) => void) | undefined;
+    routes.mockImplementationOnce(async ({ data }: { data: { schools: { id: string }[] } }) => ({
+      times: Object.fromEntries(data.schools.map((school) => [school.id, { transit: 20 }])), failed: false,
+    }));
+    routes.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const rows = Array.from({ length: 11 }, (_, i) => mk(String(i), 10));
+    const { result } = renderHook(() => useRadiusSearch(rows, home, filters, false));
+    await waitFor(() => expect(routes).toHaveBeenCalledTimes(2));
+    expect(result.current.pending).toBe(true);
+    expect(Object.keys(result.current.times)).toHaveLength(10);
+    if (!finish) throw new Error("Missing final batch");
+    const last = routes.mock.calls[1]?.[0].data.schools[0]?.id as string | undefined;
+    if (last === undefined) throw new Error("Missing final school");
+    await act(async () => finish?.({ times: { [last]: { transit: 20 } }, failed: false }));
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    expect(Object.keys(result.current.times)).toHaveLength(11);
+  });
   it("reruns on a profile change and expands only for documented candidates", async () => {
     routes.mockImplementation(async ({ data }: { data: { schools: { id: string }[] } }) => ({ times: Object.fromEntries(data.schools.map((s) => [s.id, { transit: 20 }])), failed: false }));
     const rows = [{ ...mk("inside", 10), features: { music: 2 } }, { ...mk("outer", 25), features: { theater: 1 } }];
