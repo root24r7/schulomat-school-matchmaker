@@ -54,6 +54,14 @@ export async function clearSchools(state?: string) {
   return count ?? 0;
 }
 
+export async function deleteSchool(id: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error, count } = await supabaseAdmin.from("schools").delete({ count: "exact" }).eq("id", id);
+  if (error) throw new Error("Löschen fehlgeschlagen.");
+  if (count !== 1) throw new Error("Die Schule wurde nicht gefunden.");
+  return { removed: 1 };
+}
+
 export async function listFeedback() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin

@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   adminClearSchools,
+  adminDeleteSchool,
   adminImportSchools,
   adminListFeedback,
   adminListSchools,
@@ -57,6 +58,19 @@ export function AdminPanel() {
     onSuccess: afterLogin,
   });
   const clearFn = useServerFn(adminClearSchools);
+  const deleteFn = useServerFn(adminDeleteSchool);
+  const removeOne = useMutation({
+    mutationFn: (school: School) => deleteFn({ data: { pin, id: school.id } }),
+    onSuccess: async (_r, school) => {
+      setSchools((rows) => (rows ?? []).filter((s) => s.id !== school.id));
+      await queryClient.invalidateQueries({ queryKey: ["schools"] });
+      setMessage({ ok: true, lines: [`„${school.name}“ wurde gelöscht.`] });
+    },
+    onError: (e) => setMessage({ ok: false, lines: [e instanceof Error ? e.message : "Löschen fehlgeschlagen."] }),
+  });
+  const confirmDelete = (school: School) => {
+    if (window.confirm(`Schule „${school.name}“ (${school.city}) wirklich endgültig löschen? Das lässt sich nicht rückgängig machen.`)) removeOne.mutate(school);
+  };
   const [geocoding, setGeocoding] = useState(false);
   const feedbackFn = useServerFn(adminListFeedback);
   const [feedback, setFeedback] = useState<
@@ -306,10 +320,10 @@ export function AdminPanel() {
       </div>
       {unconfirmedOnly ? (
         <div className="grid gap-4">
-          {pageRows.map((school) => <SchoolLocationEditor key={school.id} school={school} pin={pin} disabled={upload.isPending || geocoding} onRunning={setGeocoding} onSchool={(updated) => {
+          {pageRows.map((school) => <div key={school.id} className="grid gap-2"><SchoolLocationEditor key={school.id} school={school} pin={pin} disabled={upload.isPending || geocoding} onRunning={setGeocoding} onSchool={(updated) => {
             setSchools((rows) => rows?.map((row) => row.id === updated.id ? updated : row) ?? null);
             void queryClient.invalidateQueries({ queryKey: ["schools"] });
-          }} />)}
+          }} /><Button variant="outline" size="sm" className="justify-self-end text-destructive" disabled={removeOne.isPending} onClick={() => confirmDelete(school)}><Trash2 size={14} /> Schule löschen</Button></div>)}
           {!pageRows.length && <p className="py-4 text-sm text-muted-foreground">Keine Schulen mit unbestätigten oder fehlenden Koordinaten für diese Suche.</p>}
         </div>
       ) : <div className="overflow-x-auto">
@@ -320,6 +334,7 @@ export function AdminPanel() {
               <th>Stufe</th>
               <th>Zuletzt geprüft</th>
               <th>Status</th>
+              <th><span className="sr-only">Aktionen</span></th>
             </tr>
           </thead>
           <tbody>
@@ -345,6 +360,11 @@ export function AdminPanel() {
                         Aktuell
                       </span>
                     )}
+                  </td>
+                  <td>
+                    <Button variant="ghost" size="sm" className="text-destructive" aria-label={`${s.name} löschen`} disabled={removeOne.isPending} onClick={() => confirmDelete(s)}>
+                      <Trash2 size={14} /> Löschen
+                    </Button>
                   </td>
                 </tr>
               );

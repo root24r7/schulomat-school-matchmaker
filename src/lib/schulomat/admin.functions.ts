@@ -4,6 +4,7 @@ import { IMPORT_CHUNK_SIZE, schoolSchema, states } from "./model";
 import {
   checkPin,
   clearSchools,
+  deleteSchool,
   insertSchools,
   listAllSchools,
   listFeedback,
@@ -39,6 +40,12 @@ export const adminClearSchools = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     checkPin(data.pin);
     return { removed: await clearSchools(data.state) };
+  });
+export const adminDeleteSchool = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ pin, id: z.string().min(1).max(100) }).parse(d))
+  .handler(async ({ data }) => {
+    checkPin(data.pin);
+    return deleteSchool(data.id);
   });
 export const adminGeocode = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ pin, id: z.string().min(1).max(100) }).parse(d))
