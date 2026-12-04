@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AdminPanel } from "@/components/schulomat/AdminPanel";
 
 export const Route = createFileRoute("/schuldaten")({
+  staticData: { sitemap: "exclude-subtree" },
   head: () => ({
     meta: [
       { title: "Schuldaten verwalten – Schul-O-Mat" },
