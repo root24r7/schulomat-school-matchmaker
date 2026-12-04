@@ -14,6 +14,7 @@ import {
   fastestRoute,
   mapsLink,
   matchReasons,
+  profileCriteria,
   modeLabels,
   type Mode,
   type Priorities,
@@ -127,6 +128,13 @@ export function SchoolCard({
           </li>
         )}
       </ul>
+      {profileCriteria.some(([id]) => s.features[id] === 1 || s.features[id] === 2) && (
+        <ul className="mt-3 grid gap-1 text-xs">
+          {profileCriteria.filter(([id]) => s.features[id] === 1 || s.features[id] === 2).map(([id, label]) => (
+            <li key={id}>{t(label)} · {t(s.features[id] === 2 ? "Ausgeprägter Schwerpunkt" : "Dokumentiertes Angebot")}</li>
+          ))}
+        </ul>
+      )}
       {reasons.length > 0 && (
         <div className="school-highlight">
           <strong className="mb-1 block">{t("Warum diese Schule passt")}</strong>

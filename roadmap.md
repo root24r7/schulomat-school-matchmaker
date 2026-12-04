@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] Getrennte Schwerpunktkriterien, sichere CSV-Zuordnung und optionale Filter umgesetzt; sechs Sprachen, echte Suche, Filterwechsel, Mobilansicht, Ausdruck und 187 Tests geprüft.
 - [x] Umkreisauswahl 10/20/30 km (Standard 20), bedarfsgerechte Erweiterung bis 45 km, sechs Sprachen und Kennzeichnung im Ausdruck umgesetzt; echte Suche, Erweiterung, Leerstand, Mobilansicht, Ausdruck und 156 Tests geprüft.
 - [x] Koordinatenfilter mit Zähler, Einzeladressbearbeitung und manueller Koordinatenspeicherung ergänzt; bestätigte Koordinaten geschützt, Speicherung nach Anmeldung und 133 Tests geprüft.
 - [x] Drei-Schritte-Auswahl, Prioritäten, Ergebnis und Druckvergleich umsetzen.

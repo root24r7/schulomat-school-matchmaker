@@ -1,6 +1,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import {
   criteriaFor,
+  PROFILE_DATA_NOTE,
   type Level,
   fastestRoute,
   modeLabels,
@@ -65,6 +66,7 @@ export function Comparison({
         {t(favoritesOnly ? "Schul-O-Mat · Eure Familien-Übersicht" : "Bewertungsbogen drucken / als PDF speichern").replace(/ \/.*$/, "")}
       </h2>
       <p className="mb-3 text-xs text-muted-foreground">{t("Angaben bitte vor Ort prüfen.")}</p>
+      {level === "secondary" && <p className="mb-3 text-[11px]">{t(PROFILE_DATA_NOTE)}</p>}
       {level === "primary" && (
         <p className="mb-3 text-[11px]">
           <strong>{t("Hinweis zum Schulbezirk:")}</strong>{" "}

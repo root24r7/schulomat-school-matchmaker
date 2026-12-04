@@ -48,4 +48,16 @@ describe("Bedarfsgerechte Routen und Erweiterung", () => {
     expect(routes.mock.calls.map((call) => call[0].data.schools.length)).toEqual([10, 10, 3]);
     expect(result.current.radius).toBe(45);
   });
+  it("reruns on a profile change and expands only for documented candidates", async () => {
+    routes.mockImplementation(async ({ data }: { data: { schools: { id: string }[] } }) => ({ times: Object.fromEntries(data.schools.map((s) => [s.id, { transit: 20 }])), failed: false }));
+    const rows = [{ ...mk("inside", 10), features: { music: 2 } }, { ...mk("outer", 25), features: { theater: 1 } }];
+    const { result, rerender } = renderHook(({ current }) => useRadiusSearch(rows, home, current, false), { initialProps: { current: filters } });
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    expect(result.current.radius).toBe(20);
+    rerender({ current: { ...filters, requiredProfiles: ["theater"] } });
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    expect(result.current.radius).toBe(30);
+    expect(result.current.times).toEqual({ outer: { transit: 20 } });
+    expect(routes.mock.calls[1]?.[0].data.schools.map((s: { id: string }) => s.id)).toEqual(["outer"]);
+  });
 });

@@ -18,6 +18,16 @@ export const states = [
   "Schleswig-Holstein",
   "Thüringen",
 ];
+export const profileCriteria = [
+  ["mint", "MINT – Mathematik, Informatik, Naturwissenschaften & Technik"],
+  ["music", "Musik"],
+  ["theater", "Theater & darstellendes Spiel"],
+  ["art", "Kunst & kreatives Gestalten"],
+  ["sport", "Sport"],
+] as const;
+export type ProfileId = (typeof profileCriteria)[number][0];
+export const PROFILE_DATA_NOTE = "Angebot und ausgeprägter Schwerpunkt sind nicht dasselbe; fehlende Angaben und alte Sammelwerte bestätigen keinen einzelnen Schwerpunkt.";
+export const PROFILE_FILTER_NOTE = "Optional: Alle ausgewählten Angebote müssen dokumentiert sein; Schulen mit fehlenden Angaben werden dabei ausgeschlossen.";
 export const criterionGroups = [
   {
     title: "Weg, Zeit & Essen",
@@ -38,7 +48,7 @@ export const criterionGroups = [
   {
     title: "Schwerpunkte",
     items: [
-      ["profile", "Sport, Musik & kreative Schwerpunkte"],
+      ...profileCriteria,
       ["languages", "Sprachen & Austausch-Projekte"],
       ["eco", "Ökologische Schule & Nachhaltigkeit"],
     ],
@@ -131,6 +141,7 @@ export type Filters = {
   modes: Mode[];
   maxTime: number;
   radiusKm: number;
+  requiredProfiles: ProfileId[];
   pinned: string[];
 };
 export const defaultFilters: Filters = {
@@ -142,6 +153,7 @@ export const defaultFilters: Filters = {
   modes: ["bike", "direct"],
   maxTime: 25,
   radiusKm: 20,
+  requiredProfiles: [],
   pinned: [],
 };
 export function initialPriorities(level: Level = "secondary"): Priorities {
@@ -293,11 +305,17 @@ export function fastestRoute(school: School, modes: Mode[]) {
     .filter((r): r is { mode: Mode; minutes: number } => r.minutes !== undefined)
     .sort((a, b) => a.minutes - b.minutes)[0];
 }
+export function matchesProfiles(school: School, filters: Filters) {
+  return filters.level === "primary" || filters.requiredProfiles.every((id) =>
+    school.features[id] === 1 || school.features[id] === 2,
+  );
+}
 export function eligible(school: School, filters: Filters) {
   // Pinned schools override geographical/time preferences, never private/qualification rules.
   if (school.private && !filters.private) return false;
   // Primary and secondary schools never mix, even when pinned.
   if (isPrimarySchool(school) !== (filters.level === "primary")) return false;
+  if (!matchesProfiles(school, filters)) return false;
   if (filters.level === "secondary" && filters.goal === "abitur" && school.upper !== true)
     return false;
   if (filters.level === "secondary" && filters.goal === "noAbitur" && school.upper !== false)
@@ -467,6 +485,11 @@ export const csvCriterionColumns: Record<string, string> = {
   individuelle_foerderung: "support",
   berufsorientierung_praxis: "practice",
   sport_musik_kreativ: "profile",
+  schwerpunkt_mint: "mint",
+  schwerpunkt_musik: "music",
+  schwerpunkt_theater: "theater",
+  schwerpunkt_kunst: "art",
+  schwerpunkt_sport: "sport",
   sprachen_austausch: "languages",
   gs_sicherer_schulweg: "safeWay",
   gs_betreuung_hort: "care",
@@ -619,6 +642,7 @@ export function csvToSchools(text: string, existing: School[]) {
         ? z.record(z.string(), z.number().int().min(0).max(2)).parse(JSON.parse(get("features")))
         : {};
       const criterionIds = new Set(criteria.map((criterion) => criterion.id));
+      criterionIds.add("profile"); // Legacy combined values remain importable, but never score individual profiles.
       if (Object.keys(features).some((id) => !criterionIds.has(id))) {
         throw new Error("Unknown criterion");
       }

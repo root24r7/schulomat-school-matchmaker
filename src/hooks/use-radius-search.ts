@@ -8,7 +8,7 @@ type Result = { key: string; source: School[]; times: Record<string, Record<stri
 /** Sequential distance stages and small route requests; household coordinates remain transient. */
 export function useRadiusSearch(catalog: School[], home: { lat: number; lng: number } | null, filters: Filters, catalogLoading: boolean) {
   const routes = useServerFn(calculateRoutes);
-  const key = JSON.stringify([home?.lat, home?.lng, filters.level, filters.goal, filters.private, filters.radiusKm, filters.maxTime, filters.modes]);
+  const key = JSON.stringify([home?.lat, home?.lng, filters.level, filters.goal, filters.private, filters.radiusKm, filters.maxTime, filters.modes, filters.requiredProfiles]);
   const [result, setResult] = useState<Result | null>(null);
   const lat = home?.lat;
   const lng = home?.lng;

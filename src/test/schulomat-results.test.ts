@@ -43,9 +43,9 @@ describe("Ergebnis-Auswahl", () => {
     ]));
   it("gives at most 3 reasons from chosen priorities", () => {
     let p = initialPriorities();
-    for (const id of ["languages", "profile", "practice", "eco"]) p = setPriority(p, id, 2);
+    for (const id of ["languages", "music", "practice", "eco"]) p = setPriority(p, id, 2);
     expect(
-      matchReasons(mk("r", { features: { languages: 2, profile: 2, practice: 2, eco: 2 } }), p),
+      matchReasons(mk("r", { features: { languages: 2, music: 2, practice: 2, eco: 2 } }), p),
     ).toHaveLength(3);
   });
 });
@@ -137,9 +137,9 @@ describe("Schul-O-Mat – Grundschul-Weiche", () => {
 });
 import { criteriaFor as cf } from "@/lib/schulomat/model";
 describe("Schul-O-Mat – Kriterien", () => {
-  it("secondary mode has exactly 9 criteria, none about degrees", () => {
+  it("secondary mode has exactly 13 criteria, none about degrees", () => {
     const ids = cf("secondary").map((c) => c.label);
-    expect(ids).toHaveLength(9);
+    expect(ids).toHaveLength(13);
     expect(ids.some((l) => /Abitur|G8|G9|Mittlere Reife/.test(l))).toBe(false);
   });
   it("primary mode has 6 criteria", () => expect(cf("primary")).toHaveLength(6));

@@ -59,6 +59,9 @@ import {
   criteriaFor,
   groupsFor,
   criterionInfo,
+  profileCriteria,
+  PROFILE_DATA_NOTE,
+  PROFILE_FILTER_NOTE,
   type Level,
   defaultFilters,
   initialPriorities,
@@ -398,7 +401,7 @@ export function SchoolWizard() {
   }
   function chooseLevel(level: Level) {
     if (level === filters.level) return;
-    setFilters((f) => ({ ...f, level, pinned: [] }));
+    setFilters((f) => ({ ...f, level, pinned: [], requiredProfiles: [] }));
     updatePriorities(initialPriorities(level));
     setExtraIds([]);
     setFavoritesOnly(false);
@@ -1034,6 +1037,24 @@ export function SchoolWizard() {
                       })}
                     </Section>
                   ))}
+                  {filters.level === "secondary" && (
+                    <section className="mt-5 border-t border-border pt-5">
+                      <h2 className="text-base font-bold">{t("Nur Schulen mit dokumentiertem Angebot")}</h2>
+                      <p className="mt-2 text-xs text-muted-foreground">{t(PROFILE_FILTER_NOTE)}</p>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {profileCriteria.map(([id, label]) => (
+                          <label key={id} className="flex min-w-0 items-start gap-2 text-sm">
+                            <Checkbox className="mt-0.5 shrink-0" checked={filters.requiredProfiles.includes(id)}
+                              onCheckedChange={(checked) => setFilters((f) => ({ ...f, requiredProfiles: checked === true
+                                ? [...f.requiredProfiles.filter((item) => item !== id), id]
+                                : f.requiredProfiles.filter((item) => item !== id) }))} />
+                            <span>{t(label)}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="mt-3 text-xs text-muted-foreground">{t(PROFILE_DATA_NOTE)}</p>
+                    </section>
+                  )}
                   <section className="wish-section">
                     <div className="mb-2 flex items-center gap-2 text-sky">
                       <Heart size={19} />
@@ -1159,6 +1180,12 @@ export function SchoolWizard() {
                 })}
               </p>
             </div>
+            {filters.level === "secondary" && (
+              <div className="mb-5 text-xs text-muted-foreground" role="note">
+                <p>{t(PROFILE_DATA_NOTE)}</p>
+                {filters.requiredProfiles.length > 0 && <p className="mt-2 font-medium">{t("Nur Schulen mit dokumentiertem Angebot")}: {profileCriteria.filter(([id]) => filters.requiredProfiles.includes(id)).map(([, label]) => t(label)).join(" · ")}</p>}
+              </div>
+            )}
             {!favoritesOnly && !searchPending && search.radius === filters.radiusKm && matching.length > 0 && matching.length < 3 && (
               <div className="info-banner mb-5" role="note">
                 <Info />
