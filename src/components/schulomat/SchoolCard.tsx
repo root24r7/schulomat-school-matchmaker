@@ -14,7 +14,6 @@ import {
   isPrimarySchool,
   criterionState,
   criterionStateLabels,
-  childFeelingLabel,
   type Priorities,
   type School,
 } from "@/lib/schulomat/model";
@@ -35,7 +34,6 @@ export function SchoolCard({
   onToggleFavorite,
   t,
   locale,
-  childName = "",
 }: {
   distance?: number | undefined;
   selectedRadius?: number | undefined;
@@ -50,7 +48,6 @@ export function SchoolCard({
   onToggleFavorite: () => void;
   t: Translator;
   locale: string;
-  childName?: string;
 }) {
   const chosen = criteriaFor(isPrimarySchool(s) ? "primary" : "secondary").filter((criterion) =>
     (priorities[criterion.id]?.value ?? 0) > 0 ||
@@ -120,7 +117,6 @@ export function SchoolCard({
         </dl>
       )}
       <div className="mt-4 grid gap-2">
-        <p className="border-t border-border pt-3 text-xs text-muted-foreground">{childFeelingLabel(childName, t)}</p>
         {s.website_url?.trim() && (
           <Button asChild variant="outline" className="min-h-11 w-full">
             <a href={s.website_url} target="_blank" rel="noopener noreferrer">

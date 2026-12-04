@@ -137,7 +137,7 @@ export function Comparison({
             {ownCriteria.map((wish) =>
               textRow(wish, "1–3 Sterne", () => "", false),
             )}
-            {textRow("Gesamtpunktzahl", "", () => "")}
+            {textRow("Unser Gesamteindruck", "", () => "")}
           </tbody>
         </table>
       </div>

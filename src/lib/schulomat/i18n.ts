@@ -377,7 +377,7 @@ const rows: [string, string, string, string, string, string][] = [
   ["Vor-Ort-Check", "On-site checklist", "قائمة التحقق محلياً", "Yerinde kontrol", "Перевірка на місці", "Проверка на месте"],
   ["Bauchgefühl", "Gut feeling", "الانطباع العام", "İçgüdüsel his", "Внутрішнє відчуття", "Интуитивное ощущение"],
   ["1–3 Sterne", "1–3 stars", "1–3 نجوم", "1–3 yıldız", "1–3 зірки", "1–3 звезды"],
-  ["Gesamtpunktzahl", "Total points", "مجموع النقاط", "Toplam puan", "Загальна кількість балів", "Общая сумма баллов"],
+  ["Unser Gesamteindruck", "Our overall impression", "انطباعنا العام", "Genel izlenimimiz", "Наше загальне враження", "Наше общее впечатление"],
   ["Schul-O-Mat selbst nutzen & weiterempfehlen", "Use and recommend Schul-O-Mat", "استخدموا Schul-O-Mat وأوصوا به", "Schul-O-Mat’i kullanın ve önerin", "Користуйтеся Schul-O-Mat і рекомендуйте", "Пользуйтесь Schul-O-Mat и рекомендуйте"],
 
   // Feedback dialog

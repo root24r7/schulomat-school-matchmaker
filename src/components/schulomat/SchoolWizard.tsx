@@ -1074,7 +1074,6 @@ export function SchoolWizard() {
                 <SchoolCard
                   key={s.id}
                   school={s}
-                  childName={childName}
                   sameDistrict={sameDistrict(s, addressResult)}
                   distance={distances[s.id]}
                   selectedRadius={filters.radiusKm}
