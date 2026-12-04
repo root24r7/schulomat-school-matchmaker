@@ -68,13 +68,13 @@ describe("Termine & Aktualität", () => {
     ).toContain("Stichtag 1. Juli überschritten"));
   it("is up to date when checked recently", () =>
     expect(reviewReasons(mk("u", { zuletzt_geprueft: "2026-10-15" }), today)).toEqual([]));
-  it("flags expired open days", () =>
+  it("ignores expired single-school visit dates", () =>
     expect(
       reviewReasons(
-        mk("t", { zuletzt_geprueft: "2026-10-15", tag_der_offenen_tuer: "2026-11-20" }),
+        mk("t", { zuletzt_geprueft: "2026-10-15", tag_der_offenen_tuer: "2026-11-20", elterninfoabend: "2026-11-01" }),
         today,
       ),
-    ).toContain("Tag der offenen Tür abgelaufen"));
+    ).toEqual([]));
 });
 
 describe("CSV", () => {
@@ -163,6 +163,8 @@ describe("Schul-O-Mat – Wegzeiten & Daten", () => {
     const r = csv2("id;name;state;city;type;source;tag_der_offenen_tuer\na;A;Bremen;Bremen;GS;T;2027-01-10", [old]);
     expect(r.updates).toEqual(["A"]);
     expect(r.schools).toHaveLength(1);
+    expect(r.errors).toEqual([]);
+    expect(r.schools[0]?.tag_der_offenen_tuer).toBeNull();
   });
   it("CSV rejects unknown states", () =>
     expect(csv2("id;name;state;city;type;source\nb;B;Bremerhaven;X;GS;T", []).errors[0]).toMatch(/Bundesland/));

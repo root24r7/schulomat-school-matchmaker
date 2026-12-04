@@ -443,13 +443,6 @@ export function eventLabel(value: string | null, today = new Date(), locale = "d
 export function reviewReasons(school: School, today = new Date()) {
   const reasons: string[] = [];
   const now = startOfDay(today);
-  for (const [key, label] of [
-    ["tag_der_offenen_tuer", "Tag der offenen Tür abgelaufen"],
-    ["elterninfoabend", "Elterninfoabend abgelaufen"],
-  ] as const) {
-    const d = parseDate(school[key]);
-    if (d && d < now) reasons.push(label);
-  }
   const checked = parseDate(school.zuletzt_geprueft);
   if (!checked) {
     reasons.push("Noch nie geprüft");
@@ -510,8 +503,6 @@ export const csvColumns = [
   "special",
   "connection",
   "website_url",
-  "tag_der_offenen_tuer",
-  "elterninfoabend",
   "zuletzt_geprueft",
   "source",
   "lat",
@@ -677,8 +668,7 @@ export function csvToSchools(text: string, existing: School[]) {
       criterion_details,
       connection: opt("connection"),
       website_url: get("website_url") || null,
-      tag_der_offenen_tuer: get("tag_der_offenen_tuer") || null,
-      elterninfoabend: get("elterninfoabend") || null,
+      // Single-school visit dates are no longer maintained: legacy columns are ignored, stored values stay untouched.
       zuletzt_geprueft: get("zuletzt_geprueft") || null,
       lat: get("lat") ? Number(get("lat").replace(",", ".")) : null,
       lng: get("lng") ? Number(get("lng").replace(",", ".")) : null,

@@ -105,14 +105,10 @@ export function AdminPanel() {
     // Monthly check: runs on the first admin visit of each month.
     const month = new Date().toISOString().slice(0, 7);
     if (localStorage.getItem("schulomat-monthly-check") !== month) {
-      const expired = rows.filter((s) =>
-        reviewReasons(s).some((r) => r.includes("abgelaufen")),
-      ).length;
-      const incomplete = rows.filter(
-        (s) => !s.website_url || s.lat === null || !s.tag_der_offenen_tuer,
-      ).length;
+      const due = rows.filter((s) => reviewReasons(s).length > 0).length;
+      const incomplete = rows.filter((s) => !s.website_url || s.lat === null).length;
       setMonthly(
-        `Monats-Check ${new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" })}: ${expired} Schulen mit abgelaufenem Termin, ${incomplete} mit fehlenden Angaben (Website, Standort oder Termin).`,
+        `Monats-Check ${new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" })}: ${due} Schulen mit fälliger Prüfung, ${incomplete} mit fehlenden Angaben (Website oder Standort).`,
       );
       localStorage.setItem("schulomat-monthly-check", month);
     }
