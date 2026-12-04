@@ -7,12 +7,37 @@
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import path from "node:path";
+import { loadEnv, mergeConfig, type ConfigEnv } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig({
+const createBaseConfig = defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
   },
 });
+
+export default async (configEnv: ConfigEnv) => {
+  // Server-only environment variables must never be added to the client envDefine block.
+  const serverEnv = loadEnv(configEnv.mode, process.cwd(), "");
+  Object.assign(process.env, serverEnv);
+
+  const config = await createBaseConfig(configEnv);
+  return mergeConfig(config, {
+    resolve: {
+      alias: [
+        {
+          find: "entities/lib/decode.js",
+          replacement: path.resolve(process.cwd(), "node_modules/entities/lib/decode.js"),
+        },
+        {
+          find: "entities/lib/encode.js",
+          replacement: path.resolve(process.cwd(), "node_modules/entities/lib/encode.js"),
+        },
+        { find: /^entities$/, replacement: path.resolve(process.cwd(), "node_modules/entities") },
+      ],
+    },
+  });
+};

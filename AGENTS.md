@@ -54,4 +54,4 @@ use the editor.
 - `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.
 - Impressum/Datenschutz are dialogs only (not in server HTML, no own URL), so the home page stays indexable.
 - Registration deadlines live in `registration_deadlines` (state+level, public SELECT, PIN server writes); deadlineFor shows maintained secondary periods only for the confirmed address state; primary records stay in admin.
-- Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Email sending is added once a sender domain is verified.
+- Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.

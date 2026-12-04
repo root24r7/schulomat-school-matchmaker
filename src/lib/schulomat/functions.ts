@@ -30,7 +30,11 @@ export const getSchools = createServerFn({ method: "GET" }).handler(async () => 
   // The Data API returns at most 1000 rows per request, so read the catalog page by page.
   const data: { id: string; data: unknown }[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data: page, error } = await client.from("schools").select("id,data").order("id").range(from, from + 999);
+    const { data: page, error } = await client
+      .from("schools")
+      .select("id,data")
+      .order("id")
+      .range(from, from + 999);
     if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
     data.push(...(page ?? []));
     if (!page || page.length < 1000) break;
@@ -48,7 +52,9 @@ export const getSchools = createServerFn({ method: "GET" }).handler(async () => 
 function toSchools(rows: { id: string; data: unknown }[] | null) {
   return (rows ?? []).map((row) =>
     schoolSchema.parse({
-      ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data) ? row.data : {}),
+      ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data)
+        ? row.data
+        : {}),
       id: row.id,
     }),
   );
@@ -73,10 +79,18 @@ export const getCatalogStates = createServerFn({ method: "GET" }).handler(async 
 
 export const searchSchoolsByName = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
-    z.object({ state: z.enum(states as [string, ...string[]]), query: z.string().trim().min(2).max(80) }).parse(d),
+    z
+      .object({
+        state: z.enum(states as [string, ...string[]]),
+        query: z.string().trim().min(2).max(80),
+      })
+      .parse(d),
   )
   .handler(async ({ data }) => {
-    const { data: rows, error } = await publicClient().rpc("search_schools_by_name", { _state: data.state, _query: data.query });
+    const { data: rows, error } = await publicClient().rpc("search_schools_by_name", {
+      _state: data.state,
+      _query: data.query,
+    });
     if (error) return [];
     return toSchools(rows);
   });
@@ -87,7 +101,10 @@ export const getDeadlines = createServerFn({ method: "GET" }).handler(async () =
     .select("state,level,period,steps")
     .order("state");
   if (error) return [];
-  return (data ?? []).map((d) => ({ ...d, level: d.level === "primary" ? "primary" as const : "secondary" as const }));
+  return (data ?? []).map((d) => ({
+    ...d,
+    level: d.level === "primary" ? ("primary" as const) : ("secondary" as const),
+  }));
 });
 
 const nominatimResultSchema = z.object({
@@ -151,7 +168,8 @@ export const reverseAddress = createServerFn({ method: "POST" })
     });
     const { nominatimJson } = await import("./geocoding.server");
     const response = await nominatimJson("reverse", params, { wait: true });
-    if (response.status !== 200) throw new Error("Der Standort konnte gerade nicht geprüft werden.");
+    if (response.status !== 200)
+      throw new Error("Der Standort konnte gerade nicht geprüft werden.");
     const parsed = nominatimResultSchema.safeParse(response.body);
     if (!parsed.success) return null;
     const { address, ...result } = parsed.data;
@@ -226,11 +244,15 @@ export const calculateRoutes = createServerFn({ method: "POST" })
   });
 
 export const refineSchoolCoordinates = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({
-    id: z.string().min(1).max(100),
-    home: z.object({ lat: z.number().min(47).max(56), lng: z.number().min(5).max(16) }),
-    radiusKm: z.number().min(1).max(30),
-  }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().min(1).max(100),
+        home: z.object({ lat: z.number().min(47).max(56), lng: z.number().min(5).max(16) }),
+        radiusKm: z.number().min(1).max(30),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { geocodeSchool } = await import("./geocoding.server");
     return geocodeSchool(data.id, { home: data.home, radiusKm: data.radiusKm });
@@ -269,8 +291,25 @@ export const submitPartnerRequest = createServerFn({ method: "POST" })
     // Honeypot: bots fill the hidden field; pretend success and store nothing.
     if (data.website) return { ok: true };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("partner_requests").insert({ email: data.email, message: data.message });
+    const { data: saved, error } = await supabaseAdmin
+      .from("partner_requests")
+      .insert({ email: data.email, message: data.message })
+      .select("id")
+      .single();
     if (error) throw new Error("Die Anfrage konnte nicht gespeichert werden.");
-    // Email to PARTNER_CONTACT_EMAIL (reply-to = sender) is added once a sender domain is verified.
-    return { ok: true };
+    const recipient = process.env["PARTNER_CONTACT_EMAIL"];
+    if (!recipient) return { ok: true, emailSent: false };
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      const result = await sendTemplateEmail("partner-request", recipient, {
+        templateData: { senderEmail: data.email, message: data.message },
+        idempotencyKey: `partner-request-${saved.id}`,
+        replyTo: data.email,
+      });
+      return { ok: true, emailSent: result.sent };
+    } catch (error) {
+      // The stored request remains available in the admin if email delivery is temporarily unavailable.
+      console.error("Partner request email could not be sent", error);
+      return { ok: true, emailSent: false };
+    }
   });
