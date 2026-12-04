@@ -36,6 +36,13 @@
       "when": 1796341625851,
       "tag": "0004_regional_school_queries",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796381494877,
+      "tag": "0005_protect_confirmed_school_geocoding",
+      "breakpoints": true
     }
   ]
 }

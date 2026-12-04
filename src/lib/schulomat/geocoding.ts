@@ -7,7 +7,11 @@ export const GEOCODE_RETRY_MS = 24 * 60 * 60 * 1000;
 
 export function hasStreetCoordinates(school: School) {
   return school.lat !== null && school.lng !== null &&
-    school.geocode_status === "street" && school.geocoded_address === school.adresse.trim();
+    ["street", "manual"].includes(school.geocode_status) && school.geocoded_address === school.adresse.trim();
+}
+
+export function hasUnconfirmedCoordinates(school: School) {
+  return !hasStreetCoordinates(school);
 }
 
 export function needsStreetCoordinates(school: School) {
@@ -28,7 +32,8 @@ export function nearbyGeocodingCandidates(schools: School[], home: { lat: number
 export function coordinateStats(schools: School[]) {
   const pending = schools.filter(needsStreetCoordinates);
   return {
-    exact: schools.filter(hasStreetCoordinates).length,
+    exact: schools.filter((s) => hasStreetCoordinates(s) && s.geocode_status === "street").length,
+    manual: schools.filter((s) => hasStreetCoordinates(s) && s.geocode_status === "manual").length,
     approximate: pending.filter((s) => s.lat !== null && s.lng !== null).length,
     missing: pending.filter((s) => s.lat === null || s.lng === null).length,
     withoutAddress: schools.filter((s) => !s.adresse.trim()).length,

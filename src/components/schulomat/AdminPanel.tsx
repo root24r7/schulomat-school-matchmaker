@@ -21,6 +21,8 @@ import {
 } from "@/lib/schulomat/admin.functions";
 import { DeadlineAdmin } from "./DeadlineAdmin";
 import { GeocodeControl } from "./GeocodeControl";
+import { SchoolLocationEditor } from "./SchoolLocationEditor";
+import { hasUnconfirmedCoordinates } from "@/lib/schulomat/geocoding";
 import {
   catalogStats,
   chunkRows,
@@ -63,6 +65,7 @@ export function AdminPanel() {
   const [monthly, setMonthly] = useState<string | null>(null);
   const [tableQuery, setTableQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [unconfirmedOnly, setUnconfirmedOnly] = useState(false);
   const clear = useMutation({
     mutationFn: (state?: string) => clearFn({ data: state ? { pin, state } : { pin } }),
     onSuccess: async ({ removed }, state) => {
@@ -142,7 +145,8 @@ export function AdminPanel() {
     }
   }
 
-  const filteredRows = filterAdminSchools(schools ?? [], tableQuery);
+  const unconfirmed = (schools ?? []).filter(hasUnconfirmedCoordinates);
+  const filteredRows = filterAdminSchools(unconfirmedOnly ? unconfirmed : schools ?? [], tableQuery);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / ADMIN_PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageRows = filteredRows.slice(safePage * ADMIN_PAGE_SIZE, (safePage + 1) * ADMIN_PAGE_SIZE);
@@ -201,6 +205,7 @@ export function AdminPanel() {
       <p className="mb-4 text-sm text-muted-foreground">
         {schools.length} Schulen · <strong className="text-warning">{due} Prüfung fällig</strong>
       </p>
+      <p className="mb-4 text-sm" role="status">{unconfirmed.length} Schulen mit unbestätigten / fehlenden Koordinaten · {unconfirmed.filter((s) => s.lat === null || s.lng === null).length} ohne Koordinaten</p>
       <div className="mb-6 flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -232,6 +237,7 @@ export function AdminPanel() {
           </label>
         </Button>
         <GeocodeControl
+          disabled={upload.isPending || geocoding}
           pin={pin}
           schools={schools}
           onSchool={(school) => {
@@ -274,6 +280,10 @@ export function AdminPanel() {
         </section>
       )}
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={unconfirmedOnly} onChange={(e) => { setUnconfirmedOnly(e.target.checked); setPage(0); }} />
+          Unbestätigte / fehlende Koordinaten
+        </label>
         <input
           className="field max-w-sm"
           aria-label="Schulen filtern"
@@ -294,7 +304,15 @@ export function AdminPanel() {
           Nächste Seite
         </Button>
       </div>
-      <div className="overflow-x-auto">
+      {unconfirmedOnly ? (
+        <div className="grid gap-4">
+          {pageRows.map((school) => <SchoolLocationEditor key={school.id} school={school} pin={pin} disabled={upload.isPending || geocoding} onRunning={setGeocoding} onSchool={(updated) => {
+            setSchools((rows) => rows?.map((row) => row.id === updated.id ? updated : row) ?? null);
+            void queryClient.invalidateQueries({ queryKey: ["schools"] });
+          }} />)}
+          {!pageRows.length && <p className="py-4 text-sm text-muted-foreground">Keine Schulen mit unbestätigten oder fehlenden Koordinaten für diese Suche.</p>}
+        </div>
+      ) : <div className="overflow-x-auto">
         <table className="compare-table">
           <thead>
             <tr>
@@ -333,7 +351,7 @@ export function AdminPanel() {
             })}
           </tbody>
         </table>
-      </div>
+      </div>}
       <section className="mt-12 rounded-lg border border-dashed border-destructive/40 bg-muted/40 p-4">
         <h2 className="mb-1 text-base font-bold">Datenpool zurücksetzen</h2>
         <p className="mb-3 text-sm text-muted-foreground">Vorher den Datenpool als CSV sichern. Löschen lässt sich nicht rückgängig machen.</p>

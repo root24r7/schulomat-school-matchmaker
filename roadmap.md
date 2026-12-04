@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] Koordinatenfilter mit Zähler, Einzeladressbearbeitung und manueller Koordinatenspeicherung ergänzt; bestätigte Koordinaten geschützt, Speicherung nach Anmeldung und 133 Tests geprüft.
 - [x] Drei-Schritte-Auswahl, Prioritäten, Ergebnis und Druckvergleich umsetzen.
 - [x] Öffentliche Schuldaten in Cloud hinterlegen; Wohnadresse nie speichern.
 - [x] Alle verfügbaren weiterführenden Schulen aus Delmenhorst, Stuhr und Lilienthal recherchieren und ergänzen.

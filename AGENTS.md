@@ -47,6 +47,7 @@ use the editor.
 - CSV rows with an existing id update that school (only filled values overwrite), so date refreshes need no deletion.
 - CSV aliases map to canonical fields/features, retaining criterion descriptions without guessing scores; unknown columns are ignored so future catalog exports remain importable.
 - School geocoding uses stored public `adresse` only, validates street/house-number/postcode matches, caches results in school JSON, and uses a shared server-only database lease for all Nominatim calls; this prevents concurrent quota violations and arbitrary public coordinate writes.
+- Single-school location edits require the server PIN and compare-and-swap writes on unconfirmed rows; manually confirmed coordinates are cached separately from OSM hits, so corrections cannot overwrite confirmed locations or concurrent updates.
 - Admin geocoding runs one school per request with cancellable browser progress; address-triggered fallback checks only schools already in the hard radius and recomputes results/routes after corrections, keeping household coordinates transient.
 - Feedback is saved via a server function into `feedback` (service role only) and read in the admin after the PIN check.
 - `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.

@@ -1,5 +1,6 @@
 import { schoolSchema, type School } from "./model";
 import { mergeImportedSchool } from "./geocoding";
+import { applyCoordinateEdit, applyManualCoordinates, type CoordinateEdit } from "./coordinate-edit";
 
 // The PIN is checked only on the server; it never reaches the browser bundle.
 // Stored as the ADMIN_PIN secret, never in source.
@@ -62,6 +63,27 @@ export async function listFeedback() {
     .limit(100);
   if (error) throw new Error("Meldungen konnten nicht geladen werden.");
   return data ?? [];
+}
+
+export async function saveSchoolLocation(edit: CoordinateEdit) {
+  return updateSchoolLocation(edit.id, (school) => applyCoordinateEdit(school, edit));
+}
+
+export async function saveSchoolCoordinates(id: string, coordinates: { lat: number; lng: number }) {
+  return updateSchoolLocation(id, (school) => applyManualCoordinates(school, coordinates));
+}
+
+async function updateSchoolLocation(schoolId: string, transform: (school: School) => School) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: row, error } = await supabaseAdmin.from("schools").select("id,data").eq("id", schoolId).single();
+  if (error || !row) throw new Error("Die Schule konnte nicht geladen werden.");
+  const school = schoolSchema.parse({ ...(row.data as Record<string, unknown>), id: row.id });
+  const updated = transform(school);
+  const { id, ...data } = updated;
+  // Compare-and-swap: a concurrent geocoding/import must never be overwritten.
+  const saved = await supabaseAdmin.from("schools").update({ data }).eq("id", id).eq("data", JSON.stringify(row.data)).select("id");
+  if (saved.error || saved.data?.length !== 1) throw new Error("Die Schuldaten wurden inzwischen geändert. Bitte die Liste aktualisieren.");
+  return updated;
 }
 
 export async function saveDeadline(d: { state: string; level: string; period: string; steps: string }) {

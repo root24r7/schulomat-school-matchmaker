@@ -7,8 +7,8 @@ import { adminGeocode } from "@/lib/schulomat/admin.functions";
 import { coordinateStats, NOMINATIM_PAUSE_MS, shouldGeocode } from "@/lib/schulomat/geocoding";
 import type { School } from "@/lib/schulomat/model";
 
-export function GeocodeControl({ pin, schools, onSchool, onRunning }: {
-  pin: string; schools: School[]; onSchool: (school: School) => void; onRunning: (running: boolean) => void;
+export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = false }: {
+  pin: string; schools: School[]; onSchool: (school: School) => void; onRunning: (running: boolean) => void; disabled?: boolean;
 }) {
   const geocode = useServerFn(adminGeocode);
   const cancelled = useRef(false);
@@ -69,13 +69,13 @@ export function GeocodeControl({ pin, schools, onSchool, onRunning }: {
   return (
     <div className="min-w-0 flex-1 basis-full">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" className="h-auto min-h-11 whitespace-normal text-left" disabled={running || stats.ready === 0} onClick={() => void run()}>
+        <Button variant="outline" className="h-auto min-h-11 whitespace-normal text-left" disabled={disabled || running || stats.ready === 0} onClick={() => void run()}>
           <MapPin className="shrink-0" /> Straßen-Koordinaten prüfen & aktualisieren
         </Button>
         {running && <Button variant="outline" onClick={() => { cancelled.current = true; setStatus("Abbruch nach der laufenden Anfrage …"); }}><Square /> Abbrechen</Button>}
       </div>
       <p className="mt-2 text-xs text-muted-foreground" role="status">
-        {stats.approximate} ungeprüfte Mittelpunkt-/Näherungskoordinaten · {stats.missing} ohne Koordinaten · {stats.exact} straßengenau geprüft · {stats.withoutAddress} ohne Adresse
+        {stats.approximate} ungeprüfte Mittelpunkt-/Näherungskoordinaten · {stats.missing} ohne Koordinaten · {stats.exact} straßengenau geprüft · {stats.manual} manuell bestätigt · {stats.withoutAddress} ohne Adresse
       </p>
       {progress.total > 0 && (
         <div className="mt-3 max-w-xl space-y-2">

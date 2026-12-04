@@ -106,7 +106,7 @@ export const schoolSchema = z.object({
   building: z.string().default(""),
   adresse: z.string().trim().max(400).default(""),
   criterion_details: z.record(z.string(), z.string()).default({}),
-  geocode_status: z.enum(["unverified", "street", "not_found"]).default("unverified"),
+  geocode_status: z.enum(["unverified", "street", "manual", "not_found"]).default("unverified"),
   geocoded_address: z.string().default(""),
   geocode_checked_at: z.string().nullable().default(null),
   lat: z.number().nullable().default(null),

@@ -8,7 +8,10 @@ import {
   listAllSchools,
   listFeedback,
   saveDeadline,
+  saveSchoolLocation,
+  saveSchoolCoordinates,
 } from "./admin.server";
+import { coordinateEditSchema, manualCoordinateSchema } from "./coordinate-edit";
 
 const pin = z.string().trim().max(20);
 
@@ -43,6 +46,27 @@ export const adminGeocode = createServerFn({ method: "POST" })
     checkPin(data.pin);
     const { geocodeSchool } = await import("./geocoding.server");
     return geocodeSchool(data.id);
+  });
+export const adminSaveSchoolLocation = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => coordinateEditSchema.extend({ pin }).parse(d))
+  .handler(async ({ data: { pin: p, ...edit } }) => {
+    checkPin(p);
+    return saveSchoolLocation(edit);
+  });
+export const adminSaveSchoolCoordinates = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => manualCoordinateSchema.extend({ pin }).parse(d))
+  .handler(async ({ data }) => {
+    checkPin(data.pin);
+    return saveSchoolCoordinates(data.id, data.coordinates);
+  });
+
+export const adminRetrySchoolGeocode = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => coordinateEditSchema.omit({ coordinates: true }).extend({ pin }).parse(d))
+  .handler(async ({ data: { pin: p, ...edit } }) => {
+    checkPin(p);
+    await saveSchoolLocation(edit);
+    const { geocodeSchool } = await import("./geocoding.server");
+    return geocodeSchool(edit.id);
   });
 export const adminListFeedback = createServerFn({ method: "POST" })
   .inputValidator(pinOnly)
