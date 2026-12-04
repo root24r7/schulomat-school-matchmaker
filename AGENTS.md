@@ -56,6 +56,4 @@ use the editor.
 - Registration deadlines live in `registration_deadlines` (state+level, public SELECT, PIN server writes); deadlineFor shows maintained secondary periods only for the confirmed address state; primary records stay in admin.
 - Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.
 
-- Missing-school reports use feedback.ts validation and the existing feedback function; reports never add catalog rows.
-- District labels match explicit city+district, never rank.
-- Sitemap derives from route decisions to exclude private pages.
+- See src/lib/AGENTS.md for report, district and sitemap rules.

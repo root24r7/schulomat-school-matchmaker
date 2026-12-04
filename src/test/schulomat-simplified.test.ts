@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { criterionState, csvToSchools, defaultFilters, distanceKm, eligible, ownVisitCriteria, sameDistrict, schoolSchema, sortByDistance } from "@/lib/schulomat/model";
+import { criterionDots, criterionState, csvToSchools, defaultFilters, distanceKm, eligible, ownVisitCriteria, sameDistrict, schoolSchema, sortByDistance } from "@/lib/schulomat/model";
 import { missingSchoolSchema } from "@/lib/schulomat/feedback";
 const school = schoolSchema.parse({ id: "rule-test", name: "Test", city: "Bremen", state: "Bremen", type: "Grundschule", schulstufe: "grundschule", upper: null, private: false, source: "Test only" });
 describe("Vereinfachte Auswahl und Bewertung", () => {
+  it("uses three filled dots for strong matches", () => expect(criterionDots.strong).toBe(3));
+  it("uses two filled dots for partial matches", () => expect(criterionDots.partial).toBe(2));
+  it("uses one filled dot for neutral information", () => expect(criterionDots.unknown).toBe(1));
+  it("uses no filled dot for unmet criteria", () => expect(criterionDots.unmet).toBe(0));
   it("adds own visit criteria only for actual entries", () => expect(ownVisitCriteria(["", "  "])).toEqual([]));
   it("retains entered criteria without dummy rows", () => expect(ownVisitCriteria([" Schulhof ", "", "Schulhof", "Bibliothek"])).toEqual(["Schulhof", "Bibliothek"]));
   it("marks only an explicitly matching district in the same city", () => {

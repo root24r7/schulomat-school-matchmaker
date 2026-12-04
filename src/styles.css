@@ -693,6 +693,11 @@ button {
   font-weight: 600;
 }
 .criterion-field { padding: 10px 12px; border-radius: 4px; }
+.criterion-dots { display: inline-flex; align-items: center; gap: 3px; min-width: 10px; vertical-align: middle; flex-shrink: 0; }
+.criterion-dot { display: inline-block; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.criterion-dot.filled { background: currentColor; }
+.warning-notice { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-inline-start: 3px solid var(--warning); background: var(--warning-soft); color: var(--foreground); font-size: 13px; }
+.bot-field { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .criterion-strong { background: var(--criterion-strong); color: var(--criterion-strong-text); }
 .criterion-partial { background: var(--criterion-partial); color: var(--criterion-partial-text); }
 .criterion-unknown { background: var(--criterion-unknown); color: var(--criterion-unknown-text); }
@@ -858,11 +863,15 @@ button {
     height: 73px;
   }
   .brand {
-    font-size: 24px;
+    font-size: 20px;
+    min-width: 0;
+    gap: 6px;
+    white-space: nowrap;
   }
   .brand-icon {
     width: 35px;
     height: 35px;
+    flex-shrink: 0;
   }
   .header-tag {
     display: none;
@@ -932,6 +941,10 @@ button {
   .school-card {
     padding: 20px;
   }
+  .field { font-size: 16px; }
+  .school-card button { min-height: 44px; }
+  .print-cta, .result-tabs { min-width: 0; }
+  .result-tabs button { min-height: 44px; white-space: normal; }
   .form-actions {
     position: sticky;
     bottom: 0;

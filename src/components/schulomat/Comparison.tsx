@@ -12,6 +12,7 @@ import {
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
 import { PAYPAL_TEXT, TIME_SAVING_TEXT, COFFEE_TEXT } from "@/lib/schulomat/support";
+import { CriterionDots } from "./CriterionDots";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 const BLANK = "________________";
@@ -72,7 +73,7 @@ export function Comparison({
       <p className="mb-3 text-[11px]">{t(DISTANCE_NOTE)}</p>
       <div className="mb-3 flex flex-wrap gap-2 text-[11px]">
         {(["strong", "partial", "unknown", "unmet"] as const).map((state) => (
-          <span key={state} className={`criterion-field criterion-${state}`}>{t(criterionStateLabels[state])}</span>
+          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}><CriterionDots state={state} />{t(criterionStateLabels[state])}</span>
         ))}
       </div>
       <div className="compare-scroll">
@@ -101,6 +102,7 @@ export function Comparison({
                   const state = criterionState(s.features[c.id]);
                   return (
                     <td key={s.id} className={`note-cell criterion-${state}`}>
+                      <CriterionDots state={state} />{" "}
                       {t(criterionStateLabels[state])}
                     </td>
                   );

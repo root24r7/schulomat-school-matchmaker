@@ -18,6 +18,7 @@ import {
   type School,
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
+import { CriterionDots } from "./CriterionDots";
 
 export function SchoolCard({
   school: s,
@@ -110,7 +111,7 @@ export function SchoolCard({
             const state = criterionState(s.features[id]);
             return <div key={id} className={`criterion-field criterion-${state}`}>
               <dt className="font-semibold">{t(label)}</dt>
-              <dd className="mt-1">{t(criterionStateLabels[state])}</dd>
+              <dd className="mt-1 flex items-center gap-2"><CriterionDots state={state} />{t(criterionStateLabels[state])}</dd>
             </div>;
           })}
         </dl>

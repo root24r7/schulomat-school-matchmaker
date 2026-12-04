@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useBlocker } from "@tanstack/react-router";
 import {
   Megaphone,
   Backpack,
@@ -316,6 +316,12 @@ export function SchoolWizard() {
   const [partnerOpen, setPartnerOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [missingSchoolOpen, setMissingSchoolOpen] = useState(false);
+  const hasUnsavedInput = Boolean(address.trim() || step > 1 || wishes.some((wish) => wish.trim()) ||
+    filters.level !== defaultFilters.level || filters.private || filters.goal !== "all" || filters.radiusKm !== defaultFilters.radiusKm);
+  useBlocker({
+    shouldBlockFn: () => hasUnsavedInput && !window.confirm(t("Seite verlassen? Nicht gespeicherte Eingaben gehen verloren.")),
+    enableBeforeUnload: hasUnsavedInput,
+  });
   const selection = useMemo(
     () => selectSchools(matching, schools, extraIds),
     [matching, schools, extraIds],
@@ -355,7 +361,11 @@ export function SchoolWizard() {
     [...extraIds, ...selection.top.map((m) => m.id)],
   );
   function move(next: number) {
-    if (step === 1 && next > 1 && !addressResult) return;
+    if (step === 1 && next > 1 && !addressResult) {
+      setAddressError("Bitte zuerst die Adresse bestätigen.");
+      document.getElementById("address")?.focus();
+      return;
+    }
     setStep(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -455,7 +465,7 @@ export function SchoolWizard() {
   return (
     <>
       <header className="app-header no-print">
-        <div className="page-width flex h-full items-center justify-between">
+        <div className="page-width grid h-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:justify-between">
           <a href="/" className="brand" aria-label={t("Schul-O-Mat Startseite")}>
             <span className="brand-icon">
               <Compass size={22} />
@@ -608,10 +618,15 @@ export function SchoolWizard() {
                           className="field pl-10"
                           placeholder={t("Straße, Hausnummer, PLZ und Ort")}
                           autoComplete="off"
+                          maxLength={250}
+                          aria-invalid={Boolean(addressError)}
+                          aria-describedby="address-status"
+                          onBlur={() => { if (!addressResult && !addressLoading && !locationLoading) setAddressError(address.trim().length < 5 ? "Bitte Straße, Hausnummer und Ort eingeben." : "Bitte zuerst die Adresse bestätigen."); }}
                           value={address}
                           onChange={(e) => {
                             setAddress(e.target.value);
                             setAddressResult(null);
+                            setAddressError(e.target.value.trim().length < 5 ? "Bitte Straße, Hausnummer und Ort eingeben." : "Bitte zuerst die Adresse bestätigen.");
                           }}
                         />
                       </div>
@@ -622,7 +637,7 @@ export function SchoolWizard() {
                         aria-label={t("Adresse prüfen")}
                         disabled={addressLoading}
                       >
-                        <Search />
+                        {addressLoading ? <LoaderCircle className="search-spinner" /> : <Search />}
                         {addressLoading ? (
                           t("Prüfe …")
                         ) : (
@@ -630,6 +645,10 @@ export function SchoolWizard() {
                         )}
                       </Button>
                     </form>
+                    {(addressLoading || locationLoading || (step === 1 && resultsWorking)) && <div role="status" className="search-progress mt-3">
+                      <div className="flex items-center gap-2"><LoaderCircle className="search-spinner size-5 shrink-0" /><span>{t(addressLoading || locationLoading ? "Adresse wird geprüft …" : "Schulsuche läuft")}</span></div>
+                      <div className="search-progress-track mt-2" />
+                    </div>}
                     <p className="field-note">
                       <LockKeyhole />
                       {t("Deine Adresse wird nicht gespeichert.")}
@@ -660,7 +679,8 @@ export function SchoolWizard() {
                       </div>
                     )}
                     {addressError && (
-                      <p role="alert" className="mt-2 text-xs text-destructive">
+                      <p id="address-status" role="alert" className="warning-notice mt-2">
+                        <Info className="size-4 shrink-0" aria-hidden="true" />
                         {t(addressError)}
                       </p>
                     )}
@@ -745,12 +765,12 @@ export function SchoolWizard() {
                     </Section>
                   )}
                   <Section t={t} icon={MapPin} title="Entfernung">
-                    <div className="flex items-center justify-between gap-4">
-                      <label htmlFor="radius" className="text-sm font-medium">{t("Umkreis um eure Adresse")}</label>
-                      <select id="radius" className="field w-auto" value={filters.radiusKm}
-                        onChange={(event) => { setFilters((current) => ({ ...current, radiusKm: Number(event.target.value) })); setExtraIds([]); }}>
-                        {RADIUS_OPTIONS.map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
-                      </select>
+                    <div role="group" aria-label={t("Umkreis um eure Adresse")} className="grid grid-cols-4 gap-2">
+                      {RADIUS_OPTIONS.map((radius) => <Button key={radius} variant={filters.radiusKm === radius ? "default" : "outline"}
+                        className="h-12 min-w-0 px-1 text-sm" aria-pressed={filters.radiusKm === radius}
+                        onClick={() => { setFilters((current) => ({ ...current, radiusKm: radius })); setExtraIds([]); }}>
+                        {radius} km
+                      </Button>)}
                     </div>
                     <p className="field-note">{t(DISTANCE_NOTE)}</p>
                   </Section>
@@ -762,7 +782,6 @@ export function SchoolWizard() {
                     <Button
                       className="next-button"
                       size="lg"
-                      disabled={!addressResult}
                       onClick={() => move(2)}
                     >
                       {t("Weiter")}
@@ -1282,7 +1301,7 @@ export function SchoolWizard() {
               </p>
               <p>
                 <strong>{t("4. Meldungen.")}</strong>{" "}
-                {t("Meldungen werden gespeichert. Bitte keine persönlichen Daten senden.")}
+                {t("Schulmeldungen und die Absender-E-Mail werden für Rückfragen gespeichert und per E-Mail weitergeleitet.")}
               </p>
               <p>
                 <strong>{t("5. Technik.")}</strong>{" "}

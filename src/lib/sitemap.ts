@@ -4,6 +4,7 @@ import type { AnyRoute, AnyRouter, ParsedLocation } from "@tanstack/react-router
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     sitemap: boolean | "exclude-subtree";
+    sitemapLastmod?: string;
   }
 }
 
@@ -50,6 +51,15 @@ export function sitemapPathForLocation(
 export interface SitemapEntry {
   path: string;
   lastmod?: string;
+}
+
+export function sitemapStaticEntries(router: AnyRouter): SitemapEntry[] {
+  return sitemapStaticPaths(router).map((path) => {
+    const route = (Object.values(router.routesById) as AnyRoute[]).find((candidate) =>
+      isSitemapRouteIncluded(candidate) && candidate.fullPath === path);
+    const lastmod = route?.options.staticData?.sitemapLastmod;
+    return lastmod ? { path, lastmod } : { path };
+  });
 }
 
 function isSafeSitemapPath(pathname: string): boolean {

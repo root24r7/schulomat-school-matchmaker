@@ -2,9 +2,13 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 import { routeTree } from "@/routeTree.gen";
-import { isSitemapRouteIncluded, sitemapStaticPaths, sitemapXML } from "@/lib/sitemap";
+import { isSitemapRouteIncluded, sitemapStaticEntries, sitemapStaticPaths, sitemapXML } from "@/lib/sitemap";
 
 describe("Public sitemap", () => {
+  it("uses the maintained homepage content-change date, not generation time", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(sitemapStaticEntries(router)).toEqual([{ path: "/", lastmod: "2026-12-04" }]);
+  });
   it("lists only the public homepage, excluding administration and platform endpoints", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(sitemapStaticPaths(router)).toEqual(["/"]);

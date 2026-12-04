@@ -1,11 +1,12 @@
 # Schul-O-Mat
+- [x] Handyansicht (360/390/430 px), vier Umkreisbuttons, Warnungen/Warteanzeige, Bewertungspunkte, Schulmeldung mit E-Mail-Pflicht/Honeypot/30-s-Limit, Browser-Zurück-Warnung und Sitemap-Datum geprüft; 238 Tests, echter Versand bestätigt, Prüfmeldung entfernt.
 - [x] Datei-Ergänzungen: einheitliche Kästchen, Umkreis 3/5/10/20 (Standard 10), PDF-Ausfüllfelder ohne Dummy-Zeilen, Stadtteil-Hinweis nur mit belegten Daten ohne Sortiereffekt und neuer Fußtitel; 220 Tests, echte Bremer Suche, Meldeformular, Mobilansicht und einseitiges PDF geprüft.
 - [x] Auswahl und Hinweise gekürzt; Abitur-Kästchen nur für weiterführende Schulen geprüft.
 - [x] Wegzeitabfragen/-filter entfernt; Luftlinie in Ergebnis und PDF mit Umweg-Hinweis, echte Suche ohne Routing-Abfragen geprüft.
 - [x] Fehlende Schule über ein gespeichertes Meldeformular angebunden; Absenden und gespeicherten Eintrag geprüft, Prüfmeldung entfernt.
 - [x] Kriterienfelder in App und PDF farbig hinterlegt; Kaffeekasse und QR-Text gekürzt, sechs Sprachen, Mobilansicht und 214 Tests geprüft.
 - [x] Sichtbare Such-/Wegzeit-Anzeige mit echtem Stapelfortschritt und einheitliche 5-Euro-Kaffeekasse-Texte in sechs Sprachen ergänzt; echte Suche, Handyansicht, A4-Ausdruck und 211 Tests geprüft.
-- [ ] E-Mail-Versand für Werbeplatz-Anfragen live bestätigen: wartet auf die DNS-Bestätigung von notify.schulomat.ruthluebke.de.
+- [ ] E-Mail-Versand für Werbeplatz-Anfragen live bestätigen: Domain aktiv und Schulmelde-Versand bestätigt; separate Werbeplatz-Anfrage nach Veröffentlichung noch ausstehend.
 - [x] Frist-Stern nur für weiterführende Schulen, Niedersachsen-Text zentral aktualisiert und fehlende Kriterien neutral bewertet; sechs Sprachen, echte Ergebnisse, Ausdruck und 206 Tests geprüft.
 - [x] Getrennte Schwerpunktkriterien, sichere CSV-Zuordnung und optionale Filter umgesetzt; sechs Sprachen, echte Suche, Filterwechsel, Mobilansicht, Ausdruck und 187 Tests geprüft.
 - [x] Umkreisauswahl 10/20/30 km (Standard 20), bedarfsgerechte Erweiterung bis 45 km, sechs Sprachen und Kennzeichnung im Ausdruck umgesetzt; echte Suche, Erweiterung, Leerstand, Mobilansicht, Ausdruck und 156 Tests geprüft.

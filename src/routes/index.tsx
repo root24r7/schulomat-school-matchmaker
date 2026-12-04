@@ -3,7 +3,8 @@ import { catalogStatesQuery } from "@/lib/schulomat/queries";
 import { SchoolWizard } from "@/components/schulomat/SchoolWizard";
 
 export const Route = createFileRoute("/")({
-  staticData: { sitemap: true },
+  // Significant homepage content update requested on this date, not a build timestamp.
+  staticData: { sitemap: true, sitemapLastmod: "2026-12-04" },
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogStatesQuery),
   head: () => ({
     meta: [

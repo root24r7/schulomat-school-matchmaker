@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { areaAround, isVerifiedGermanAddress, schoolSchema, states } from "./model";
 import type { Database } from "@/integrations/supabase/types";
+import { missingSchoolReportSchema } from "./feedback";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"];
@@ -240,6 +241,13 @@ export const refineSchoolCoordinates = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { geocodeSchool } = await import("./geocoding.server");
     return geocodeSchool(data.id, { home: data.home, radiusKm: data.radiusKm });
+  });
+
+export const submitMissingSchool = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => missingSchoolReportSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { saveMissingSchoolReport } = await import("./missing-school.server");
+    return saveMissingSchoolReport(data);
   });
 
 export const submitFeedback = createServerFn({ method: "POST" })

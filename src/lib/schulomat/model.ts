@@ -357,6 +357,7 @@ export function eligibleInRadius(
 }
 export const DISTANCE_NOTE = "Luftlinie: Straßen, Brücken und Flüsse können den tatsächlichen Weg verlängern.";
 export type CriterionState = "strong" | "partial" | "unknown" | "unmet";
+export const criterionDots: Record<CriterionState, number> = { strong: 3, partial: 2, unknown: 1, unmet: 0 };
 export function criterionState(value: number | undefined): CriterionState {
   if (value === undefined) return "unknown";
   if (value >= 1.5) return "strong";
