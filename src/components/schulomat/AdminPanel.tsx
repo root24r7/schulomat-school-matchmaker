@@ -24,6 +24,7 @@ import {
 import { DeadlineAdmin } from "./DeadlineAdmin";
 import { GeocodeControl } from "./GeocodeControl";
 import { SchoolLocationEditor } from "./SchoolLocationEditor";
+import { SchoolWebsiteEditor } from "./SchoolWebsiteEditor";
 import { hasUnconfirmedCoordinates } from "@/lib/schulomat/geocoding";
 import {
   catalogStats,
@@ -409,6 +410,10 @@ export function AdminPanel() {
                     )}
                   </td>
                   <td>
+                    <SchoolWebsiteEditor school={s} pin={pin} disabled={upload.isPending || geocoding} onSchool={(updated) => {
+                      setSchools((rows) => rows?.map((row) => row.id === updated.id ? updated : row) ?? null);
+                      void queryClient.invalidateQueries({ queryKey: ["schools"] });
+                    }} />
                     <Button variant="ghost" size="sm" className="text-destructive" aria-label={`${s.name} löschen`} disabled={removeOne.isPending} onClick={() => confirmDelete(s)}>
                       <Trash2 size={14} /> Löschen
                     </Button>

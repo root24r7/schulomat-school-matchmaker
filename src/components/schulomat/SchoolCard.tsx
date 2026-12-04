@@ -19,6 +19,7 @@ import {
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
 import { CriterionDots } from "./CriterionDots";
+import { verifiedSchoolWebsite } from "@/lib/schulomat/school-website";
 
 export function SchoolCard({
   school: s,
@@ -49,6 +50,7 @@ export function SchoolCard({
   t: Translator;
   locale: string;
 }) {
+  const website = verifiedSchoolWebsite(s);
   const chosen = criteriaFor(isPrimarySchool(s) ? "primary" : "secondary").filter((criterion) =>
     (priorities[criterion.id]?.value ?? 0) > 0 ||
     (profileCriteria.some(([id]) => id === criterion.id) && (s.features[criterion.id] ?? 0) > 0),
@@ -117,9 +119,9 @@ export function SchoolCard({
         </dl>
       )}
       <div className="mt-4 grid gap-2">
-        {s.website_url?.trim() && (
+        {website && (
           <Button asChild variant="outline" className="min-h-11 w-full">
-            <a href={s.website_url} target="_blank" rel="noopener noreferrer">
+            <a href={website} target="_blank" rel="noopener noreferrer">
               <Globe />
               {t("Schul-Website")}
             </a>

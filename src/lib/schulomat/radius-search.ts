@@ -1,4 +1,5 @@
 import { eligibleInRadius, isPrimarySchool, matchesProfiles, sortByDistance, type Filters, type School } from "./model";
+import { isPrivateSchool } from "./private-schools";
 
 export const RADIUS_OPTIONS = [3, 5, 10, 20] as const;
 export const MAX_SEARCH_RADIUS = 45;
@@ -7,7 +8,7 @@ export function searchRadii(radius: number) {
 }
 export function matchesSchoolType(school: School, filters: Filters) {
   return matchesProfiles(school, filters) && isPrimarySchool(school) === (filters.level === "primary") &&
-    (!school.private || filters.private) &&
+    (!isPrivateSchool(school) || filters.private) &&
     (filters.level === "primary" || filters.goal === "all" ||
       school.upper === true);
 }

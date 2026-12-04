@@ -1,4 +1,8 @@
 # Schul-O-Mat
+- [ ] Privatschulen/freie Trägerschaft standardmäßig strikt ausschließen, Datenkennzeichnungen prüfen und sämtliche Ergebnis-/Wunsch-/Merklistenpfade mit Tests absichern.
+- [ ] Vorhandene CSV-Schuldaten und Import/Bewertung nur lesen: Spalten, 1–2 echte Beispiele und MINT/Sport/Kunst-Zuordnung kurz erklären; keine Änderungen für diese Analyse.
+- [ ] Bewertungsfarben: fehlende Angaben grau, starkes Grün sanfter; echte Ergebnisse/PDF und Tests prüfen, Merklisten-Speicherung erklären.
+- [ ] Johannisschul-Links korrigieren; ungeprüfte Website-Buttons ausblenden, Bestätigung an die genaue URL binden und Pflege/CSV sowie Tests ergänzen.
 - [x] Gesamtpunktzahl durch freien „Unser Gesamteindruck“ ersetzt; Bauchgefühl mit Kindesnamen nur im PDF, echte Suche mit Finn und 5 Schulen, einseitiger Ausdruck und alle 285 Tests geprüft.
 - [x] PDF: fehlende Angaben grau/leer, Vor-Ort-Felder ohne Striche, Schulweg in Minuten und leere Gesamtpunktzahl; großer Bewertungsbogen-Button, echte Suche mit 5 Schulen/13 Kriterien, einseitiges A4-PDF und alle 285 Tests geprüft.
 - [x] Genauen Unterstützungstext in Ergebnis/Danke/PDF und Zwei-Minuten-Hinweis in sechs Sprachen aktualisiert; echte Suche, einseitiges PDF und alle 285 Tests geprüft, alte Zeit-/Unterstützungstexte entfernt.

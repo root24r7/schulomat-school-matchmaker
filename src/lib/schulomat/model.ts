@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPrivateSchool, privateCsvFlag } from "./private-schools";
 
 export const states = [
   "Baden-Württemberg",
@@ -109,6 +110,7 @@ export const schoolSchema = z.object({
   type: z.string(),
   upper: z.boolean().nullable(),
   private: z.boolean(),
+  traegerschaft: z.string().optional(),
   students: z.number().nullable().default(null),
   size: z.string().default(""),
   times: z.record(z.string(), z.number()).default({}),
@@ -128,6 +130,7 @@ export const schoolSchema = z.object({
   custom: z.boolean().optional(),
   schulstufe: z.string().default("weiterfuehrend"),
   website_url: z.string().nullable().default(null),
+  website_verified_url: z.string().nullable().optional(),
   tag_der_offenen_tuer: z.string().nullable().default(null),
   elterninfoabend: z.string().nullable().default(null),
   zuletzt_geprueft: z.string().nullable().default(null),
@@ -351,7 +354,7 @@ export function matchesProfiles(school: School, filters: Filters) {
 }
 export function eligible(school: School, filters: Filters) {
   // Pinned schools override state preferences, never private/qualification rules.
-  if (school.private && !filters.private) return false;
+  if (isPrivateSchool(school) && !filters.private) return false;
   // Primary and secondary schools never mix, even when pinned.
   if (isPrimarySchool(school) !== (filters.level === "primary")) return false;
   if (!matchesProfiles(school, filters)) return false;
@@ -437,12 +440,13 @@ export function mapsLink(address: string, school: School) {
 export const MAX_EXTRA = 3;
 export const TOP_COUNT = 5;
 /** Top 5 eligible schools (already sorted) plus up to 3 extra schools, without duplicates. */
-export function selectSchools(sortedEligible: School[], all: School[], extraIds: string[]) {
-  const top = sortedEligible.slice(0, TOP_COUNT);
+export function selectSchools(sortedEligible: School[], all: School[], extraIds: string[], includePrivate = false) {
+  const allowed = (school: School) => includePrivate || !isPrivateSchool(school);
+  const top = sortedEligible.filter(allowed).slice(0, TOP_COUNT);
   const extras = extraIds
     .slice(0, MAX_EXTRA)
     .map((id) => all.find((s) => s.id === id))
-    .filter((s): s is School => !!s && !top.some((t) => t.id === s.id));
+    .filter((s): s is School => !!s && allowed(s) && !top.some((t) => t.id === s.id));
   return { top, extras, all: [...top, ...extras] };
 }
 /** Wish-school search: every catalog school of the chosen level in the household's state, regardless of radius or criteria. */
@@ -453,6 +457,7 @@ export function wishSchoolMatches(
   state: string | null,
   excludeIds: string[],
   limit = 8,
+  includePrivate = false,
 ) {
   const q = query.trim().toLocaleLowerCase("de");
   if (q.length < 2) return [];
@@ -460,6 +465,7 @@ export function wishSchoolMatches(
     .filter(
       (s) =>
         isPrimarySchool(s) === (level === "primary") &&
+        (includePrivate || !isPrivateSchool(s)) &&
         (!state || s.state === state) &&
         !excludeIds.includes(s.id) &&
         s.name.toLocaleLowerCase("de").includes(q),
@@ -574,12 +580,14 @@ export const csvColumns = [
   "type",
   "upper",
   "private",
+  "traegerschaft",
   "students",
   "size",
   "building",
   "special",
   "connection",
   "website_url",
+  "website_verified_url",
   "zuletzt_geprueft",
   "source",
   "lat",
@@ -612,7 +620,7 @@ export function schoolsToCsv(schools: School[]) {
           return esc(Object.keys(rest).length ? JSON.stringify(rest) : "");
         }
         if (c === "upper") return esc(s.upper === null ? "" : s.upper ? "ja" : "nein");
-        if (c === "private") return esc(s.private ? "ja" : "nein");
+        if (c === "private") return esc(isPrivateSchool(s) ? "ja" : "nein");
         return esc(s[c as keyof School] as unknown);
       })
       .join(";"),
@@ -738,7 +746,8 @@ export function csvToSchools(text: string, existing: School[]) {
       source: get("source"),
       schulstufe: schulstufe ? schulstufe.replace("ü", "ue") : undefined,
       upper: csvUpper(alias("upper", "abitur_moeglich")),
-      private: yes(get("private")),
+      private: ["private", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft"].some((column) => privateCsvFlag(get(column))),
+      traegerschaft: ["traegerschaft", "trägerschaft", "schultraeger", "schulträger", "traeger", "träger"].map(get).filter(Boolean).join(" · "),
       students: alias("students", "schueleranzahl") ? Number(alias("students", "schueleranzahl")) : null,
       size: opt("size"),
       building: alias("building", "gebaeudezustand") || undefined,
@@ -747,6 +756,7 @@ export function csvToSchools(text: string, existing: School[]) {
       criterion_details,
       connection: opt("connection"),
       website_url: get("website_url") || null,
+      website_verified_url: get("website_verified_url") || null,
       // Single-school visit dates are no longer maintained: legacy columns are ignored, stored values stay untouched.
       zuletzt_geprueft: get("zuletzt_geprueft") || null,
       lat: get("lat") ? Number(get("lat").replace(",", ".")) : null,

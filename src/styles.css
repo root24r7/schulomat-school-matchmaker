@@ -106,12 +106,12 @@
   --warning-soft: oklch(0.97 0.05 90);
   --overlay: oklch(0.2 0.02 150 / 45%);
   --accent-strong: oklch(0.88 0.07 150);
-  --criterion-strong: oklch(0.44 0.13 145);
-  --criterion-strong-text: oklch(0.99 0 0);
+  --criterion-strong: oklch(0.78 0.085 145);
+  --criterion-strong-text: oklch(0.27 0.04 145);
   --criterion-partial: oklch(0.92 0.09 145);
   --criterion-partial-text: oklch(0.28 0.06 145);
-  --criterion-unknown: oklch(0.95 0.10 95);
-  --criterion-unknown-text: oklch(0.32 0.05 80);
+  --criterion-unknown: oklch(0.94 0 0);
+  --criterion-unknown-text: oklch(0.32 0 0);
   --print-criterion-missing: oklch(0.94 0 0);
   --print-criterion-missing-text: oklch(0.32 0 0);
   --criterion-unmet: oklch(0.90 0.06 25);

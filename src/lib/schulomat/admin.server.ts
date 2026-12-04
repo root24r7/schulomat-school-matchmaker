@@ -1,6 +1,7 @@
 import { schoolSchema, type School } from "./model";
 import { mergeImportedSchool } from "./geocoding";
 import { applyCoordinateEdit, applyManualCoordinates, type CoordinateEdit } from "./coordinate-edit";
+import { applySchoolWebsiteEdit, type SchoolWebsiteEdit } from "./school-website";
 
 // The PIN is checked only on the server; it never reaches the browser bundle.
 // Stored as the ADMIN_PIN secret, never in source.
@@ -86,6 +87,10 @@ export async function listPartnerRequests() {
 
 export async function saveSchoolLocation(edit: CoordinateEdit) {
   return updateSchoolLocation(edit.id, (school) => applyCoordinateEdit(school, edit));
+}
+
+export async function saveSchoolWebsite(edit: SchoolWebsiteEdit) {
+  return updateSchoolLocation(edit.id, (school) => applySchoolWebsiteEdit(school, edit));
 }
 
 export async function saveSchoolCoordinates(id: string, coordinates: { lat: number; lng: number }) {

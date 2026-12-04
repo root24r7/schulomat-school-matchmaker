@@ -12,8 +12,10 @@ import {
   saveDeadline,
   saveSchoolLocation,
   saveSchoolCoordinates,
+  saveSchoolWebsite,
 } from "./admin.server";
 import { coordinateEditSchema, manualCoordinateSchema } from "./coordinate-edit";
+import { schoolWebsiteEditSchema } from "./school-website";
 
 const pin = z.string().trim().max(20);
 
@@ -22,6 +24,16 @@ export const adminListSchools = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     checkPin(data.pin);
     return listAllSchools();
+  });
+
+export const adminSaveSchoolWebsite = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => {
+    const { pin: suppliedPin, ...edit } = z.object({ pin }).passthrough().parse(d);
+    return { pin: suppliedPin, ...schoolWebsiteEditSchema.parse(edit) };
+  })
+  .handler(async ({ data: { pin: suppliedPin, ...edit } }) => {
+    checkPin(suppliedPin);
+    return saveSchoolWebsite(edit);
   });
 
 export const adminImportSchools = createServerFn({ method: "POST" })

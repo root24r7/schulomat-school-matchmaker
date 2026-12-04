@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type School, withinRadius } from "./model";
+import { verifiedSchoolWebsite } from "./school-website";
 
 export const NOMINATIM_PAUSE_MS = 1100;
 export const BACKGROUND_PAUSE_MS = 15000;
@@ -48,11 +49,13 @@ export function mergeImportedSchool(stored: School, imported: School): School {
   ));
   const changed = Boolean(imported.adresse && imported.adresse !== stored.adresse) ||
     (imported.lat !== null && imported.lat !== stored.lat) || (imported.lng !== null && imported.lng !== stored.lng);
+  const websiteChanged = Boolean(imported.website_url && imported.website_url !== stored.website_url);
   return {
     ...stored, ...filled,
     features: { ...stored.features, ...imported.features },
     times: { ...stored.times, ...imported.times },
     criterion_details: { ...stored.criterion_details, ...imported.criterion_details },
+    ...(websiteChanged ? { website_verified_url: verifiedSchoolWebsite(imported) } : {}),
     ...(changed ? { geocode_status: "unverified" as const, geocoded_address: "", geocode_checked_at: null } : {}),
   };
 }

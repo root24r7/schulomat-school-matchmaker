@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { isPrivateSchool } from "@/lib/schulomat/private-schools";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { catalogStatesQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
 import {
@@ -328,8 +329,8 @@ export function SchoolWizard() {
     enableBeforeUnload: hasUnsavedInput,
   });
   const selection = useMemo(
-    () => selectSchools(matching, schools, extraIds),
-    [matching, schools, extraIds],
+    () => selectSchools(matching, schools, extraIds, filters.private),
+    [matching, schools, extraIds, filters.private],
   );
   const favoriteSchools = homePoint ? schools.filter((school) => favoriteIds.includes(school.id) && eligibleInRadius(school, filters, homePoint)) : [];
   const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
@@ -344,6 +345,10 @@ export function SchoolWizard() {
       }
       return next;
     });
+  }
+  function updatePrivateSchools(enabled: boolean) {
+    setFilters((current) => ({ ...current, private: enabled }));
+    if (!enabled) setExtraIds((ids) => ids.filter((id) => !isPrivateSchool(schools.find((school) => school.id === id) ?? {})));
   }
   const rankOf = (id: string) => {
     const i = selection.top.findIndex((top) => top.id === id);
@@ -364,6 +369,8 @@ export function SchoolWizard() {
     filters.level,
     homeState,
     [...extraIds, ...selection.top.map((m) => m.id)],
+    8,
+    filters.private,
   );
   function move(next: number) {
     if (step === 1 && next > 1 && !addressResult) {
@@ -754,7 +761,7 @@ export function SchoolWizard() {
                       <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
                         <Checkbox
                           checked={filters.private}
-                          onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v === true }))}
+                          onCheckedChange={(v) => updatePrivateSchools(v === true)}
                         />
                         {t("Privatschulen mit einbeziehen?")}
                       </label>
@@ -767,7 +774,7 @@ export function SchoolWizard() {
                         {t("Nur Schulen mit Abitur anzeigen")}
                       </label>
                       <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
-                        <Checkbox checked={filters.private} onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v === true }))} />
+                        <Checkbox checked={filters.private} onCheckedChange={(v) => updatePrivateSchools(v === true)} />
                         {t("Privatschulen mit einbeziehen?")}
                       </label>
                     </Section>
