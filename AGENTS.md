@@ -39,7 +39,7 @@ use the editor.
 - With a confirmed address, a hard radius filters every result and favorite, except wish schools added by name search (`wishSchoolMatches`, same state and level), which the user explicitly asked to compare; state borders and pinned schools never override it. Results show the top 5 eligible schools plus at most 3 user-picked extras (`selectSchools`), and the saved-school tab prints only the visible favorites.
 - The print view is a full-screen in-page document without links; only `.print-view` prints, A4 landscape.
 - New school fields live in the `schools.data` JSON validated by `schoolSchema`, avoiding schema migrations for catalog fields.
-- The data admin (`/schuldaten`) checks its PIN only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
+- The data admin (`/schuldaten`) checks its PIN (secret `ADMIN_PIN`) only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
 - School level (`filters.level`: primary/secondary) picks the criteria set via `criteriaFor`; primary and secondary schools never mix in results, so each mode stays age-appropriate.
 - CSV column `oekologisch_nachhaltig` maps to `features.eco`, keeping one scoring path for all criteria.
 - Travel times come from `routes.server.ts`: OSM routing (routing.openstreetmap.de foot/bike distances at 4.5/14 km/h) and Transitous for transit arriving 08:00; v6.db.transport.rest was unreachable, so Transitous (DELFI data) replaces it.

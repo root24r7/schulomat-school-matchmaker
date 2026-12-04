@@ -141,6 +141,7 @@ const rows: [string, string, string, string, string, string][] = [
   ["entfernen", "remove", "إزالة", "kaldır", "видалити", "удалить"],
   ["Schule nicht dabei? Selbst eintragen", "School missing? Add it yourself", "المدرسة غير موجودة؟ أضيفوها بأنفسكم", "Okul listede yok mu? Kendiniz ekleyin", "Школи немає? Додайте її самостійно", "Школы нет? Добавьте её самостоятельно"],
   ["Printversion", "Print view", "نسخة الطباعة", "Yazdırma görünümü", "Версія для друку", "Версия для печати"],
+  ["© 2026 Schul-O-Mat · Ein unabhängiges Elternprojekt", "© 2026 Schul-O-Mat · An independent parent project", "© 2026 Schul-O-Mat · مشروع مستقل من أولياء الأمور", "© 2026 Schul-O-Mat · Bağımsız bir veli projesi", "© 2026 Schul-O-Mat · Незалежний батьківський проєкт", "© 2026 Schul-O-Mat · Независимый родительский проект"],
   ["Schul-O-Mat · Gemeinsam entscheiden.", "Schul-O-Mat · Decide together.", "Schul-O-Mat · القرار معاً.", "Schul-O-Mat · Birlikte karar verin.", "Schul-O-Mat · Приймайте рішення разом.", "Schul-O-Mat · Принимайте решение вместе."],
   ["2 € für die Kaffeekasse", "€2 for the coffee fund", "2 يورو لصندوق القهوة", "Kahve fonu için 2 €", "2 € на каву", "2 € на кофе"],
   ["Schuldaten verwalten", "Manage school data", "إدارة بيانات المدارس", "Okul verilerini yönet", "Керувати даними шкіл", "Управлять данными школ"],

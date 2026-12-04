@@ -2,10 +2,10 @@ import { schoolSchema, type School } from "./model";
 import { mergeImportedSchool } from "./geocoding";
 
 // The PIN is checked only on the server; it never reaches the browser bundle.
-const ADMIN_PIN = "28197";
-
+// Stored as the ADMIN_PIN secret, never in source.
 export function checkPin(pin: string) {
-  if (pin !== ADMIN_PIN) throw new Error("Falsche PIN.");
+  const expected = process.env["ADMIN_PIN"];
+  if (!expected || pin !== expected) throw new Error("Falsche PIN.");
 }
 
 export async function listAllSchools(): Promise<School[]> {

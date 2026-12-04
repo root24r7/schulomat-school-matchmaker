@@ -1414,6 +1414,9 @@ export function SchoolWizard() {
             </Button>
           </div>
         </div>
+        <p className="page-width pb-4 text-center text-xs text-muted-foreground">
+          {t("© 2026 Schul-O-Mat · Ein unabhängiges Elternprojekt")}
+        </p>
       </footer>
       <Dialog
         open={modal !== null}
