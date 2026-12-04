@@ -25,6 +25,8 @@ export const PAYPAL_URL = "https://www.paypal.com/paypalme/Root24r7/2";
 
 export function SchoolCard({
   school: s,
+  distance,
+  selectedRadius,
   extra,
   rank,
   priorities,
@@ -39,6 +41,8 @@ export function SchoolCard({
   locale,
 }: {
   live: boolean;
+  distance?: number | undefined;
+  selectedRadius?: number | undefined;
   school: School;
   extra: boolean;
   rank?: number | undefined;
@@ -89,6 +93,8 @@ export function SchoolCard({
       </div>
       <h2>{s.name}</h2>
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
+      {distance !== undefined && <p className="mt-2 text-xs text-muted-foreground">{t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</p>}
+      {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}
       <ul className="school-facts">
         {route && (
           <li>

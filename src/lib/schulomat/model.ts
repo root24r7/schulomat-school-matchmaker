@@ -141,7 +141,7 @@ export const defaultFilters: Filters = {
   private: false,
   modes: ["bike", "direct"],
   maxTime: 25,
-  radiusKm: 10,
+  radiusKm: 20,
   pinned: [],
 };
 export function initialPriorities(level: Level = "secondary"): Priorities {
@@ -738,8 +738,8 @@ export function filterAdminSchools(schools: School[], query: string) {
   );
 }
 
-/** Generous area loaded around the home address: covers the largest radius (30 km) with margin. */
-export const AREA_MARGIN_KM = 45;
+/** Regional bounding box covers the full 45 km fallback, including rounding and latitude margin. */
+export const AREA_MARGIN_KM = 47;
 export function areaAround(home: { lat: number; lng: number }, marginKm = AREA_MARGIN_KM) {
   const dLat = marginKm / 111;
   const dLng = marginKm / (111 * Math.max(0.2, Math.cos((home.lat * Math.PI) / 180)));

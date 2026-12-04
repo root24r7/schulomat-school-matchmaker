@@ -24,6 +24,8 @@ function featureCell(value: number | undefined, t: Translator) {
 export function Comparison({
   schools,
   ranks = {},
+  distances = {},
+  selectedRadius,
   priorities,
   wishes,
   level,
@@ -34,6 +36,8 @@ export function Comparison({
   level: Level;
   schools: School[];
   ranks?: Record<string, number>;
+  distances?: Record<string, number>;
+  selectedRadius?: number;
   priorities: Priorities;
   wishes: string[];
   t: Translator;
@@ -81,8 +85,9 @@ export function Comparison({
               <th>{t("Eure Priorität")}</th>
               {schools.map((s) => (
                 <th key={s.id}>
-                  {ranks[s.id] && <span className="rank-badge mb-1">{t("Rang {rank}", { rank: ranks[s.id]! })}</span>}
+                  {ranks[s.id] && <span className="rank-badge mb-1">{t("Rang {rank}", { rank: (ranks[s.id] ?? 0) })}</span>}
                   <span className="block">{s.name}</span>
+                  {distances[s.id] !== undefined && selectedRadius !== undefined && (distances[s.id] ?? 0) > selectedRadius && <small className="block font-normal">{t("Außerhalb eures gewählten Umkreises")}</small>}
                 </th>
               ))}
             </tr>
@@ -110,6 +115,10 @@ export function Comparison({
               </tr>
             ))}
             {group("Fakten-Check")}
+            {schools.some((s) => distances[s.id] !== undefined) && textRow("Entfernung (Luftlinie)", "–", (s) => {
+              const distance = distances[s.id];
+              return distance === undefined ? "" : t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) });
+            })}
             {textRow("Wegzeit", "–", (s) => {
               const r = fastestRoute(s, ["walk", "bike", "direct", "transit", "car"]);
               return r ? `${r.minutes} ${t("Min.")} · ${t(modeLabels[r.mode])}` : "";

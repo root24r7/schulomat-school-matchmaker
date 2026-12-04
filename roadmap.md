@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [ ] Umkreisauswahl 10/20/30 km (Standard 20), bedarfsgerechte Erweiterung bis 45 km, sechs Sprachen und Kennzeichnung im Ausdruck umsetzen und prüfen.
 - [x] Koordinatenfilter mit Zähler, Einzeladressbearbeitung und manueller Koordinatenspeicherung ergänzt; bestätigte Koordinaten geschützt, Speicherung nach Anmeldung und 133 Tests geprüft.
 - [x] Drei-Schritte-Auswahl, Prioritäten, Ergebnis und Druckvergleich umsetzen.
 - [x] Öffentliche Schuldaten in Cloud hinterlegen; Wohnadresse nie speichern.

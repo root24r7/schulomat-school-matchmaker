@@ -49,7 +49,6 @@ import {
   searchAddress,
   reverseAddress,
   nearestStop,
-  calculateRoutes,
   refineSchoolCoordinates,
   submitFeedback,
   type AddressResult,
@@ -73,7 +72,6 @@ import {
   distanceKm,
   isPrimarySchool,
   shortAddressLabel,
-  sortByDistance,
   stateFromAddress,
   withinRadius,
   eligibleInRadius,
@@ -90,6 +88,8 @@ import {
   type Language,
   type Translator,
 } from "@/lib/schulomat/i18n";
+import { useRadiusSearch } from "@/hooks/use-radius-search";
+import { RADIUS_OPTIONS, matchesAtRadius } from "@/lib/schulomat/radius-search";
 import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { DeadlineStar } from "./DeadlineStar";
@@ -278,7 +278,6 @@ export function SchoolWizard() {
       setFavoriteIds([]);
     }
   }, []);
-  const [liveTimes, setLiveTimes] = useState<Record<string, Record<string, number>>>({});
   const [coordinateUpdates, setCoordinateUpdates] = useState<Record<string, School>>({});
   const [coordinateStatus, setCoordinateStatus] = useState("");
   const locatedCatalog = useMemo(() => catalog.map((school) => {
@@ -325,74 +324,29 @@ export function SchoolWizard() {
     })();
     return () => { cancelled = true; };
   }, [addressResult, catalog, filters.radiusKm, filters.level]);
-  const [routeStatus, setRouteStatus] = useState<{
-    text: string;
-    values?: Record<string, string | number>;
-  } | null>(null);
+  const search = useRadiusSearch(locatedCatalog, homePoint, filters, areaQuery.isFetching);
+  const liveTimes = search.times;
+  const searchPending = search.pending;
+  const routeStatus = addressResult ? {
+    text: searchPending ? "Passende Schulen werden bis {radius} km geprüft …" : search.failed ? "Wegzeiten konnten gerade nicht vollständig berechnet werden. Bitte später erneut versuchen." : "Wegzeiten für {count} Schulen ab eurer Adresse berechnet.",
+    values: { radius: search.radius, count: Object.keys(liveTimes).length },
+  } : null;
   const schools = useMemo(
     () => [
       ...locatedCatalog.map((s) => {
         const live = liveTimes[s.id];
-        return live ? { ...s, times: live } : s;
+        return { ...s, times: live ?? {} };
       }),
       ...wishSchools.filter((w) => !locatedCatalog.some((s) => s.id === w.id)),
       ...customSchools,
     ],
     [locatedCatalog, wishSchools, customSchools, liveTimes],
   );
-  useEffect(() => {
-    if (!addressResult) {
-      setLiveTimes({});
-      setRouteStatus(null);
-      return;
-    }
-    const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
-    const candidates = locatedCatalog
-      .filter(
-        (s): s is School & { lat: number; lng: number } =>
-          s.lat !== null &&
-          s.lng !== null &&
-          withinRadius(s, home, filters.radiusKm) &&
-          isPrimarySchool(s) === (filters.level === "primary"),
-      )
-      .sort((a, b) => distanceKm(home, a) - distanceKm(home, b));
-    setLiveTimes({});
-    if (!candidates.length) {
-      setRouteStatus(null);
-      return;
-    }
-    let cancelled = false;
-    setRouteStatus({ text: "Wegzeiten ab eurer Adresse werden berechnet …" });
-    calculateRoutes({
-      data: { ...home, schools: candidates.map(({ id, lat, lng }) => ({ id, lat, lng })) },
-    })
-      .then((res) => {
-        if (cancelled) return;
-        setLiveTimes(res.times);
-        setRouteStatus(
-          res.failed
-            ? { text: "Fuß- und Radwege konnten gerade nicht berechnet werden." }
-            : {
-                text: "Wegzeiten für {count} Schulen ab eurer Adresse berechnet.",
-                values: { count: candidates.length },
-              },
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setRouteStatus({ text: "Wegzeiten konnten gerade nicht berechnet werden." });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [addressResult, locatedCatalog, filters.radiusKm, filters.level]);
   const matching = useMemo(() => {
-    if (!addressResult) return [];
-    const home = { lat: Number(addressResult.lat), lng: Number(addressResult.lon) };
-    return sortByDistance(
-      schools.filter((school) => eligibleInRadius(school, filters, home)),
-      home,
-    );
-  }, [schools, filters, addressResult]);
+    if (!homePoint || searchPending) return [];
+    const catalogIds = new Set(locatedCatalog.map((row) => row.id));
+    return matchesAtRadius(schools.filter((school) => catalogIds.has(school.id)), filters, homePoint, search.radius);
+  }, [schools, filters, homePoint?.lat, homePoint?.lng, search.radius, searchPending, locatedCatalog]);
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
   const [printThanks, setPrintThanks] = useState(false);
@@ -401,7 +355,8 @@ export function SchoolWizard() {
     () => selectSchools(matching, schools, extraIds),
     [matching, schools, extraIds],
   );
-  const favoriteSchools = matching.filter((school) => favoriteIds.includes(school.id));
+  const favoriteSchools = homePoint ? schools.filter((school) => favoriteIds.includes(school.id) && eligibleInRadius(school, filters, homePoint)) : [];
+  const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
   const visibleSchools = favoritesOnly ? favoriteSchools : selection.all;
   function toggleSavedSchool(id: string) {
     setFavoriteIds((current) => {
@@ -961,7 +916,7 @@ export function SchoolWizard() {
                           setExtraIds([]);
                         }}
                       >
-                        {[3, 5, 10, 20, 30].map((radius) => (
+                        {RADIUS_OPTIONS.map((radius) => (
                           <option key={radius} value={radius}>
                             {radius} km
                           </option>
@@ -1219,7 +1174,7 @@ export function SchoolWizard() {
                 })}
               </p>
             </div>
-            {!favoritesOnly && matching.length < 3 && (
+            {!favoritesOnly && !searchPending && search.radius === filters.radiusKm && matching.length > 0 && matching.length < 3 && (
               <div className="info-banner mb-5" role="note">
                 <Info />
                 <p>
@@ -1230,6 +1185,12 @@ export function SchoolWizard() {
                 </p>
               </div>
             )}
+            {!favoritesOnly && areaQuery.isError && <p className="info-banner mb-5" role="alert">{t("Schuldaten konnten nicht geladen werden. Bitte später erneut versuchen.")}</p>}
+            {!favoritesOnly && searchPending && <p className="info-banner mb-5" role="status">{t("Passende Schulen werden bis {radius} km geprüft …", { radius: search.radius })}</p>}
+            {!favoritesOnly && !searchPending && matching.length > 0 && search.radius > filters.radiusKm && (
+              <div className="info-banner mb-5" role="note"><Info /><p>{t("Keine passende Schule innerhalb von {selected} km: Die Suche wurde auf {expanded} km erweitert. Diese Treffer liegen außerhalb eures gewählten Umkreises.", { selected: filters.radiusKm, expanded: search.radius })}</p></div>
+            )}
+            {!favoritesOnly && !searchPending && search.failed && <p className="info-banner mb-5" role="status">{t("Wegzeiten konnten gerade nicht vollständig berechnet werden. Bitte später erneut versuchen.")}</p>}
             {filters.level === "primary" && (
               <div className="info-banner mb-5" role="note">
                 <Info />
@@ -1243,13 +1204,13 @@ export function SchoolWizard() {
                 {t("Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.")}
               </p>
             )}
-            {visibleSchools.length === 0 && (
+            {visibleSchools.length === 0 && !searchPending && !areaQuery.isError && (
               <div className="mb-6 border-y border-border py-10 text-center">
                 {favoritesOnly ? <Heart size={32} className="mx-auto mb-3 text-primary" /> : <Search size={32} className="mx-auto mb-3 text-primary" />}
                 <h2 className="text-lg font-bold">
                   {favoritesOnly
                     ? t(favoriteIds.length ? "Keine gemerkte Schule im gewählten Umkreis." : "Meine Merkliste ist noch leer.")
-                    : t("Keine passende Schule gefunden.")}
+                    : t(search.failed ? "Keine passende Schule mit verfügbaren Wegzeiten gefunden." : "Auch bis 45 km wurde keine passende Schule gefunden.")}
                 </h2>
                 <Button className="mt-4" onClick={() => (favoritesOnly ? setFavoritesOnly(false) : move(1))}>
                   <ArrowLeft />
@@ -1262,6 +1223,8 @@ export function SchoolWizard() {
                 <SchoolCard
                   key={s.id}
                   school={s}
+                  distance={distances[s.id]}
+                  selectedRadius={filters.radiusKm}
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
                   rank={favoritesOnly ? undefined : rankOf(s.id)}
                   priorities={priorities}
@@ -1613,6 +1576,8 @@ export function SchoolWizard() {
           )}
             <Comparison
             level={filters.level}
+            distances={distances}
+            selectedRadius={filters.radiusKm}
             schools={visibleSchools}
             ranks={favoritesOnly ? {} : Object.fromEntries(selection.top.map((s, i) => [s.id, i + 1]))}
             favoritesOnly={favoritesOnly}
