@@ -43,6 +43,13 @@
       "when": 1796381494877,
       "tag": "0005_protect_confirmed_school_geocoding",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796394653076,
+      "tag": "0006_partner_requests",
+      "breakpoints": true
     }
   ]
 }

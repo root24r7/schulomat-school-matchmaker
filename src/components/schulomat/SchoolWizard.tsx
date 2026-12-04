@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+  Megaphone,
   Backpack,
   MessageSquareWarning,
   School as School2,
@@ -94,7 +95,7 @@ import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { DeadlineStar } from "./DeadlineStar";
 import { SchoolCard, PAYPAL_URL } from "./SchoolCard";
-import schoolImage from "@/assets/schulalltag.jpg.asset.json";
+import { PartnerDialog } from "./PartnerDialog";
 import { BACKGROUND_PAUSE_MS, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS } from "@/lib/schulomat/geocoding";
 
 const abiturOptions: { id: Goal; label: string }[] = [
@@ -350,6 +351,7 @@ export function SchoolWizard() {
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
   const [printThanks, setPrintThanks] = useState(false);
+  const [partnerOpen, setPartnerOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const selection = useMemo(
     () => selectSchools(matching, schools, extraIds),
@@ -1093,30 +1095,13 @@ export function SchoolWizard() {
               )}
             </div>
             <aside className="sidebar">
-              <div className="side-panel">
-                <img
-                  className="side-image"
-                  src={schoolImage.url}
-                  alt={t("Ein heller Klassenraum mit Schultischen und Tafel")}
-                />
-                <div className="side-content">
-                  <h3>{t("Gemeinsam entscheiden.")}</h3>
-                  <div className="side-list">
-                    <div>
-                      <CheckCircle2 />
-                      {t("Eure Wünsche zählen")}
-                    </div>
-                    <div>
-                      <CheckCircle2 />
-                      {t("Schulen nebeneinander")}
-                    </div>
-                    <div>
-                      <CheckCircle2 />
-                      {t("Tabelle für den Schulbesuch")}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <button type="button" className="side-panel partner-tile" onClick={() => setPartnerOpen(true)}>
+                <span className="partner-badge">{t("Partner & Werbung")}</span>
+                <Megaphone className="partner-icon" />
+                <h3>{t("Hier könnte Ihr Angebot für Familien stehen")}</h3>
+                <p>{t("Bildung, Freizeit oder Kultur in der Region – erreichen Sie Eltern genau bei der Schulwahl.")}</p>
+                <span className="partner-cta">{t("Jetzt Werbeplatz anfragen")} →</span>
+              </button>
               <div className="privacy-note">
                 <ShieldCheck />
                 <span>{t("Keine Anmeldung. Adresse wird nicht gespeichert.")}</span>
@@ -1550,6 +1535,7 @@ export function SchoolWizard() {
           </Button>
         </DialogContent>
       </Dialog>
+      <PartnerDialog open={partnerOpen} onOpenChange={setPartnerOpen} t={t} />
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} schools={catalog} t={t} />
       {printView && (
         <div className="print-view">

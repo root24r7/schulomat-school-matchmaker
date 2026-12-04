@@ -73,6 +73,17 @@ export async function listFeedback() {
   return data ?? [];
 }
 
+export async function listPartnerRequests() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("partner_requests")
+    .select("id,created_at,email,message")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error("Anfragen konnten nicht geladen werden.");
+  return data ?? [];
+}
+
 export async function saveSchoolLocation(edit: CoordinateEdit) {
   return updateSchoolLocation(edit.id, (school) => applyCoordinateEdit(school, edit));
 }

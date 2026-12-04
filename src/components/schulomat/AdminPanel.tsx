@@ -18,6 +18,7 @@ import {
   adminDeleteSchool,
   adminImportSchools,
   adminListFeedback,
+  adminListPartnerRequests,
   adminListSchools,
 } from "@/lib/schulomat/admin.functions";
 import { DeadlineAdmin } from "./DeadlineAdmin";
@@ -73,6 +74,8 @@ export function AdminPanel() {
   };
   const [geocoding, setGeocoding] = useState(false);
   const feedbackFn = useServerFn(adminListFeedback);
+  const partnerFn = useServerFn(adminListPartnerRequests);
+  const [partnerRequests, setPartnerRequests] = useState<{ id: string; created_at: string; email: string; message: string }[]>([]);
   const [feedback, setFeedback] = useState<
     { id: string; created_at: string; message: string; school_name: string | null }[]
   >([]);
@@ -96,6 +99,9 @@ export function AdminPanel() {
     void feedbackFn({ data: { pin } })
       .then(setFeedback)
       .catch(() => setFeedback([]));
+    void partnerFn({ data: { pin } })
+      .then(setPartnerRequests)
+      .catch(() => setPartnerRequests([]));
     // Monthly check: runs on the first admin visit of each month.
     const month = new Date().toISOString().slice(0, 7);
     if (localStorage.getItem("schulomat-monthly-check") !== month) {
@@ -277,6 +283,21 @@ export function AdminPanel() {
         </div>
       )}
       <DeadlineAdmin pin={pin} />
+      {partnerRequests.length > 0 && (
+        <section className="mb-8 rounded-lg border border-border p-4">
+          <h2 className="mb-2 text-lg font-bold">Werbeplatz-Anfragen</h2>
+          <ul className="grid gap-2 text-sm">
+            {partnerRequests.map((r) => (
+              <li key={r.id} className="border-b border-border pb-2">
+                <small className="text-muted-foreground">
+                  {new Date(r.created_at).toLocaleDateString("de-DE")} · <a className="underline" href={`mailto:${r.email}`}>{r.email}</a>
+                </small>
+                <p className="whitespace-pre-wrap break-words">{r.message}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {feedback.length > 0 && (
         <section className="mb-8 rounded-lg border border-border p-4">
           <h2 className="mb-2 text-lg font-bold">Gemeldete Vorschläge (unbestätigt)</h2>

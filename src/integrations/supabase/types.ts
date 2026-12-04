@@ -61,6 +61,28 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+        }
+        Relationships: []
+      }
       registration_deadlines: {
         Row: {
           level: string

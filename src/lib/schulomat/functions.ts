@@ -254,3 +254,23 @@ export const submitFeedback = createServerFn({ method: "POST" })
     if (error) throw new Error("Die Meldung konnte nicht gespeichert werden.");
     return { ok: true };
   });
+
+export const submitPartnerRequest = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        email: z.string().trim().email().max(254),
+        message: z.string().trim().min(3).max(500),
+        website: z.string().max(200).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    // Honeypot: bots fill the hidden field; pretend success and store nothing.
+    if (data.website) return { ok: true };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("partner_requests").insert({ email: data.email, message: data.message });
+    if (error) throw new Error("Die Anfrage konnte nicht gespeichert werden.");
+    // Email to PARTNER_CONTACT_EMAIL (reply-to = sender) is added once a sender domain is verified.
+    return { ok: true };
+  });

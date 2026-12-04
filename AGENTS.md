@@ -53,3 +53,4 @@ use the editor.
 - `src/data/schoolsPool.ts` defines the 16-state grouping; school rows stay in Cloud.
 - Impressum/Datenschutz are dialogs only (not in server HTML, no own URL), so the home page stays indexable.
 - Registration deadlines live in `registration_deadlines` (state+level, public SELECT, admin writes via PIN server fn); the deadline star shows only for the state detected from the confirmed address and only when a period is maintained, so no guessed deadlines appear.
+- Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Email sending is added once a sender domain is verified.

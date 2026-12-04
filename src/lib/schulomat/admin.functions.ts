@@ -8,6 +8,7 @@ import {
   insertSchools,
   listAllSchools,
   listFeedback,
+  listPartnerRequests,
   saveDeadline,
   saveSchoolLocation,
   saveSchoolCoordinates,
@@ -96,4 +97,10 @@ export const adminSaveDeadline = createServerFn({ method: "POST" })
   .handler(async ({ data: { pin: p, ...d } }) => {
     checkPin(p);
     return saveDeadline(d);
+  });
+export const adminListPartnerRequests = createServerFn({ method: "POST" })
+  .inputValidator(pinOnly)
+  .handler(async ({ data }) => {
+    checkPin(data.pin);
+    return listPartnerRequests();
   });
