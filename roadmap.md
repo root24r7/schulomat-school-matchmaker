@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] Datei-Ergänzungen: einheitliche Kästchen, Umkreis 3/5/10/20 (Standard 10), PDF-Ausfüllfelder ohne Dummy-Zeilen, Stadtteil-Hinweis nur mit belegten Daten ohne Sortiereffekt und neuer Fußtitel; 220 Tests, echte Bremer Suche, Meldeformular, Mobilansicht und einseitiges PDF geprüft.
 - [x] Auswahl und Hinweise gekürzt; Abitur-Kästchen nur für weiterführende Schulen geprüft.
 - [x] Wegzeitabfragen/-filter entfernt; Luftlinie in Ergebnis und PDF mit Umweg-Hinweis, echte Suche ohne Routing-Abfragen geprüft.
 - [x] Fehlende Schule über ein gespeichertes Meldeformular angebunden; Absenden und gespeicherten Eintrag geprüft, Prüfmeldung entfernt.

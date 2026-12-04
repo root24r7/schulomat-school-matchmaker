@@ -6,6 +6,7 @@ import {
   criterionState,
   criterionStateLabels,
   DISTANCE_NOTE,
+  ownVisitCriteria,
   type School,
   type Priorities,
 } from "@/lib/schulomat/model";
@@ -40,6 +41,7 @@ export function Comparison({
   favoritesOnly?: boolean;
 }) {
   const chosen = criteriaFor(level).filter((c) => (priorities[c.id]?.value ?? 0) > 0);
+  const ownCriteria = ownVisitCriteria(wishes);
   const group = (title: string) => (
     <tr className="group-row">
       <th colSpan={schools.length + 2}>{t(title)}</th>
@@ -117,11 +119,12 @@ export function Comparison({
             {schools.some((s) => s.building.trim()) && textRow("Gebäudezustand", "–", (s) => s.building)}
             {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", "–", (s) => s.special)}
             {group("Vor-Ort-Check")}
-            {[...wishes.filter(Boolean), "Bauchgefühl"].map((w) =>
-              textRow(w, "1–3 Sterne", () => BLANK, w === "Bauchgefühl"),
+            {textRow("Schulweg / Anfahrt vor Ort prüfen", "–", () => BLANK)}
+            {textRow("Bauchgefühl des Kindes", "1–3 Sterne", () => BLANK)}
+            {ownCriteria.length > 0 && group("Eigene Kriterien")}
+            {ownCriteria.map((wish) =>
+              textRow(wish, "1–3 Sterne", () => BLANK, false),
             )}
-            {group("Eigene Kriterien")}
-            {[1, 2, 3].map((n) => textRow(t("Eigenes Kriterium {n}", { n }), "1–3 Sterne", () => BLANK, false))}
             {textRow("Unsere Reihenfolge", "1.–3. Wunsch", () => BLANK)}
           </tbody>
         </table>

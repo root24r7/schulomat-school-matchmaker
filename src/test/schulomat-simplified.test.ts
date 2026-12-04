@@ -1,8 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { criterionState, defaultFilters, distanceKm, eligible, schoolSchema } from "@/lib/schulomat/model";
+import { criterionState, csvToSchools, defaultFilters, distanceKm, eligible, ownVisitCriteria, sameDistrict, schoolSchema, sortByDistance } from "@/lib/schulomat/model";
 import { missingSchoolSchema } from "@/lib/schulomat/feedback";
 const school = schoolSchema.parse({ id: "rule-test", name: "Test", city: "Bremen", state: "Bremen", type: "Grundschule", schulstufe: "grundschule", upper: null, private: false, source: "Test only" });
 describe("Vereinfachte Auswahl und Bewertung", () => {
+  it("adds own visit criteria only for actual entries", () => expect(ownVisitCriteria(["", "  "])).toEqual([]));
+  it("retains entered criteria without dummy rows", () => expect(ownVisitCriteria([" Schulhof ", "", "Schulhof", "Bibliothek"])).toEqual(["Schulhof", "Bibliothek"]));
+  it("marks only an explicitly matching district in the same city", () => {
+    const home = { display_name: "", addressdetails: { city: "Bremen", suburb: "Neustadt" } };
+    expect(sameDistrict({ ...school, stadtteil: " Neustadt " }, home)).toBe(true);
+    expect(sameDistrict({ ...school, stadtteil: "Neustadt", city: "Hamburg" }, home)).toBe(false);
+    expect(sameDistrict(school, home)).toBe(false);
+    expect(sameDistrict({ ...school, stadtteil: "Neustadt" }, { ...home, addressdetails: { city: "Bremen" } })).toBe(false);
+  });
+  it("does not give district matches priority over nearer schools", () => {
+    const near = { ...school, id: "near", lat: 53.01, lng: 9, stadtteil: "Anderer Stadtteil" };
+    const far = { ...school, id: "far", lat: 53.02, lng: 9, stadtteil: "Neustadt" };
+    expect(sortByDistance([far, near], { lat: 53, lng: 9 }).map((s) => s.id)).toEqual(["near", "far"]);
+  });
+  it("retains explicit district information from CSV", () => {
+    const result = csvToSchools("schul_id;name;state;city;type;source;stadtteil\ns;Schule;Bremen;Bremen;Oberschule;Amt;Neustadt", []);
+    expect(result.schools[0]?.stadtteil).toBe("Neustadt");
+  });
   it("ignores Abitur for primary schools", () => expect(eligible(school, { ...defaultFilters, level: "primary", goal: "abitur" })).toBe(true));
   it("calculates straight-line distance without transport data", () => expect(distanceKm({ lat: 53, lng: 9 }, { lat: 53.01, lng: 9 })).toBeCloseTo(1.11195, 4));
   it("classifies rating 2 as strongly met", () => expect(criterionState(2)).toBe("strong"));

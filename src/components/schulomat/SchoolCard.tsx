@@ -23,6 +23,7 @@ export function SchoolCard({
   school: s,
   distance,
   selectedRadius,
+  sameDistrict = false,
   extra,
   rank,
   priorities,
@@ -35,6 +36,7 @@ export function SchoolCard({
 }: {
   distance?: number | undefined;
   selectedRadius?: number | undefined;
+  sameDistrict?: boolean;
   school: School;
   extra: boolean;
   rank?: number | undefined;
@@ -84,6 +86,7 @@ export function SchoolCard({
         </div>
       </div>
       <h2>{s.name}</h2>
+      {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
       {distance !== undefined && <p className="mt-2 text-xs text-muted-foreground">{t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</p>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}

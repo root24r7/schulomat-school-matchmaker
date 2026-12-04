@@ -118,6 +118,7 @@ const nominatimResultSchema = z.object({
     house_number: z.string().optional(),
     postcode: z.string().optional(),
     city: z.string().optional(),
+    suburb: z.string().trim().max(200).optional(),
     town: z.string().optional(),
     village: z.string().optional(),
     municipality: z.string().optional(),

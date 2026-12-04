@@ -105,6 +105,7 @@ export const schoolSchema = z.object({
   name: z.string(),
   state: z.string(),
   city: z.string(),
+  stadtteil: z.string().trim().default(""),
   type: z.string(),
   upper: z.boolean().nullable(),
   private: z.boolean(),
@@ -148,7 +149,7 @@ export const defaultFilters: Filters = {
   neighbors: true,
   goal: "all",
   private: false,
-  radiusKm: 20,
+  radiusKm: 10,
   requiredProfiles: [],
   pinned: [],
 };
@@ -160,6 +161,9 @@ export function setPriority(priorities: Priorities, id: string, value: number): 
 }
 export function appendWish(wishes: string[]) {
   return wishes.length < 3 ? [...wishes, ""] : wishes;
+}
+export function ownVisitCriteria(wishes: string[]) {
+  return [...new Set(wishes.map((wish) => wish.trim()).filter(Boolean))];
 }
 export const neighborStates: Record<string, string[]> = {
   Bremen: ["Niedersachsen"],
@@ -246,6 +250,7 @@ export type AddressSearchResult = {
     house_number?: string | undefined;
     postcode?: string | undefined;
     city?: string | undefined;
+    suburb?: string | undefined;
     town?: string | undefined;
     village?: string | undefined;
     municipality?: string | undefined;
@@ -294,6 +299,14 @@ export function shortAddressLabel(result: AddressSearchResult) {
   const a = result.addressdetails;
   const place = a.city ?? a.town ?? a.village ?? a.municipality ?? "";
   return `${a.road ?? ""} ${a.house_number ?? ""}, ${a.postcode ?? ""} ${place}`.trim();
+}
+/** Only explicit district and city data match; this is never a ranking signal. */
+export function sameDistrict(school: School, home: AddressSearchResult | null) {
+  if (!home) return false;
+  const normalize = (value: string | undefined) => value?.trim().toLocaleLowerCase("de") ?? "";
+  const district = normalize(home.addressdetails.suburb);
+  const city = normalize(home.addressdetails.city ?? home.addressdetails.town ?? home.addressdetails.village ?? home.addressdetails.municipality);
+  return Boolean(district && city && normalize(school.stadtteil) === district && normalize(school.city) === city);
 }
 export function fastestRoute(school: School, modes: Mode[]) {
   return modes
@@ -521,6 +534,7 @@ export const csvColumns = [
   "schulstufe",
   "state",
   "city",
+  "stadtteil",
   "type",
   "upper",
   "private",
@@ -683,6 +697,7 @@ export function csvToSchools(text: string, existing: School[]) {
       name: get("name"),
       state: get("state"),
       city: get("city"),
+      stadtteil: get("stadtteil"),
       type: get("type"),
       source: get("source"),
       schulstufe: schulstufe ? schulstufe.replace("ü", "ue") : undefined,

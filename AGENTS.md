@@ -57,3 +57,4 @@ use the editor.
 - Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.
 
 - Missing-school reports use feedback.ts validation and the existing feedback function; reports never add catalog rows.
+- District labels use explicit city+district matches, never ranking; this avoids invented local advantages.

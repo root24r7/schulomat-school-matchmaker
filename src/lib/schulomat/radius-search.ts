@@ -1,9 +1,9 @@
 import { eligibleInRadius, isPrimarySchool, matchesProfiles, sortByDistance, type Filters, type School } from "./model";
 
-export const RADIUS_OPTIONS = [10, 20, 30] as const;
+export const RADIUS_OPTIONS = [3, 5, 10, 20] as const;
 export const MAX_SEARCH_RADIUS = 45;
 export function searchRadii(radius: number) {
-  return [radius, ...[20, 30, MAX_SEARCH_RADIUS].filter((next) => next > radius)];
+  return [radius, ...[5, 10, 20, 30, MAX_SEARCH_RADIUS].filter((next) => next > radius)];
 }
 export function matchesSchoolType(school: School, filters: Filters) {
   return matchesProfiles(school, filters) && isPrimarySchool(school) === (filters.level === "primary") &&

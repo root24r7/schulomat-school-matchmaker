@@ -9,15 +9,15 @@ const mk = (id: string, km: number) => schoolSchema.parse({ id, name: id, state:
 beforeEach(() => serverCalls.mockReset());
 describe("Lokale Luftlinien-Suche", () => {
   it("returns matches without invoking a route server function", () => {
-    const rows = [mk("inside", 10), mk("outer", 25)];
+    const rows = [mk("inside", 9), mk("outer", 25)];
     const { result } = renderHook(() => useRadiusSearch(rows, home, defaultFilters, false));
     expect(result.current.pending).toBe(false);
-    expect(result.current.radius).toBe(20);
+    expect(result.current.radius).toBe(10);
     expect(result.current.matches.map((school) => school.id)).toEqual(["inside"]);
     expect(serverCalls).not.toHaveBeenCalled();
   });
   it("shows pending only while the regional catalog loads", () => {
-    const rows = [mk("inside", 10)];
+    const rows = [mk("inside", 9)];
     const { result, rerender } = renderHook(({ loading }) => useRadiusSearch(rows, home, defaultFilters, loading), { initialProps: { loading: true } });
     expect(result.current.pending).toBe(true);
     expect(result.current.matches).toEqual([]);
@@ -26,9 +26,9 @@ describe("Lokale Luftlinien-Suche", () => {
     expect(result.current.matches.map((school) => school.id)).toEqual(["inside"]);
   });
   it("rechecks documented filters and expands only as needed", () => {
-    const rows = [{ ...mk("inside", 10), features: { music: 2 } }, { ...mk("outer", 25), features: { theater: 1 } }];
+    const rows = [{ ...mk("inside", 9), features: { music: 2 } }, { ...mk("outer", 25), features: { theater: 1 } }];
     const { result, rerender } = renderHook(({ filters }) => useRadiusSearch(rows, home, filters, false), { initialProps: { filters: defaultFilters } });
-    expect(result.current.radius).toBe(20);
+    expect(result.current.radius).toBe(10);
     rerender({ filters: { ...defaultFilters, requiredProfiles: ["theater"] } });
     expect(result.current.radius).toBe(30);
     expect(result.current.matches.map((school) => school.id)).toEqual(["outer"]);

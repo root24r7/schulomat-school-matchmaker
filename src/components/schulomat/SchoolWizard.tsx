@@ -42,7 +42,6 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { catalogStatesQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
@@ -71,6 +70,7 @@ import {
   distanceKm,
   isPrimarySchool,
   shortAddressLabel,
+  sameDistrict,
   stateFromAddress,
   withinRadius,
   eligibleInRadius,
@@ -723,16 +723,13 @@ export function SchoolWizard() {
                         <Info />
                         {t("Fragt beim Schulamt nach eurer zuständigen Grundschule.")}
                       </p>
-                      <div className="switch-row">
-                        <label htmlFor="private" className="field-label mb-1">
-                          {t("Privatschulen mit einbeziehen?")}
-                        </label>
-                        <Switch
-                          id="private"
+                      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
+                        <Checkbox
                           checked={filters.private}
-                          onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))}
+                          onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v === true }))}
                         />
-                      </div>
+                        {t("Privatschulen mit einbeziehen?")}
+                      </label>
                     </Section>
                   ) : (
                     <Section t={t} icon={GraduationCap} title="Schulabschluss">
@@ -741,10 +738,10 @@ export function SchoolWizard() {
                           onCheckedChange={(checked) => setFilters((f) => ({ ...f, goal: checked === true ? "abitur" : "all" }))} />
                         {t("Nur Schulen mit Abitur anzeigen")}
                       </label>
-                      <div className="switch-row">
-                        <label htmlFor="private" className="field-label mb-1">{t("Privatschulen mit einbeziehen?")}</label>
-                        <Switch id="private" checked={filters.private} onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v }))} />
-                      </div>
+                      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
+                        <Checkbox checked={filters.private} onCheckedChange={(v) => setFilters((f) => ({ ...f, private: v === true }))} />
+                        {t("Privatschulen mit einbeziehen?")}
+                      </label>
                     </Section>
                   )}
                   <Section t={t} icon={MapPin} title="Entfernung">
@@ -1049,6 +1046,7 @@ export function SchoolWizard() {
                 <SchoolCard
                   key={s.id}
                   school={s}
+                  sameDistrict={sameDistrict(s, addressResult)}
                   distance={distances[s.id]}
                   selectedRadius={filters.radiusKm}
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
@@ -1166,7 +1164,7 @@ export function SchoolWizard() {
         <div className="page-width footer-inner flex items-center justify-between">
           <span className="flex items-center gap-2">
             <Compass size={16} />
-            {t("Schul-O-Mat · Gemeinsam entscheiden.")}
+            {t("Schul-O-Mat – Finde deine Schule")}
           </span>
           <div className="flex flex-wrap items-center gap-5">
             <a

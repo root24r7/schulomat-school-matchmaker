@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Vergleicht weiterführende Schulen nach Schulweg, Abschlüssen und euren persönlichen Prioritäten. Gemeinsam entscheiden – ohne Anmeldung.",
+          "Finde deine Schule: Vergleicht Grundschulen und weiterführende Schulen nach Luftlinie, Abschlüssen und euren Wünschen – kostenlos und ohne Anmeldung.",
       },
       { property: "og:title", content: "Schul-O-Mat – Eure Wünsche. Euer Schulvergleich." },
       {

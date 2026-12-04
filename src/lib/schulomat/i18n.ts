@@ -19,6 +19,10 @@ export const locales: Record<Language, string> = {
 
 // German source text is the stable key. Each row always contains all five translations.
 const rows: [string, string, string, string, string, string][] = [
+  ["Schul-O-Mat – Finde deine Schule", "Schul-O-Mat – Find your school", "Schul-O-Mat – اعثر على مدرستك", "Schul-O-Mat – Okulunu bul", "Schul-O-Mat – Знайди свою школу", "Schul-O-Mat – Найди свою школу"],
+  ["Gleicher Stadtteil", "Same neighbourhood", "نفس الحي", "Aynı mahalle", "Той самий район", "Тот же район"],
+  ["Schulweg / Anfahrt vor Ort prüfen", "Check school journey / access on site", "تحقق من الطريق إلى المدرسة والوصول إليها ميدانياً", "Okul yolunu / ulaşımı yerinde kontrol et", "Перевірити шлях / доїзд до школи на місці", "Проверить путь / проезд к школе на месте"],
+  ["Bauchgefühl des Kindes", "Child’s gut feeling", "انطباع الطفل", "Çocuğun içgüdüsel hissi", "Внутрішнє відчуття дитини", "Интуитивное ощущение ребёнка"],
   ["Nur Schulen mit Abitur anzeigen", "Only schools offering Abitur", "فقط المدارس التي تقدم الأبيتور", "Yalnızca Abitur sunan okullar", "Лише школи з Abitur", "Только школы с Abitur"],
   ["Schulabschluss", "School qualification", "الشهادة المدرسية", "Okul diploması", "Шкільний атестат", "Школьный аттестат"],
   ["Privatschulen mit einbeziehen?", "Include private schools?", "إدراج المدارس الخاصة؟", "Özel okullar da dahil mi?", "Включити приватні школи?", "Включить частные школы?"],
