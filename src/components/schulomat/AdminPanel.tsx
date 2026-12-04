@@ -83,6 +83,8 @@ export function AdminPanel() {
   const [tableQuery, setTableQuery] = useState("");
   const [page, setPage] = useState(0);
   const [unconfirmedOnly, setUnconfirmedOnly] = useState(false);
+  const [stateFilter, setStateFilter] = useState("");
+  const [cityFilter, setCityFilter] = useState("");
   const clear = useMutation({
     mutationFn: (state?: string) => clearFn({ data: state ? { pin, state } : { pin } }),
     onSuccess: async ({ removed }, state) => {
@@ -162,7 +164,12 @@ export function AdminPanel() {
   }
 
   const unconfirmed = (schools ?? []).filter(hasUnconfirmedCoordinates);
-  const filteredRows = filterAdminSchools(unconfirmedOnly ? unconfirmed : schools ?? [], tableQuery);
+  const unconfirmedStates = [...new Set(unconfirmed.map((s) => s.state))].sort((a, b) => a.localeCompare(b, "de"));
+  const regionRows = unconfirmedOnly
+    ? unconfirmed.filter((s) => (!stateFilter || s.state === stateFilter) &&
+        (!cityFilter.trim() || s.city.toLocaleLowerCase("de").includes(cityFilter.trim().toLocaleLowerCase("de"))))
+    : schools ?? [];
+  const filteredRows = filterAdminSchools(regionRows, tableQuery);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / ADMIN_PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pageRows = filteredRows.slice(safePage * ADMIN_PAGE_SIZE, (safePage + 1) * ADMIN_PAGE_SIZE);
@@ -335,6 +342,29 @@ export function AdminPanel() {
           Nächste Seite
         </Button>
       </div>
+      {unconfirmedOnly && (
+        <div className="mb-4 grid gap-3 rounded-lg border border-border p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <select className="field max-w-xs" aria-label="Bundesland filtern" value={stateFilter} onChange={(e) => { setStateFilter(e.target.value); setPage(0); }}>
+              <option value="">Alle Bundesländer</option>
+              {unconfirmedStates.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+            <input className="field max-w-xs" aria-label="Ort filtern" placeholder="Ort filtern…" value={cityFilter} onChange={(e) => { setCityFilter(e.target.value); setPage(0); }} />
+            <span className="text-sm font-semibold" role="status">{filteredRows.length.toLocaleString("de-DE")} offene Schulen in dieser Auswahl</span>
+          </div>
+          <GeocodeControl
+            label="Stapel-Prüfung für gefilterte Schulen starten"
+            disabled={upload.isPending || geocoding}
+            pin={pin}
+            schools={filteredRows}
+            onSchool={(school) => {
+              setSchools((rows) => rows?.map((row) => row.id === school.id ? school : row) ?? null);
+              void queryClient.invalidateQueries({ queryKey: ["schools"] });
+            }}
+            onRunning={setGeocoding}
+          />
+        </div>
+      )}
       {unconfirmedOnly ? (
         <div className="grid gap-4">
           {pageRows.map((school) => <div key={school.id} className="grid gap-2"><SchoolLocationEditor key={school.id} school={school} pin={pin} disabled={upload.isPending || geocoding} onRunning={setGeocoding} onSchool={(updated) => {

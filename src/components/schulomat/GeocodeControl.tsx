@@ -7,8 +7,8 @@ import { adminGeocode } from "@/lib/schulomat/admin.functions";
 import { coordinateStats, NOMINATIM_PAUSE_MS, shouldGeocode } from "@/lib/schulomat/geocoding";
 import type { School } from "@/lib/schulomat/model";
 
-export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = false }: {
-  pin: string; schools: School[]; onSchool: (school: School) => void; onRunning: (running: boolean) => void; disabled?: boolean;
+export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = false, label = "Straßen-Koordinaten prüfen & aktualisieren" }: {
+  label?: string; pin: string; schools: School[]; onSchool: (school: School) => void; onRunning: (running: boolean) => void; disabled?: boolean;
 }) {
   const geocode = useServerFn(adminGeocode);
   const cancelled = useRef(false);
@@ -70,7 +70,7 @@ export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = f
     <div className="min-w-0 flex-1 basis-full">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" className="h-auto min-h-11 whitespace-normal text-left" disabled={disabled || running || stats.ready === 0} onClick={() => void run()}>
-          <MapPin className="shrink-0" /> Straßen-Koordinaten prüfen & aktualisieren
+          <MapPin className="shrink-0" /> {label}
         </Button>
         {running && <Button variant="outline" onClick={() => { cancelled.current = true; setStatus("Abbruch nach der laufenden Anfrage …"); }}><Square /> Abbrechen</Button>}
       </div>
