@@ -57,3 +57,4 @@ use the editor.
 - Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.
 
 - See src/lib/AGENTS.md for report, district and sitemap rules.
+- Print criteria use printCriterion for missing-only handwritten fields; notes never change catalog data or scoring.

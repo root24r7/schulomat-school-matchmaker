@@ -364,6 +364,11 @@ export function criterionState(value: number | undefined): CriterionState {
   if (value >= 1) return "partial";
   return "unmet";
 }
+/** Handwritten visit notes never become catalog values or matching scores. */
+export function printCriterion(value: number | undefined) {
+  const state = criterionState(value);
+  return { state, selfFill: state === "unknown" };
+}
 export const criterionStateLabels: Record<CriterionState, string> = {
   strong: "Stark erfüllt", partial: "Teilweise", unknown: "Keine Angabe", unmet: "Nicht erfüllt",
 };

@@ -19,6 +19,7 @@ export const locales: Record<Language, string> = {
 
 // German source text is the stable key. Each row always contains all five translations.
 const rows: [string, string, string, string, string, string][] = [
+  ["Vor Ort ergänzen:", "Fill in during your visit:", "أكمل أثناء الزيارة:", "Ziyarette doldurun:", "Доповніть під час візиту:", "Дополните при посещении:"],
   ["Adresse wird geprüft …", "Checking address …", "جارٍ التحقق من العنوان …", "Adres kontrol ediliyor …", "Перевіряємо адресу …", "Проверяем адрес …"],
   ["Deine E-Mail-Adresse", "Your email address", "بريدك الإلكتروني", "E-posta adresin", "Ваша електронна адреса", "Ваш адрес электронной почты"],
   ["Name und Ort der Schule nennen; E-Mail nur für Rückfragen.", "Include the school name and town; email is for follow-up questions only.", "اذكر اسم المدرسة والمدينة؛ البريد للاستفسارات فقط.", "Okulun adını ve şehrini yaz; e-posta yalnızca sorular için.", "Вкажіть назву школи та місто; пошта лише для уточнень.", "Укажите название школы и город; почта только для уточнений."],

@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] PDF: fehlende gewählte Kriterien mit Vor-Ort-Ausfüllzeile, Farben/Punkte unverändert; 261 Tests und echte Suche mit allen 13 Kriterien/25 Schreibfeldern auf einer A4-Seite geprüft.
 - [x] Handyansicht (360/390/430 px), vier Umkreisbuttons, Warnungen/Warteanzeige, Bewertungspunkte, Schulmeldung mit E-Mail-Pflicht/Honeypot/30-s-Limit, Browser-Zurück-Warnung und Sitemap-Datum geprüft; 238 Tests, echter Versand bestätigt, Prüfmeldung entfernt.
 - [x] Datei-Ergänzungen: einheitliche Kästchen, Umkreis 3/5/10/20 (Standard 10), PDF-Ausfüllfelder ohne Dummy-Zeilen, Stadtteil-Hinweis nur mit belegten Daten ohne Sortiereffekt und neuer Fußtitel; 220 Tests, echte Bremer Suche, Meldeformular, Mobilansicht und einseitiges PDF geprüft.
 - [x] Auswahl und Hinweise gekürzt; Abitur-Kästchen nur für weiterführende Schulen geprüft.

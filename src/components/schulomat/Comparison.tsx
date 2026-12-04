@@ -3,7 +3,7 @@ import {
   criteriaFor,
   PROFILE_DATA_NOTE,
   type Level,
-  criterionState,
+  printCriterion,
   criterionStateLabels,
   DISTANCE_NOTE,
   ownVisitCriteria,
@@ -99,11 +99,18 @@ export function Comparison({
                 <th>{t(c.label)}</th>
                 <td>{t(priorities[c.id]?.value === 2 ? "Sehr wichtig" : "Etwas wichtig")}</td>
                 {schools.map((s) => {
-                  const state = criterionState(s.features[c.id]);
+                  const { state, selfFill } = printCriterion(s.features[c.id]);
                   return (
                     <td key={s.id} className={`note-cell criterion-${state}`}>
-                      <CriterionDots state={state} />{" "}
-                      {t(criterionStateLabels[state])}
+                      {selfFill ? (
+                        <div className="criterion-self-fill">
+                          <CriterionDots state={state} />
+                          <span>{t("Vor Ort ergänzen:")}</span>
+                          <span className="criterion-write-line" aria-hidden="true" />
+                        </div>
+                      ) : (
+                        <><CriterionDots state={state} />{" "}{t(criterionStateLabels[state])}</>
+                      )}
                     </td>
                   );
                 })}

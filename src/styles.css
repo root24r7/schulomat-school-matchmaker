@@ -741,6 +741,8 @@ button {
 .dot-yellow { background: #e8b923; }
 .dot-grey { background: #b5b5b5; }
 .compare-table td.note-cell { height: 46px; vertical-align: top; }
+.criterion-self-fill { display: flex; align-items: flex-end; gap: 4px; font-size: 10px; }
+.criterion-write-line { display: block; flex: 1; min-width: 20px; height: 18px; border-bottom: 1px solid currentColor; }
 .result-tabs {
   display: flex;
   gap: 6px;
@@ -1038,24 +1040,33 @@ button {
   }
   .compare-table {
     font-size: 7pt;
+    line-height: 1.2;
     table-layout: fixed;
   }
   .compare-table th,
   .compare-table td {
     min-width: 0;
-    padding: 4px;
+    padding: 2px 4px;
     overflow-wrap: anywhere;
   }
   .compare-table td.note-cell {
-    height: 28px;
+    height: 18px;
   }
+  .criterion-self-fill { font-size: 6pt; }
+  .criterion-write-line { flex: 1; min-width: 5mm; height: 4mm; }
+  .print-sheet > p, .print-sheet > div.mb-3 { margin-bottom: 4px; line-height: 1.2; }
+  .print-sheet > h2 { font-size: 14pt; line-height: 1.2; }
   .print-sheet .criterion-field {
-    padding: 4px 7px;
+    padding: 2px 7px;
   }
+  .print-sheet .rank-badge { padding: 2px 6px; font-size: 7pt; }
+  .print-sheet .group-row th { font-size: 7pt; }
   .print-footer {
-    margin-top: 12px;
-    padding-top: 10px;
+    margin-top: 8px;
+    padding-top: 0;
   }
+  .print-footer svg { width: 48px; height: 48px; }
+  .print-footer p { font-size: 7pt; line-height: 1.2; }
   * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
