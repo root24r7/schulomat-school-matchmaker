@@ -1,5 +1,5 @@
 function normalized(value: string | null | undefined) {
-  return (value ?? "").trim().toLocaleLowerCase("de").normalize("NFKD").replace(/\p{M}/gu, "");
+  return (value ?? "").trim().toLocaleLowerCase("de").normalize("NFKD").replace(/\p{M}/gu, "").replace(/traeger/g, "trager").replace(/ergaenzungsschule/g, "erganzungsschule");
 }
 
 /** Only explicit ownership labels count; pedagogy and free learning are not ownership. */
@@ -12,7 +12,8 @@ function privateLabel(value: string | null | undefined) {
 
 export function privateCsvFlag(value: string | null | undefined) {
   const text = normalized(value);
-  return ["ja", "true", "yes", "1", "x", "privat", "private", "frei", "freie", "kirchlich", "katholisch", "evangelisch"].includes(text) || privateLabel(value);
+  return ["ja", "true", "yes", "1", "x", "privat", "private", "frei", "freie", "kirchlich", "katholisch", "evangelisch"].includes(text) ||
+    /^(?:kirchlich|katholisch|evangelisch)[ernms]?(?:\s+tragerschaft)?$/.test(text) || privateLabel(value);
 }
 
 export function isPrivateSchool(school: {

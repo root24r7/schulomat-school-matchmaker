@@ -4,7 +4,7 @@ import { SchoolWizard } from "@/components/schulomat/SchoolWizard";
 
 export const Route = createFileRoute("/")({
   // Significant homepage content update requested on this date, not a build timestamp.
-  staticData: { sitemap: true, sitemapLastmod: "2026-12-04" },
+  staticData: { sitemap: true, sitemapLastmod: "2026-12-05" },
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogStatesQuery),
   head: () => ({
     meta: [

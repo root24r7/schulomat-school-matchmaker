@@ -14,6 +14,7 @@ describe("Explicit private/free ownership labels", () => {
     { private: true }, { type: "Privates Gymnasium" }, { type: "Private Grundschule" }, { type: "Privatschule (Oberschule)" },
     { name: "Freie Schule Bremen" }, { name: "Freie Waldorfschule" }, { special: "Freie Trägerschaft (Ersatzschule) · Evangelische Trägerschaft" },
     { special: "Staatlich anerkannte Privatschule" }, { traegerschaft: "kirchlich" }, { traegerschaft: "in freier Trägerschaft" },
+    { traegerschaft: "in freier Traegerschaft" }, { traegerschaft: "Evangelische Trägerschaft" },
   ])("recognizes explicit marker %j despite a false legacy flag", (marker) => expect(isPrivateSchool({ ...privateSchool, type: "Gymnasium", special: "", ...marker })).toBe(true));
   it.each(["Freies Lernen", "Montessori-Pädagogik", "Evangelischer Religionsunterricht", "Keine Privatschule", "Private Spenden für den Schulgarten"]) ("does not infer ownership from %s", (special) => expect(isPrivateSchool(make({ special }))).toBe(false));
   it.each(["ja", "true", "YES", "1", "x", "privat", "in freier Trägerschaft"]) ("recognizes CSV private value %s", (value) => expect(privateCsvFlag(value)).toBe(true));

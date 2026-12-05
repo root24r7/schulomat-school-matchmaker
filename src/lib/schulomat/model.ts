@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isPrivateSchool, privateCsvFlag } from "./private-schools";
+import type { PreferredProfileId } from "./preferred-profiles";
 
 export const states = [
   "Baden-Württemberg",
@@ -144,6 +145,7 @@ export type Filters = {
   private: boolean;
   radiusKm: number;
   requiredProfiles: ProfileId[];
+  preferredProfiles?: PreferredProfileId[];
   pinned: string[];
 };
 export const defaultFilters: Filters = {
@@ -154,6 +156,7 @@ export const defaultFilters: Filters = {
   private: false,
   radiusKm: 10,
   requiredProfiles: [],
+  preferredProfiles: [],
   pinned: [],
 };
 export function initialPriorities(level: Level = "secondary"): Priorities {
@@ -565,7 +568,7 @@ export const extraCsvColumns = [
 export function csvFeatureValue(value: string): number | undefined {
   const normalized = value.trim().toLocaleLowerCase("de");
   if (["0", "1", "2"].includes(normalized)) return Number(normalized);
-  if (["ja", "true", "yes"].includes(normalized)) return 2;
+  if (["ja", "true", "yes", "stark", "stark erfüllt", "strong"].includes(normalized)) return 2;
   if (["nein", "false", "no"].includes(normalized)) return 0;
   if (["teilweise", "partial"].includes(normalized)) return 1;
   return undefined;
@@ -612,7 +615,7 @@ export function schoolsToCsv(schools: School[]) {
         if (c === "gebaeudezustand") return esc(s.building);
         if (c === "besonderheiten") return esc(s.special);
         const criterion = csvCriterionColumns[c];
-        if (criterion) return esc(s.criterion_details[c] ?? s.features[criterion]);
+        if (criterion) return esc(s.features[criterion] ?? s.criterion_details[c]);
         if (c.startsWith("zeit_")) return esc(s.times[c.slice(5)]);
         if (c === "oekologisch_nachhaltig") return esc(s.features["eco"]);
         if (c === "features") {

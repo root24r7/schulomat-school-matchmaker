@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { deadlinesQuery } from "@/lib/schulomat/queries";
 import {
   deadlineFor,
@@ -25,16 +26,15 @@ export function DeadlineStar({
   linkOnly?: boolean;
 }) {
   const { data: list = [] } = useQuery(deadlinesQuery);
-  const [open, setOpen] = useState(false);
   const [guide, setGuide] = useState(false);
   const state = stateFromAddress(address);
   const deadline = deadlineFor(list, state, level);
   if (!deadline || !state) return null;
   const steps = deadlineSteps(deadline);
   const guideLink = steps.length > 0 && (
-    <button type="button" className="text-sm text-primary underline" onClick={() => setGuide(true)}>
+    <Button variant="link" className="h-auto whitespace-normal px-0 text-start text-sm" onClick={() => setGuide(true)}>
       {t("Nicht sicher, wie die Anmeldung abläuft? Hier klicken")}
-    </button>
+    </Button>
   );
   const dialog = (
     <Dialog open={guide} onOpenChange={setGuide}>
@@ -57,25 +57,14 @@ export function DeadlineStar({
       </div>
     );
   return (
-    <div className="no-print mb-5 flex justify-end">
-      <div className="max-w-md rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm">
-        <button
-          type="button"
-          aria-expanded={open}
-          className="flex items-center gap-2 text-start font-semibold text-warning"
-          onClick={() => setOpen((o) => !o)}
-        >
+    <section aria-label={t("Anmeldung in {state}", { state })} className="no-print mb-5 border-s-4 border-warning bg-warning-soft p-4 text-sm">
+        <h2 className="flex items-center gap-2 font-semibold text-warning">
           <Star size={18} className="shrink-0 fill-current" />
-          {t("Frist-Check für {state}: Denk an den Anmeldeschluss!", { state })}
-        </button>
-        {open && (
-          <div className="mt-2 grid gap-2">
-            <p>{t(deadline.period)}</p>
-            {guideLink}
-          </div>
-        )}
-      </div>
+          {t("Anmeldung in {state}", { state })}
+        </h2>
+        <p className="mt-2 whitespace-pre-line leading-relaxed">{t(deadline.period)}</p>
+        {guideLink && <div className="mt-2">{guideLink}</div>}
       {dialog}
-    </div>
+    </section>
   );
 }

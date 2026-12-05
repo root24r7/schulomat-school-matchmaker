@@ -44,6 +44,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { isPrivateSchool } from "@/lib/schulomat/private-schools";
+import { preferredProfileOptions } from "@/lib/schulomat/preferred-profiles";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { catalogStatesQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
 import {
@@ -332,7 +333,7 @@ export function SchoolWizard() {
     () => selectSchools(matching, schools, extraIds, filters.private),
     [matching, schools, extraIds, filters.private],
   );
-  const favoriteSchools = homePoint ? schools.filter((school) => favoriteIds.includes(school.id) && eligibleInRadius(school, filters, homePoint)) : [];
+  const favoriteSchools = homePoint ? matchesAtRadius(schools.filter((school) => favoriteIds.includes(school.id)), filters, homePoint, filters.radiusKm) : [];
   const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
   const visibleSchools = favoritesOnly ? favoriteSchools : selection.all;
   function toggleSavedSchool(id: string) {
@@ -383,7 +384,7 @@ export function SchoolWizard() {
   }
   function chooseLevel(level: Level) {
     if (level === filters.level) return;
-    setFilters((f) => ({ ...f, level, goal: "all", pinned: [], requiredProfiles: [] }));
+    setFilters((f) => ({ ...f, level, goal: "all", pinned: [], requiredProfiles: [], preferredProfiles: [] }));
     updatePriorities(initialPriorities(level));
     setExtraIds([]);
     setFavoritesOnly(false);
@@ -868,6 +869,22 @@ export function SchoolWizard() {
                   ))}
                   {filters.level === "secondary" && (
                     <section className="mt-5 border-t border-border pt-5">
+                      <h2 className="text-base font-bold">{t("Schwerpunkte bevorzugen")}</h2>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {preferredProfileOptions.map(({ id, label }) => (
+                          <label key={id} className="flex min-w-0 items-start gap-2 text-sm">
+                            <Checkbox className="mt-0.5 shrink-0" checked={filters.preferredProfiles?.includes(id) ?? false}
+                              onCheckedChange={(checked) => setFilters((current) => ({ ...current, preferredProfiles: checked === true
+                                ? [...(current.preferredProfiles ?? []).filter((item) => item !== id), id]
+                                : (current.preferredProfiles ?? []).filter((item) => item !== id) }))} />
+                            <span>{t(label)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                  {filters.level === "secondary" && (
+                    <section className="mt-5 border-t border-border pt-5">
                       <h2 className="text-base font-bold">{t("Nur Schulen mit dokumentiertem Angebot")}</h2>
                       <p className="mt-2 text-xs text-muted-foreground">{t(PROFILE_FILTER_NOTE)}</p>
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1087,6 +1104,7 @@ export function SchoolWizard() {
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
                   rank={favoritesOnly ? undefined : rankOf(s.id)}
                   priorities={priorities}
+                  preferredProfiles={filters.level === "secondary" ? filters.preferredProfiles ?? [] : []}
                   favorite={favoriteIds.includes(s.id)}
                   favoriteDisabled={favoriteIds.length >= MAX_FAVORITES}
                   onToggleFavorite={() => toggleSavedSchool(s.id)}

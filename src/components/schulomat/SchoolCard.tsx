@@ -20,6 +20,7 @@ import {
 import type { Translator } from "@/lib/schulomat/i18n";
 import { CriterionDots } from "./CriterionDots";
 import { verifiedSchoolWebsite } from "@/lib/schulomat/school-website";
+import { preferredProfileHits, type PreferredProfileId } from "@/lib/schulomat/preferred-profiles";
 
 export function SchoolCard({
   school: s,
@@ -29,6 +30,7 @@ export function SchoolCard({
   extra,
   rank,
   priorities,
+  preferredProfiles = [],
   onRemove,
   favorite,
   favoriteDisabled,
@@ -43,6 +45,7 @@ export function SchoolCard({
   extra: boolean;
   rank?: number | undefined;
   priorities: Priorities;
+  preferredProfiles?: PreferredProfileId[];
   onRemove: () => void;
   favorite: boolean;
   favoriteDisabled: boolean;
@@ -51,6 +54,7 @@ export function SchoolCard({
   locale: string;
 }) {
   const website = verifiedSchoolWebsite(s);
+  const hits = preferredProfileHits(s, preferredProfiles);
   const chosen = criteriaFor(isPrimarySchool(s) ? "primary" : "secondary").filter((criterion) =>
     (priorities[criterion.id]?.value ?? 0) > 0 ||
     (profileCriteria.some(([id]) => id === criterion.id) && (s.features[criterion.id] ?? 0) > 0),
@@ -89,6 +93,9 @@ export function SchoolCard({
         </div>
       </div>
       <h2>{s.name}</h2>
+      {hits.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{hits.map(({ id, badge }) => (
+        <span key={id} className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground"><CheckCircle2 size={14} />{t(badge)}</span>
+      ))}</div>}
       {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
       {distance !== undefined && <p className="mt-2 text-xs text-muted-foreground">{t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</p>}

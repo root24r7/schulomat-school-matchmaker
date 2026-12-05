@@ -7,7 +7,7 @@ import { isSitemapRouteIncluded, sitemapStaticEntries, sitemapStaticPaths, sitem
 describe("Public sitemap", () => {
   it("uses the maintained homepage content-change date, not generation time", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    expect(sitemapStaticEntries(router)).toEqual([{ path: "/", lastmod: "2026-12-04" }]);
+    expect(sitemapStaticEntries(router)).toEqual([{ path: "/", lastmod: "2026-12-05" }]);
   });
   it("lists only the public homepage, excluding administration and platform endpoints", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });

@@ -19,6 +19,14 @@ export const locales: Record<Language, string> = {
 
 // German source text is the stable key. Each row always contains all five translations.
 const rows: [string, string, string, string, string, string][] = [
+  ["Schwerpunkte bevorzugen", "Prefer school specialisms", "تفضيل التخصصات المدرسية", "Okul alanlarına öncelik ver", "Надавати перевагу напрямам", "Предпочтительные направления"],
+  ["MINT bevorzugen", "Prefer STEM", "تفضيل العلوم والتقنية", "STEM’e öncelik ver", "Надавати перевагу STEM", "Предпочитать STEM"],
+  ["Sport bevorzugen", "Prefer sport", "تفضيل الرياضة", "Spora öncelik ver", "Надавати перевагу спорту", "Предпочитать спорт"],
+  ["Kunst & Kreativität bevorzugen", "Prefer art & creativity", "تفضيل الفن والإبداع", "Sanat ve yaratıcılığa öncelik ver", "Надавати перевагу мистецтву й творчості", "Предпочитать искусство и творчество"],
+  ["MINT-Treffer", "STEM match", "تطابق في العلوم والتقنية", "STEM eşleşmesi", "Збіг STEM", "Совпадение STEM"],
+  ["Sport-Treffer", "Sport match", "تطابق في الرياضة", "Spor eşleşmesi", "Збіг спорту", "Совпадение спорта"],
+  ["Kunst-Treffer", "Art match", "تطابق في الفن", "Sanat eşleşmesi", "Збіг мистецтва", "Совпадение искусства"],
+  ["Anmeldung in {state}", "School registration in {state}", "التسجيل المدرسي في {state}", "{state} okul kaydı", "Запис до школи: {state}", "Запись в школу: {state}"],
   ["Vorname oder Spitzname des Kindes (optional)", "Child’s first name or nickname (optional)", "اسم الطفل أو لقبه (اختياري)", "Çocuğun adı veya takma adı (isteğe bağlı)", "Ім’я або прізвисько дитини (необов’язково)", "Имя или прозвище ребёнка (необязательно)"],
   ["{name} · Bauchgefühl", "{name} · Gut feeling", "{name} · الانطباع", "{name} · İçgüdüsel his", "{name} · Внутрішнє відчуття", "{name} · Интуитивное ощущение"],
   ["Adresse, Ort oder PLZ", "Address, town or postcode", "العنوان أو المدينة أو الرمز البريدي", "Adres, şehir veya posta kodu", "Адреса, місто або поштовий індекс", "Адрес, город или почтовый индекс"],

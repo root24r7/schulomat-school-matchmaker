@@ -1,4 +1,7 @@
 # Schul-O-Mat
+- [ ] Getrennte Schwerpunktwerte MINT/Sport/Kunst im Import/Export verlustfrei halten, „stark“ unterstützen und echte Bundesland-CSVs ohne erfundene Einzelwerte bereitstellen.
+- [ ] Optionale, standardmäßig ausgeschaltete Schwerpunkt-Bevorzugung mit Treffer-Badges, ohne Ausschluss unbekannter Werte; Rangfolge/Radius und Tests prüfen.
+- [ ] Gepflegte weiterführende Bundesland-Fristen unmittelbar sichtbar zeigen, leere/Grundschul-Fristen auslassen und echten Ablauf prüfen.
 - [ ] Privatschulen/freie Trägerschaft standardmäßig strikt ausschließen, Datenkennzeichnungen prüfen und sämtliche Ergebnis-/Wunsch-/Merklistenpfade mit Tests absichern.
 - [ ] Vorhandene CSV-Schuldaten und Import/Bewertung nur lesen: Spalten, 1–2 echte Beispiele und MINT/Sport/Kunst-Zuordnung kurz erklären; keine Änderungen für diese Analyse.
 - [ ] Bewertungsfarben: fehlende Angaben grau, starkes Grün sanfter; echte Ergebnisse/PDF und Tests prüfen, Merklisten-Speicherung erklären.
