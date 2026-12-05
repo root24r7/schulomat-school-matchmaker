@@ -1,4 +1,5 @@
 # Feature boundaries
+- Address-based eligibility preserves the state boundary even for pins/favorites; a new confirmed location resets neighbor inclusion, and the result-end action enables adjacent states locally so no extra catalog request is needed.
 - Missing-school reports validate email and 300-character text, use a honeypot and a 30-second sender cooldown, store sender metadata in protected feedback, and send only the fixed missing-school template; this avoids public catalog writes and arbitrary email relays.
 - District labels use explicit city+district matches without ranking changes, avoiding invented local advantages.
 - Sitemap paths derive from explicit route decisions, excluding private pages; lastmod is a maintained page-content date, never build time.

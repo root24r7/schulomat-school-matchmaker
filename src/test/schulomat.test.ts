@@ -31,7 +31,7 @@ describe("Schulomat – Regeln", () => {
       "Mensa",
     ]));
   it("starts in Bremen", () => expect(defaultFilters.state).toBe("Bremen"));
-  it("includes neighboring states by default", () => expect(defaultFilters.neighbors).toBe(true));
+  it("excludes neighboring states by default", () => expect(defaultFilters.neighbors).toBe(false));
   it("excludes private schools by default, even if pinned", () =>
     expect(eligible({ ...school, private: true }, { ...defaultFilters, pinned: ["a"] })).toBe(
       false,
@@ -56,7 +56,7 @@ describe("Schulomat – Regeln", () => {
     expect(eligible({ ...school, times: { bike: 180 } }, defaultFilters)).toBe(true);
   });
   it("neighbor checkbox controls neighboring-state schools", () => {
-    expect(eligible({ ...school, state: "Niedersachsen" }, defaultFilters)).toBe(true);
+    expect(eligible({ ...school, state: "Niedersachsen" }, { ...defaultFilters, neighbors: true })).toBe(true);
     expect(
       eligible({ ...school, state: "Niedersachsen" }, { ...defaultFilters, neighbors: false }),
     ).toBe(false);

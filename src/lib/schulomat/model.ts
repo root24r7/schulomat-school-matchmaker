@@ -85,6 +85,7 @@ export const primaryCriterionGroups = [
   },
 ] as const;
 export const criterionInfo: Record<string, string> = {
+  mint: "MINT steht für Mathematik, Informatik, Naturwissenschaften und Technik (z. B. Programmieren, Robotik, Experimente und Technik).",
   eco: "Zum Beispiel Schulgarten, regionale Mensa oder Müllvermeidung.",
   safeWay: "Wenig Hauptstraßen, Zebrastreifen/Ampeln, kurze Wege.",
   care: "Inklusive Ferienbetreuung.",
@@ -178,7 +179,7 @@ export type Filters = {
 export const defaultFilters: Filters = {
   level: "secondary",
   state: "Bremen",
-  neighbors: true,
+  neighbors: false,
   goal: "all",
   private: false,
   radiusKm: 10,
@@ -432,14 +433,14 @@ export function withinRadius(
     distanceKm(home, { lat: school.lat, lng: school.lng }) <= radiusKm
   );
 }
-/** Address mode: radius is a hard filter; state borders and pinned schools never override it. */
+/** Address mode keeps both radius and state eligibility hard, even for favorites/pins. */
 export function eligibleInRadius(
   school: School,
   filters: Filters,
   home: { lat: number; lng: number },
 ) {
   if (!withinRadius(school, home, filters.radiusKm)) return false;
-  return eligible(school, { ...filters, state: school.state, neighbors: false, pinned: [] });
+  return eligible(school, { ...filters, pinned: [] });
 }
 export const DISTANCE_NOTE = "Luftlinie: Straßen, Brücken und Flüsse können den tatsächlichen Weg verlängern.";
 export type CriterionState = "strong" | "partial" | "unknown" | "unmet";

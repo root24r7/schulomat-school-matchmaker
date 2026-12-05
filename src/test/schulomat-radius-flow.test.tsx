@@ -5,7 +5,7 @@ const { serverCalls } = vi.hoisted(() => ({ serverCalls: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: serverCalls }));
 import { useRadiusSearch } from "@/hooks/use-radius-search";
 const home = { lat: 53, lng: 9 };
-const mk = (id: string, km: number) => schoolSchema.parse({ id, name: id, state: "Niedersachsen", city: "Ort", type: "Oberschule", upper: true, private: false, source: "Test only", lat: 53 + km / 111.195, lng: 9 });
+const mk = (id: string, km: number) => schoolSchema.parse({ id, name: id, state: "Bremen", city: "Ort", type: "Oberschule", upper: true, private: false, source: "Test only", lat: 53 + km / 111.195, lng: 9 });
 beforeEach(() => serverCalls.mockReset());
 describe("Lokale Luftlinien-Suche", () => {
   it("returns matches without invoking a route server function", () => {

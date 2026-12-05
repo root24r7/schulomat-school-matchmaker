@@ -41,9 +41,10 @@ describe("Runde 8 – strenger Umkreis", () => {
     const far = { ...mk("far", 53.2, 8.9), id: "far" };
     expect(eligibleInRadius(far, { ...defaultFilters, radiusKm: 3, pinned: ["far"] }, home)).toBe(false);
   });
-  it("uses distance rather than a state border in address mode", () => {
+  it("keeps the state border until neighboring states are enabled", () => {
     const acrossBorder = { ...mk("border"), state: "Niedersachsen" };
-    expect(eligibleInRadius(acrossBorder, { ...defaultFilters, neighbors: false }, home)).toBe(true);
+    expect(eligibleInRadius(acrossBorder, { ...defaultFilters, neighbors: false }, home)).toBe(false);
+    expect(eligibleInRadius(acrossBorder, { ...defaultFilters, neighbors: true }, home)).toBe(true);
   });
 });
 

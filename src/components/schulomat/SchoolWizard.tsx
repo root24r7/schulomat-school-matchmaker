@@ -51,6 +51,7 @@ import {
 import {
   appendWish,
   groupsFor,
+  criterionInfo,
   mealCriteria,
   selectedCriterionIds,
   toggleCriterion,
@@ -290,8 +291,8 @@ export function SchoolWizard() {
     enableBeforeUnload: hasUnsavedInput,
   });
   const selection = useMemo(
-    () => selectSchools(matching, schools, extraIds, filters.private),
-    [matching, schools, extraIds, filters.private],
+    () => selectSchools(matching, schools.filter((school) => school.state === filters.state), extraIds, filters.private),
+    [matching, schools, extraIds, filters.private, filters.state],
   );
   const favoriteSchools = homePoint ? matchesAtRadius(schools.filter((school) => favoriteIds.includes(school.id)), searchFilters, homePoint, filters.radiusKm) : [];
   const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
@@ -381,7 +382,7 @@ export function SchoolWizard() {
     setAddress(result.display_name);
     setExtraIds([]);
     const detectedState = stateFromAddress(result);
-    if (detectedState) setFilters((current) => ({ ...current, state: detectedState }));
+    setFilters((current) => ({ ...current, state: detectedState ?? "", neighbors: false }));
     setAddressOptions([]);
   }
   const headings =
@@ -704,6 +705,7 @@ export function SchoolWizard() {
                               <Checkbox checked={enabled} aria-label={t(label)} onCheckedChange={(checked) => updatePriorities((p) => toggleCriterion(p, id, checked === true))} />
                             </span>
                           </label>
+                          {id === "mint" && <p className="field-note px-2 pb-3"><Info className="shrink-0" aria-hidden />{t(criterionInfo["mint"] ?? "")}</p>}
                           {isMeal && enabled && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 px-2">
                             {mealCriteria.map(([mealId, mealLabel]) => <label key={mealId} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                               <Checkbox checked={(priorities[mealId]?.value ?? 0) > 0} aria-label={t(mealLabel)} onCheckedChange={(checked) => updatePriorities((p) => toggleCriterion(p, mealId, checked === true))} />
@@ -927,6 +929,16 @@ export function SchoolWizard() {
                 />
               ))}
             </div>
+            {!filters.neighbors ? (
+              <div className="my-5 no-print">
+                <Button variant="outline" className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-left sm:w-auto"
+                  disabled={resultsWorking || !homeState}
+                  onClick={() => setFilters((current) => ({ ...current, neighbors: true }))}>
+                  <MapPin className="shrink-0" aria-hidden />
+                  {t("Zeige auch Schulen aus angrenzenden Bundesländern an")}
+                </Button>
+              </div>
+            ) : <p className="my-5 text-sm text-muted-foreground" role="status">{t("Angrenzende Bundesländer werden im Umkreis mit einbezogen.")}</p>}
             <div className="mb-4 flex justify-end">
               <Button variant="ghost" size="sm" onClick={() => setFeedbackOpen(true)}>
                 <MessageSquareWarning />

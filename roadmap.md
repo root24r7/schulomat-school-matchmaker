@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [x] Harte Bundeslandgrenze mit Freigabe am Ergebnisende; Nachbarländer lokal nach Wunsch/Entfernung einsortiert. Fehlende Mensa-Spezialdaten bleiben Keine Angabe ohne Wertung, MINT direkt erklärt; 505 Tests und echte Handy-Suche Bremen/Huchting → Stuhr plus Druck geprüft.
 - [x] Rückmeldung zur alten Dreifach-Auswahl erneut geprüft: 12 Hauptpunkte starten auf Nein; MINT per Kästchen auf Ja geschaltet, kein Egal/Etwas/Sehr wichtig im aktuellen Auswahlbereich.
 - [x] Neuer Anhang: CSV-Normalisierung/Prüfvorschau mit manueller Korrektur und nachvollziehbarer Schwerpunktpflege; Ranking begründen, Performance optimieren, Druckspalten/Tastaturbedienung/Datenschutz prüfen.
 - [x] Spamschutz gemeinsam für Fehler/Anregungen/Schulmeldungen/Werbeanfragen: Honeypot und servergeprüfte Mindestzeit; bestätigte einfache gemeinsame 30-Sekunden-Sendesperre ergänzen und testen.

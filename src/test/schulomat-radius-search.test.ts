@@ -7,7 +7,7 @@ const mk = (id: string, km: number, extra = {}) => schoolSchema.parse({
   id, name: id, state: "Niedersachsen", city: "Ort", type: "Oberschule", source: "Test only",
   upper: true, private: false, lat: home.lat + km / 111.195, lng: home.lng, times: { transit: 20 }, ...extra,
 });
-const filters = { ...defaultFilters, radiusKm: 20 };
+const filters = { ...defaultFilters, state: "Niedersachsen", radiusKm: 20 };
 describe("Radiusauswahl und unveränderte Eignung", () => {
   it("offers exactly 3, 5, 10 and 20 km", () => expect(RADIUS_OPTIONS).toEqual([3, 5, 10, 20]));
   it("defaults to 10 km", () => expect(defaultFilters.radiusKm).toBe(10));
