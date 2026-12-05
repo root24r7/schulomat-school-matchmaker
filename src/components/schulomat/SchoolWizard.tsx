@@ -42,7 +42,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { isPrivateSchool } from "@/lib/schulomat/private-schools";
 import { preferredProfileOptions } from "@/lib/schulomat/preferred-profiles";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { catalogStatesQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
+import { catalogStatesQuery, criterionAvailabilityQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
+import { availableCriterionIds, pruneUnavailablePriorities } from "@/lib/schulomat/criterion-availability";
 import {
   searchAddress,
   refineSchoolCoordinates,
@@ -172,6 +173,7 @@ function SupportBox({ title, t }: { title: string; t: Translator }) {
 export function SchoolWizard() {
   const { ort } = useSearch({ from: "/" });
   const { data: stateCounts } = useSuspenseQuery(catalogStatesQuery);
+  const { data: criterionAvailability } = useSuspenseQuery(criterionAvailabilityQuery);
   const readyStates = availableStates(stateCounts);
   const [language, setLanguage] = useState<Language>("de");
   const t: Translator = (text, values) => translate(language, text, values);
@@ -195,6 +197,11 @@ export function SchoolWizard() {
   const areaQuery = useQuery(schoolsAreaQuery(homePoint));
   const catalog = useMemo(() => areaQuery.data ?? [], [areaQuery.data]);
   const homeState = addressResult ? stateFromAddress(addressResult) : null;
+  const availableCriteria = useMemo(() => availableCriterionIds(criterionAvailability, homeState, filters.level), [criterionAvailability, homeState, filters.level]);
+  const effectivePriorities = useMemo(() => pruneUnavailablePriorities(priorities, availableCriteria), [priorities, availableCriteria]);
+  useEffect(() => {
+    if (homeState) updatePriorities(current => pruneUnavailablePriorities(current, availableCriteria));
+  }, [homeState, availableCriteria]);
   const stateMissing = !!homeState && !readyStates.includes(homeState);
   const [missingInfoOpen, setMissingInfoOpen] = useState(false);
   const [wishSchools, setWishSchools] = useState<School[]>([]);
@@ -268,7 +275,7 @@ export function SchoolWizard() {
     })();
     return () => { cancelled = true; };
   }, [addressResult, catalog, filters.radiusKm, filters.level]);
-  const searchFilters = useMemo(() => ({ ...filters, preferredCriteria: selectedCriterionIds(priorities, filters.level) }), [filters, priorities]);
+  const searchFilters = useMemo(() => ({ ...filters, preferredCriteria: selectedCriterionIds(effectivePriorities, filters.level) }), [filters, effectivePriorities]);
   const search = useRadiusSearch(locatedCatalog, homePoint, searchFilters, areaQuery.isFetching);
   const searchPending = search.pending;
   const coordinatesPending = coordinateStatus === "Schulstandorte werden im Hintergrund geprüft …";
@@ -692,10 +699,10 @@ export function SchoolWizard() {
                     <p>{t("Was zählt für euch?")}</p>
                   </div>
                   <p className="mt-4 text-xs text-muted-foreground">{t("{count} Prioritäten festgelegt", { count: weighted })}</p>
-                  {groupsFor(filters.level).map((group, groupIndex) => (
+                  {groupsFor(filters.level).map(group => ({ ...group, items: group.items.filter(([id]) => availableCriteria.has(id)) })).filter(group => group.items.length > 0).map((group, groupIndex) => (
                     <Section t={t} key={group.title} icon={groupIndex === 0 ? Clock3 : groupIndex === 1 ? BookOpen : Heart} title={group.title}>
                       {group.items.filter(([id]) => !mealCriteria.some(([mealId]) => mealId === id)).map(([id, label]) => {
-                        const enabled = (priorities[id]?.value ?? 0) > 0;
+                        const enabled = (effectivePriorities[id]?.value ?? 0) > 0;
                         const isMeal = id === "canteen" || id === "healthyFood";
                         return <div key={id}>
                           <label className="priority-row cursor-pointer" data-level={enabled ? 2 : 0}>
@@ -707,7 +714,7 @@ export function SchoolWizard() {
                           </label>
                           {id === "mint" && <p className="field-note px-2 pb-3"><Info className="shrink-0" aria-hidden />{t(criterionInfo["mint"] ?? "")}</p>}
                           {isMeal && enabled && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 px-2">
-                            {mealCriteria.map(([mealId, mealLabel]) => <label key={mealId} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                            {mealCriteria.filter(([mealId]) => availableCriteria.has(mealId)).map(([mealId, mealLabel]) => <label key={mealId} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                               <Checkbox checked={(priorities[mealId]?.value ?? 0) > 0} aria-label={t(mealLabel)} onCheckedChange={(checked) => updatePriorities((p) => toggleCriterion(p, mealId, checked === true))} />
                               {t(mealLabel)}
                             </label>)}
@@ -918,7 +925,7 @@ export function SchoolWizard() {
                   selectedRadius={filters.radiusKm}
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
                   rank={favoritesOnly ? undefined : rankOf(s.id)}
-                  priorities={priorities}
+                  priorities={effectivePriorities}
                   preferredProfiles={preferredProfileOptions.filter(({ id }) => searchFilters.preferredCriteria.includes(id)).map(({ id }) => id)}
                   favorite={favoriteIds.includes(s.id)}
                   favoriteDisabled={favoriteIds.length >= MAX_FAVORITES}
@@ -1229,7 +1236,7 @@ export function SchoolWizard() {
             schools={visibleSchools}
             ranks={favoritesOnly ? {} : Object.fromEntries(selection.top.map((s, i) => [s.id, i + 1]))}
             favoritesOnly={favoritesOnly}
-            priorities={priorities}
+            priorities={effectivePriorities}
             wishes={wishes}
             t={t}
             locale={locales[language]}

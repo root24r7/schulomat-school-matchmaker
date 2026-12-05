@@ -4,6 +4,7 @@ import { z } from "zod";
 import { areaAround, isVerifiedGermanLocation, locationQuerySchema, locationSearchParams, schoolSchema, states } from "./model";
 import type { Database } from "@/integrations/supabase/types";
 import { feedbackSubmissionSchema, missingSchoolReportSchema, partnerRequestSchema } from "./feedback";
+import type { CriterionAvailability } from "./criterion-availability";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"];
@@ -76,6 +77,12 @@ export const getCatalogStates = createServerFn({ method: "GET" }).handler(async 
   const { data, error } = await publicClient().rpc("catalog_state_counts");
   if (error) return [];
   return (data ?? []).map((r) => ({ state: r.state ?? "", schools: Number(r.schools) }));
+});
+
+export const getCriterionAvailability = createServerFn({ method: "GET" }).handler(async (): Promise<CriterionAvailability[]> => {
+  const { data, error } = await publicClient().rpc("catalog_criterion_availability");
+  if (error) throw new Error("Die verfügbaren Kriterien konnten nicht geladen werden.");
+  return (data ?? []).map(row => ({ state: row.state, level: row.level === "primary" ? "primary" : "secondary", criterion: row.criterion, entries: Number(row.entries) }));
 });
 
 export const searchSchoolsByName = createServerFn({ method: "GET" })

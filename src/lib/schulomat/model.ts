@@ -601,6 +601,7 @@ export const csvCriterionColumns: Record<string, string> = {
   berufsorientierung_praxis: "practice",
   sport_musik_kreativ: "profile",
   schwerpunkt_mint: "mint",
+  mint_freundlich: "mint",
   schwerpunkt_musik: "music",
   schwerpunkt_theater: "theater",
   schwerpunkt_kunst: "art",
@@ -694,7 +695,7 @@ function csvUpper(value: string) {
   if (["nein", "false", "0", "no"].includes(normalized)) return false;
   return null;
 }
-/** Parses an upload, checks columns and skips duplicates (same id or same name + city). */
+/** Existing MINT rows can be patched by ID or exact name+city; never infer fuzzy matches. */
 export function csvToSchools(text: string, existing: School[]) {
   const csv = readCsv(text);
   const [header, ...body] = csv.rows;
@@ -707,20 +708,26 @@ export function csvToSchools(text: string, existing: School[]) {
       updates: [] as string[],
       warnings,
     };
-  const cols = header.map((h) => h.trim().toLocaleLowerCase("de"));
+  const headerAliases: Record<string, string> = { schul_name: "name", stadt: "city", bundesland: "state", quelle: "source" };
+  const cols = header.map((h) => { const column = h.trim().toLocaleLowerCase("de"); return headerAliases[column] ?? column; });
   const columnIndex = new Map(cols.map((column, index) => [column, index]));
-  const recognized = new Set<string>([...csvColumns, "id", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft", "trägerschaft", "schultraeger", "schulträger", "traeger", "träger", "tag_der_offenen_tuer", "elterninfoabend"]);
+  const recognized = new Set<string>([...csvColumns, "stand_jahr", "id", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft", "trägerschaft", "schultraeger", "schulträger", "traeger", "träger", "tag_der_offenen_tuer", "elterninfoabend"]);
   for (const column of cols) if (column && !recognized.has(column)) warnings.push(`Spalte „${column}“ ist unbekannt und wird nicht gespeichert.`);
   const missing = requiredColumns.filter((c) => !cols.includes(c));
   if (!cols.includes("schul_id") && !cols.includes("id")) missing.unshift("schul_id");
+  const mintPatch = existing.length > 0 && ["mint_freundlich", "schwerpunkt_mint"].some((column) => cols.includes(column));
+  const canIdentify = cols.includes("schul_id") || cols.includes("id") || (cols.includes("name") && cols.includes("city"));
   const errors: string[] = [...csv.errors];
   if (cols.some((column) => !column)) errors.push("Die Kopfzeile enthält einen leeren Spaltennamen.");
   if (new Set(cols).size !== cols.length) errors.push("Die Kopfzeile enthält doppelte Spaltennamen.");
-  if (missing.length) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
+  if (missing.length && !(mintPatch && canIdentify)) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
   if (errors.length)
     return { schools: [], errors, duplicates: [] as string[], updates: [] as string[], warnings };
   const key = (s: { name: string; city: string }) =>
-    `${s.name.trim().toLocaleLowerCase("de")}|${s.city.trim().toLocaleLowerCase("de")}`;
+    `${s.name.trim().toLocaleLowerCase("de").replace(/\s+/g, " ")}|${s.city.trim().toLocaleLowerCase("de").replace(/\s+/g, " ")}`;
+  const existingById = new Map(existing.map((school) => [school.id, school]));
+  const existingByKey = new Map<string, School[]>();
+  for (const school of existing) existingByKey.set(key(school), [...(existingByKey.get(key(school)) ?? []), school]);
   const seenIds = new Set(existing.map((s) => s.id));
   const existingIds = new Set(seenIds);
   const seenInFile = new Set<string>();
@@ -731,7 +738,20 @@ export function csvToSchools(text: string, existing: School[]) {
   const criterionIds = knownCriterionIds;
   body.forEach((cells, index) => {
     if (cells.length !== cols.length) { errors.push(`Zeile ${index + 2}: ${cells.length} Felder statt ${cols.length}. Trennzeichen und fehlende Felder prüfen.`); return; }
-    const get = (c: string) => { const position = columnIndex.get(c); return position === undefined ? "" : (cells[position] ?? "").trim(); };
+    const rawGet = (c: string) => { const position = columnIndex.get(c); return position === undefined ? "" : (cells[position] ?? "").trim(); };
+    const byId = existingById.get(rawGet("schul_id") || rawGet("id"));
+    const byName = (existingByKey.get(key({ name: rawGet("name"), city: rawGet("city") })) ?? [])
+      .filter((school) => !rawGet("state") || school.state === normalizedState(rawGet("state")));
+    if (mintPatch && !byId && byName.length > 1) { errors.push(`Zeile ${index + 2}: Name und Ort sind nicht eindeutig. Bitte die vorhandene schul_id verwenden.`); return; }
+    if (mintPatch && byId && byName.length === 1 && byName[0]?.id !== byId.id) { errors.push(`Zeile ${index + 2}: schul_id und Name/Ort gehören zu verschiedenen Schulen.`); return; }
+    const hasMintUpdate = Boolean(rawGet("mint_freundlich") || rawGet("schwerpunkt_mint") || rawGet("zuletzt_geprueft"));
+    const target = mintPatch ? byId ?? (hasMintUpdate ? byName[0] : undefined) : undefined;
+    if (target && rawGet("state") && target.state !== normalizedState(rawGet("state"))) { errors.push(`Zeile ${index + 2}: Das Bundesland passt nicht zur vorhandenen Schule.`); return; }
+    const get = (c: string) => {
+      if ((c === "schul_id" || c === "id") && target) return target.id;
+      const text = rawGet(c);
+      return text || (target && requiredColumns.includes(c) ? String(target[c as keyof School] ?? "") : "");
+    };
     const alias = (canonical: string, alternative: string) => get(canonical) || get(alternative);
     const missingFields = requiredColumns.filter((column) => !get(column) || missingCriterionText(get(column)));
     if ((!get("schul_id") && !get("id")) || missingCriterionText(get("schul_id") || get("id"))) missingFields.unshift("schul_id");
@@ -783,6 +803,11 @@ export function csvToSchools(text: string, existing: School[]) {
       else features = { ...features, eco: ecoValue };
     }
     let invalidCriterion = false;
+    const mintValues = ["schwerpunkt_mint", "mint_freundlich"].map(rawGet).filter(Boolean);
+    if (mintValues.length === 2 && csvFeatureValue(mintValues[0] ?? "") !== csvFeatureValue(mintValues[1] ?? "")) {
+      errors.push(`Zeile ${index + 2}: mint_freundlich und schwerpunkt_mint widersprechen sich. Bitte denselben MINT-Wert verwenden.`);
+      return;
+    }
     for (const [column, criterion] of Object.entries(csvCriterionColumns)) {
       const text = get(column);
       if (!text) continue;
@@ -791,12 +816,18 @@ export function csvToSchools(text: string, existing: School[]) {
         if (!criterion_details[column] || missingCriterionText(criterion_details[column] ?? "") || csvFeatureValue(criterion_details[column] ?? "") !== undefined) criterion_details[column] = text;
         if (features[criterion] !== undefined && features[criterion] !== rating) warnings.push(`Zeile ${index + 2}, „${column}“: ${rating} ersetzt den abweichenden JSON-Wert ${features[criterion]}.`);
         features[criterion] = rating;
-      } else if (missingCriterionText(text)) { criterion_details[column] = text; delete features[criterion]; }
+      } else if (missingCriterionText(text)) {
+        criterion_details[column] = text; delete features[criterion];
+        if (criterion === "mint") { criterion_details["mint_freundlich"] = text; criterion_details["schwerpunkt_mint"] = text; }
+      }
       else if (/^[+-]?\d+(?:[.,]\d+)?$/.test(text.trim())) { errors.push(`Zeile ${index + 2}, „${column}“: „${text}“ ist ungültig. Erlaubt: 0, 1, 2 oder Keine Angabe.`); invalidCriterion = true; }
       else { criterion_details[column] = text; warnings.push(`Zeile ${index + 2}, „${column}“: Text wird nur als Beschreibung gespeichert, nicht bewertet.`); }
       if (criterion === "profile") warnings.push(`Zeile ${index + 2}: Alter Sammelwert bleibt gespeichert; daraus entstehen keine Einzelbewertungen.`);
     }
     if (invalidCriterion) return;
+    if (features["mint"] !== undefined && rawGet("stand_jahr") && rawGet("source")) {
+      criterion_details["mint_freundlich"] = `Quelle: ${rawGet("source")}; Standjahr: ${rawGet("stand_jahr")}`;
+    }
     const schulstufe = normalizedSchoolLevel(get("schulstufe"));
     if (get("schulstufe") && !schulstufe) {
       errors.push(`Zeile ${index + 2}: „schulstufe“ muss grundschule oder weiterfuehrend sein.`);
@@ -806,7 +837,7 @@ export function csvToSchools(text: string, existing: School[]) {
     if (!state) { errors.push(`Zeile ${index + 2}: Unbekanntes Bundesland „${get("state")}“.`); return; }
     const opt = (c: string) => get(c) || undefined;
     const fieldAliases: Record<string, string> = { schul_id: "id", abitur_moeglich: "upper", schueleranzahl: "students", gebaeudezustand: "building", besonderheiten: "special", privat: "private", privatschule: "private", freie_traegerschaft: "private", freie_trägerschaft: "private", trägerschaft: "traegerschaft", schultraeger: "traegerschaft", schulträger: "traegerschaft", traeger: "traegerschaft", träger: "traegerschaft" };
-    const csv_fields = cols.filter((column) => get(column) &&
+    const csv_fields = cols.filter((column) => rawGet(column) &&
       (!(["private", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft", "upper", "abitur_moeglich", "schulstufe"].includes(column)) || !missingCriterionText(get(column)))).map((column) => fieldAliases[column] ?? column);
     const parsed = schoolSchema.safeParse({
       id: get("schul_id") || get("id"),
@@ -839,6 +870,19 @@ export function csvToSchools(text: string, existing: School[]) {
     });
     if (!parsed.success || !parsed.data.id || !parsed.data.name) {
       errors.push(`Zeile ${index + 2}: Pflichtangaben fehlen oder sind ungültig${!parsed.success ? ` (${parsed.error.issues.map((issue) => issue.path.join(".")).join(", ")})` : ""}.`);
+      return;
+    }
+    if (target) {
+      if (seenInFile.has(target.id)) { duplicates.push(target.name); return; }
+      seenInFile.add(target.id);
+      updates.push(target.name);
+      // A name+city match updates only MINT and the supplied review date, never other catalog facts.
+      schools.push({ ...parsed.data, id: target.id, ...(byId ? {} : {
+        ...target, times: {}, zuletzt_geprueft: rawGet("zuletzt_geprueft") || null,
+        features: Object.fromEntries(Object.entries(parsed.data.features).filter(([id]) => id === "mint")),
+        criterion_details: Object.fromEntries(Object.entries(parsed.data.criterion_details).filter(([column]) => csvCriterionColumns[column] === "mint")),
+        csv_fields: ["features", "criterion_details", ...(rawGet("zuletzt_geprueft") ? ["zuletzt_geprueft"] : [])],
+      }) });
       return;
     }
     if (existingIds.has(parsed.data.id) && !seenInFile.has(parsed.data.id)) {

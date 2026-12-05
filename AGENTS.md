@@ -62,3 +62,4 @@ use the editor.
 - FeedbackActions supplies both page footers; FeedbackDialog and submitFeedback share feedbackSubmissionSchema for mandatory contact email, optional school text and message type. Contact/type metadata stays in protected feedback, never catalog rows; no new table is required.
 - Local school routes SSR public catalog rows; local-schools owns location grouping, minimum-content checks and safe slugs. Directory/sitemap reads paginate public location projections; place pages query only their city/district. Unknown locations return 404; no districts are inferred. Public place hints prefill but never auto-confirm the wizard.
 - CSV normalization/import rules live in src/lib/AGENTS.md.
+- Share availability and journey helpers across views to avoid inconsistent results.

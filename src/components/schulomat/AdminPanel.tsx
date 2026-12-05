@@ -37,8 +37,10 @@ import {
   eventLabel,
   reviewReasons,
   schoolsToCsv,
+  criterionState,
   type School,
 } from "@/lib/schulomat/model";
+import { CriterionRating } from "./CriterionRating";
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
@@ -284,7 +286,7 @@ export function AdminPanel() {
         </div>
       )}
       {pendingCsv !== null && <CsvImportPreview text={pendingCsv} existing={schools} busy={upload.isPending} onClose={() => setPendingCsv(null)} onImport={confirmCsvImport} />}
-      <details className="mb-5 text-sm"><summary className="cursor-pointer font-semibold">CSV-Werte und Schwerpunkte</summary><p className="mt-2">2 / ja / stark = erfüllt; 1 / teilweise = teilweise; 0 / nein = nicht erfüllt. 1.0 und 2.0 werden als 1 und 2 gelesen. Leere Felder erfinden keinen Wert und ändern vorhandene Werte nicht; „Keine Angabe“ entfernt eine vorhandene Kriterienbewertung.</p><p className="mt-2">MINT, Musik, Theater, Kunst und Sport haben getrennte Spalten. Aus alten Sammelwerten entstehen keine Einzelbewertungen. Gefüllte Einzelspalten haben Vorrang vor abweichenden JSON-Werten; die Vorschau zeigt den Konflikt.</p></details>
+      <details className="mb-5 text-sm"><summary className="cursor-pointer font-semibold">CSV-Werte und Schwerpunkte</summary><p className="mt-2">2 / ja / stark = erfüllt; 1 / teilweise = teilweise; 0 / nein = nicht erfüllt. 1.0 und 2.0 werden als 1 und 2 gelesen. Leere Felder erfinden keinen Wert und ändern vorhandene Werte nicht; „Keine Angabe“ entfernt eine vorhandene Kriterienbewertung.</p><p className="mt-2">MINT: mint_freundlich und schwerpunkt_mint verwenden denselben Wert. Vorhandene Schulen werden per schul_id oder eindeutigem Name + Ort aktualisiert; bei Name + Ort nur MINT und das angegebene Prüfdatum.</p><p className="mt-2">MINT, Musik, Theater, Kunst und Sport haben getrennte Spalten. Aus alten Sammelwerten entstehen keine Einzelbewertungen. Gefüllte Einzelspalten haben Vorrang vor abweichenden JSON-Werten; die Vorschau zeigt den Konflikt.</p></details>
       {message && (
         <div
           role="status"
@@ -389,6 +391,7 @@ export function AdminPanel() {
             <tr>
               <th>Schule</th>
               <th>Stufe</th>
+              <th>MINT</th>
               <th>Zuletzt geprüft</th>
               <th>Status</th>
               <th><span className="sr-only">Aktionen</span></th>
@@ -404,6 +407,7 @@ export function AdminPanel() {
                     <small className="block font-normal text-muted-foreground">{s.city}</small>
                   </th>
                   <td>{s.schulstufe}</td>
+                  <td className={`criterion-cell criterion-${criterionState(s.features["mint"])}`}><CriterionRating state={criterionState(s.features["mint"])} compact worksheet t={(text) => text} /></td>
                   <td>{s.zuletzt_geprueft ?? "–"}</td>
                   <td>
                     {reasons.length ? (

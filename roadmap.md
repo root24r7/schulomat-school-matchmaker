@@ -1,4 +1,10 @@
 # Schul-O-Mat
+- [ ] Sechs weitere CSV-Namen übernehmen: wartet auf belegte Zuordnung zu vorhandenen Schulkennungen (CJD Braunschweig, Oberschule Bissendorf/Jesteburg, BBS Soltau, Theodor-Litt Neumünster, Landesförderzentrum Hören/Kommunikation).
+- [x] Erich-Kästner-Schule recherchiert: 2025 in Niedersachsen nur als Digitale Schule gelistet, ohne eindeutigen Ort; keine MINT-Zuordnung vorgenommen.
+- [x] Neue CSV mit 86 Einträgen abgeglichen: nach Trennung von Digital-/MINT-Auszeichnungen 59 belegte Zuordnungen (NI 41/SH 18), keine neuen Schulen; 20 unbelegte Markierungen korrigiert, unklare Namen unverändert.
+- [x] Öffentliche Bundesland-/Schulstufen-Kriterienzählung, Ausblenden/Zurücksetzen und Import-Aktualisierung umgesetzt; echter Wechsel Hannover-Grundschule → Bremen → Hannover setzt MINT zurück, Kiel zeigt MINT nach Import.
+- [x] Lokale Fahrrad-/Bus-Richtwerte nach den vorgegebenen Formeln in Karten/Vergleich/PDF, sechs Sprachen ohne Handy-Überlauf, einseitiges A4-PDF und null Live-Routing-Anfragen geprüft.
+- [x] MINT-Alias und gezielte ID-/Name-Ort-Updates, Quelljahr-Aliase und Verwaltungsspalte; 10 Bremer Schulen mit Wert 2/Prüfdatum aktualisiert, Wilhelm-Olbers unverändert, alle 537 Tests grün.
 - [x] Harte Bundeslandgrenze mit Freigabe am Ergebnisende; Nachbarländer lokal nach Wunsch/Entfernung einsortiert. Fehlende Mensa-Spezialdaten bleiben Keine Angabe ohne Wertung, MINT direkt erklärt; 505 Tests und echte Handy-Suche Bremen/Huchting → Stuhr plus Druck geprüft.
 - [x] Rückmeldung zur alten Dreifach-Auswahl erneut geprüft: 12 Hauptpunkte starten auf Nein; MINT per Kästchen auf Ja geschaltet, kein Egal/Etwas/Sehr wichtig im aktuellen Auswahlbereich.
 - [x] Neuer Anhang: CSV-Normalisierung/Prüfvorschau mit manueller Korrektur und nachvollziehbarer Schwerpunktpflege; Ranking begründen, Performance optimieren, Druckspalten/Tastaturbedienung/Datenschutz prüfen.

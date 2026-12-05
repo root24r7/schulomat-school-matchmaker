@@ -15,6 +15,7 @@ import {
 import type { Translator } from "@/lib/schulomat/i18n";
 import { PAYPAL_TEXT, SUPPORT_MESSAGE } from "@/lib/schulomat/support";
 import { CriterionRating } from "./CriterionRating";
+import { SchoolDistance } from "./SchoolDistance";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 
@@ -119,10 +120,10 @@ export function Comparison({
               </tr>
             ))}
             {group("Fakten-Check")}
-            {schools.some((s) => distances[s.id] !== undefined) && textRow("Entfernung (Luftlinie)", "–", (s) => {
-              const distance = distances[s.id];
-              return distance === undefined ? "" : t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) });
-            })}
+            {schools.some((s) => distances[s.id] !== undefined) && <tr>
+              <th>{t("Entfernung und Richtwerte")}</th><td>–</td>
+              {schools.map((school) => <td key={school.id}><SchoolDistance distance={distances[school.id]} t={t} locale={locale} /></td>)}
+            </tr>}
             {schools.some((s) => s.students) &&
               textRow("Schüleranzahl", "–", (s) =>
                 s.students ? `${t("ca.")} ${s.students.toLocaleString(locale)}` : "",

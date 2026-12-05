@@ -55,7 +55,7 @@ export function mergeImportedSchool(stored: School, imported: School): School {
   const features = { ...stored.features, ...imported.features };
   for (const [column, value] of Object.entries(imported.criterion_details)) {
     const criterion = column === "oekologisch_nachhaltig" ? "eco" : csvCriterionColumns[column];
-    if (criterion && value.trim() && missingCriterionText(value)) delete features[criterion];
+    if (criterion && imported.features[criterion] === undefined && value.trim() && missingCriterionText(value)) delete features[criterion];
   }
   return {
     ...stored, ...filled,

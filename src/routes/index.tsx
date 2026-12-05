@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { catalogStatesQuery } from "@/lib/schulomat/queries";
+import { catalogStatesQuery, criterionAvailabilityQuery } from "@/lib/schulomat/queries";
 import { SchoolWizard } from "@/components/schulomat/SchoolWizard";
 import { z } from "zod";
 
@@ -7,7 +7,10 @@ export const Route = createFileRoute("/")({
   // Significant homepage content update requested on this date, not a build timestamp.
   staticData: { sitemap: true, sitemapLastmod: "2026-12-05" },
   validateSearch: (search) => z.object({ ort: z.string().trim().min(2).max(250).optional().catch(undefined) }).parse(search),
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogStatesQuery),
+  loader: ({ context }) => Promise.all([
+    context.queryClient.ensureQueryData(catalogStatesQuery),
+    context.queryClient.ensureQueryData(criterionAvailabilityQuery),
+  ]),
   head: () => ({
     meta: [
       { title: "Schul-O-Mat – Findet die passende weiterführende Schule" },

@@ -6,7 +6,7 @@ Bremen, Niedersachsen, Schleswig-Holstein und künftige Bundesländer verwenden 
 ## Getrennte Bewertungen
 | CSV-Spalte | Internes Kriterium |
 |---|---|
-| schwerpunkt_mint | mint |
+| schwerpunkt_mint / mint_freundlich | mint (derselbe Wert, kein zweites Kriterium) |
 | schwerpunkt_musik | music |
 | schwerpunkt_theater | theater |
 | schwerpunkt_kunst | art |
@@ -38,3 +38,13 @@ Semikolon ist das Exportformat. Komma, Tabulator und senkrechter Strich werden b
 5. Der Import schreibt in kleinen Paketen. Die Verwaltung zeigt hinzugefügte und aktualisierte Schulen.
 
 `csv_fields` ist ausschließlich Transportmetadatum für den Import und wird vor Speicherung entfernt; es verhindert, dass Standardwerte leere optionale Felder überschreiben. Keine Vorschau oder Korrektur schreibt automatisch Schuldaten.
+
+## MINT-Aktualisierungen ohne Duplikate
+Für vorhandene Schulen genügt eine MINT-CSV mit `schul_id;mint_freundlich;zuletzt_geprueft` oder `name;city;mint_freundlich;zuletzt_geprueft`. Name und Ort werden ohne Groß-/Kleinschreibung und zusätzliche Leerzeichen verglichen, nicht unscharf erraten. Eine Namens-/Ort-Zuordnung übernimmt die vorhandene ID und ändert ausschließlich MINT und das angegebene Prüfdatum; mehrdeutige Namen benötigen die ID. Unbekannte Schulen brauchen weiterhin alle Pflichtspalten. Neue IDs mit bereits vorhandenem Name + Ort erzeugen bei einer MINT-Aktualisierung keine zweite Schule.
+
+`mint_freundlich` und `schwerpunkt_mint` werden beide exportiert und beziehen sich auf `features.mint`. Sind beide ausgefüllt, müssen ihre Bewertungen übereinstimmen; widersprüchliche Werte blockieren den Import. Leere Zellen ändern bestehende Werte nicht, ausdrücklich `Keine Angabe` entfernt die MINT-Bewertung.
+
+Listen mit `schul_name`, `stadt`, `bundesland`, `quelle` werden wie `name`, `city`, `state`, `source` gelesen. `stand_jahr` bleibt zusammen mit der Quelle als MINT-Beleg erhalten; daraus wird kein erfundenes Prüfdatum. Abweichende Namensvarianten benötigen eine bestätigte Zuordnung zur vorhandenen ID. Nicht eindeutige oder unbekannte Schulen werden nicht automatisch angelegt.
+
+## Welche Auswahlpunkte erscheinen?
+Die Auswahl zeigt je bestätigtem Bundesland und Schulstufe nur Kriterien, zu denen mindestens ein ausdrücklicher Wert 0, 1 oder 2 im gesamten Landesbestand vorhanden ist. Das gilt für alle Kriterien, einschließlich MINT/Musik/Theater/Kunst/Sport und der Mensa-Spezialwünsche. Fehlende Angaben, Beschreibungstexte und Sammelwerte zählen nicht. Eine reine Negativangabe ist gepflegte Information, keine fehlende Angabe. Ein neuer Import wird ohne neue Programmänderung berücksichtigt; beim Länderwechsel werden nicht verfügbare Wünsche zurückgesetzt.

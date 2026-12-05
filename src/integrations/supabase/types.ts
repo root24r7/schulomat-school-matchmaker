@@ -129,6 +129,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      catalog_criterion_availability: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          criterion: string
+          entries: number
+          level: string
+          state: string
+        }[]
+      }
       catalog_state_counts: {
         Args: Record<PropertyKey, never>
         Returns: {

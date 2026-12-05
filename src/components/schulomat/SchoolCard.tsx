@@ -20,6 +20,7 @@ import {
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
 import { CriterionRating } from "./CriterionRating";
+import { SchoolDistance } from "./SchoolDistance";
 import { verifiedSchoolWebsite } from "@/lib/schulomat/school-website";
 import { preferredProfileHits, type PreferredProfileId } from "@/lib/schulomat/preferred-profiles";
 
@@ -102,7 +103,7 @@ export function SchoolCard({
       {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
       {selected.length > 0 && <p className="mt-2 text-xs font-medium text-muted-foreground">{t("{count} von {total} Wünschen erfüllt", { count: fulfilled, total: selected.length })}</p>}
-      {distance !== undefined && <p className="mt-2 text-xs text-muted-foreground">{t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</p>}
+      {distance !== undefined && <div className="mt-3 text-xs text-muted-foreground"><SchoolDistance distance={distance} t={t} locale={locale} /></div>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}
       <ul className="school-facts">
         {s.students !== null && s.students > 0 && (

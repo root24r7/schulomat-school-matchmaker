@@ -50,6 +50,13 @@
       "when": 1796394653076,
       "tag": "0006_partner_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796504124861,
+      "tag": "0007_catalog_criterion_availability",
+      "breakpoints": true
     }
   ]
 }
