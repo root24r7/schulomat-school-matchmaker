@@ -1,4 +1,5 @@
 # Schul-O-Mat
+- [ ] Öffentliche Freigabe vorerst nur Bremen: Start-Hinweis exakt anpassen, Niedersachsen/Schleswig-Holstein in Suche/Ortsseiten/Sitemap ausblenden, Daten in Verwaltung erhalten und prüfen.
 - [x] Bewertungsstufen bereinigt: ein Trefferzustand in Karten/Vergleich/PDF, alte Punkt-/Gewichtungslogik entfernt, CSV-Daten erhalten; 584 Tests, sechs Sprachen und einseitiges PDF geprüft.
 - [x] Anhang: Inklusions-/Barrierefreiheits-Felder und belegte Teil-Barrierefreiheit, Landes-/Stufen-Sichtbarkeit mit Reset, CSV-/Admin-Übersicht und sechs Sprachen; echte leere Statusaktualisierung unverändert zurückgelesen, 3.444 Schulen ohne Dubletten, fehlende Daten in Bremen/Hannover/Kiel korrekt ausgeblendet.
 - [ ] Sechs weitere CSV-Namen übernehmen: wartet auf belegte Zuordnung zu vorhandenen Schulkennungen (CJD Braunschweig, Oberschule Bissendorf/Jesteburg, BBS Soltau, Theodor-Litt Neumünster, Landesförderzentrum Hören/Kommunikation).
