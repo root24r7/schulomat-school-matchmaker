@@ -1,10 +1,24 @@
 import { z } from "zod";
+import { contactFields, CONTACT_COOLDOWN_MS } from "./contact-guard";
 
-export const REPORT_COOLDOWN_MS = 30_000;
+export const REPORT_COOLDOWN_MS = CONTACT_COOLDOWN_MS;
+export const feedbackSubmissionSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  message: z.string().trim().min(3).max(300),
+  schoolName: z.string().trim().max(200).default(""),
+  type: z.enum(["error", "suggestion"]).default("error"),
+  ...contactFields,
+});
+export type FeedbackType = "error" | "suggestion";
+export const partnerRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  message: z.string().trim().min(3).max(500),
+  ...contactFields,
+});
 export const missingSchoolReportSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   message: z.string().trim().min(1).max(300),
-  website: z.string().max(200).default(""),
+  ...contactFields,
 });
 export function reportCooldownActive(lastSentAt: number, now: number) {
   return now - lastSentAt < REPORT_COOLDOWN_MS;

@@ -110,12 +110,11 @@
   --criterion-strong-text: oklch(0.27 0.04 145);
   --criterion-partial: oklch(0.92 0.09 145);
   --criterion-partial-text: oklch(0.28 0.06 145);
-  --criterion-unknown: oklch(0.94 0 0);
-  --criterion-unknown-text: oklch(0.32 0 0);
-  --print-criterion-missing: oklch(0.94 0 0);
-  --print-criterion-missing-text: oklch(0.32 0 0);
-  --criterion-unmet: oklch(0.90 0.06 25);
-  --criterion-unmet-text: oklch(0.35 0.13 25);
+  --criterion-missing-border: oklch(0.52 0.012 160);
+  --worksheet-fulfilled: oklch(0.92 0.09 145);
+  --worksheet-fulfilled-text: oklch(0.28 0.06 145);
+  --worksheet-unmet: oklch(0.92 0.055 25);
+  --worksheet-unmet-text: oklch(0.35 0.1 25);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -152,6 +151,15 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.551 0.027 264.364);
+  --criterion-strong: oklch(0.46 0.085 145);
+  --criterion-strong-text: oklch(0.98 0.012 145);
+  --criterion-partial: oklch(0.33 0.055 145);
+  --criterion-partial-text: oklch(0.94 0.05 145);
+  --criterion-missing-border: oklch(0.76 0.012 160);
+  --worksheet-fulfilled: oklch(0.33 0.055 145);
+  --worksheet-fulfilled-text: oklch(0.94 0.05 145);
+  --worksheet-unmet: oklch(0.35 0.06 25);
+  --worksheet-unmet-text: oklch(0.96 0.02 25);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -549,7 +557,7 @@ button {
   margin-top: 10px;
   padding: 16px 18px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
 }
@@ -561,31 +569,6 @@ button {
 }
 .priority-row[data-level="2"] {
   background: var(--accent);
-}
-.priority-status {
-  font-size: 10px;
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-}
-.priority-levels {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
-}
-.priority-levels button {
-  font-size: 12px;
-  padding: 6px;
-  white-space: normal;
-  height: 44px;
-  border: 1px solid var(--border);
-  background: var(--card);
-}
-.priority-levels button[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 .wish-section {
   background: var(--sky-soft);
@@ -702,8 +685,16 @@ button {
 .bot-field { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .criterion-strong { background: var(--criterion-strong); color: var(--criterion-strong-text); }
 .criterion-partial { background: var(--criterion-partial); color: var(--criterion-partial-text); }
-.criterion-unknown { background: var(--criterion-unknown); color: var(--criterion-unknown-text); }
-.criterion-unmet { background: var(--criterion-unmet); color: var(--criterion-unmet-text); }
+.criterion-unknown,
+.criterion-unmet { background: transparent; color: var(--foreground); }
+.criterion-rating { display: inline-flex; align-items: center; gap: 6px; }
+.criterion-symbol { display: inline-block; width: 12px; flex-shrink: 0; text-align: center; font-size: 14px; line-height: 1; }
+.criterion-missing { display: block; min-height: 44px; }
+.criterion-missing-label { display: inline-block; border: 1px dashed var(--criterion-missing-border); border-radius: 2px; padding: 2px 5px; font-weight: 600; line-height: 1.3; }
+.print-sheet .criterion-strong,
+.print-sheet .criterion-partial { background: var(--worksheet-fulfilled); color: var(--worksheet-fulfilled-text); }
+.print-sheet .criterion-unmet { background: var(--worksheet-unmet); color: var(--worksheet-unmet-text); }
+.print-sheet .criterion-missing-label { border: 0; padding: 0; font-weight: 500; }
 [class*="criterion-"] { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .match-2 {
   background: var(--primary);
@@ -743,7 +734,6 @@ button {
 .dot-yellow { background: #e8b923; }
 .dot-grey { background: #b5b5b5; }
 .compare-table td.note-cell { height: 46px; vertical-align: top; }
-.print-sheet .criterion-unknown { background: var(--print-criterion-missing); color: var(--print-criterion-missing-text); }
 .worksheet-button { min-height: 64px; width: 100%; height: auto; white-space: normal; padding: 16px 24px; font-size: 18px; font-weight: 700; line-height: 1.4; }
 .worksheet-button svg { width: 24px; height: 24px; flex-shrink: 0; }
 .result-tabs {
@@ -937,11 +927,8 @@ button {
     font-size: 10px;
   }
   .priority-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 15px;
-  }
-  .priority-levels {
-    margin-top: 4px;
   }
   .school-grid {
     grid-template-columns: 1fr;
@@ -972,9 +959,6 @@ button {
     min-height: 48px;
     height: auto;
     white-space: normal;
-  }
-  .priority-levels button {
-    font-size: 11px;
   }
   .compare-table th,
   .compare-table td {
@@ -1056,13 +1040,19 @@ button {
   .compare-table th,
   .compare-table td {
     min-width: 0;
-    padding: 2px 4px;
+    padding: 1px 4px;
     overflow-wrap: anywhere;
   }
+  .compare-table thead th:first-child { width: 20%; }
+  .compare-table thead th:nth-child(2) { width: 7%; }
   .compare-table td.note-cell {
     height: 18px;
   }
+  .print-sheet .criterion-missing { min-height: 18px; }
+  .print-sheet .criterion-missing-label { font-size: 6pt; padding: 1px 3px; }
+  .print-sheet .criterion-symbol { font-size: 10pt; }
   .print-sheet > p, .print-sheet > div.mb-3 { margin-bottom: 4px; line-height: 1.2; }
+  .print-sheet > p { font-size: 7pt; }
   .print-heading h2 { font-size: 14pt; line-height: 1.2; }
   .print-origin { font-size: 7pt; line-height: 1.2; }
   .print-sheet .criterion-field {
@@ -1076,6 +1066,9 @@ button {
   }
   .print-footer svg { width: 48px; height: 48px; }
   .print-footer p { font-size: 7pt; line-height: 1.2; }
+  .print-footer { break-inside: avoid; }
+  .compare-table thead { display: table-header-group; }
+  .compare-table .group-row { break-after: avoid; }
   * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

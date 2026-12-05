@@ -1,0 +1,40 @@
+# Schuldaten nachvollziehbar pflegen
+
+## Gleicher Ablauf für alle Bundesländer
+Bremen, Niedersachsen, Schleswig-Holstein und künftige Bundesländer verwenden dieselbe Vorlage und denselben Parser. Im Verwaltungsbereich zuerst den vorhandenen Datenpool sichern. Eine vorhandene `schul_id` aktualisiert genau diese Schule; neue Schulen benötigen eine eigene eindeutige Kennung. Adresse, Koordinaten und bestätigte Website bleiben bei leeren Update-Feldern erhalten.
+
+## Getrennte Bewertungen
+| CSV-Spalte | Internes Kriterium |
+|---|---|
+| schwerpunkt_mint | mint |
+| schwerpunkt_musik | music |
+| schwerpunkt_theater | theater |
+| schwerpunkt_kunst | art |
+| schwerpunkt_sport | sport |
+| mensa_halal | halal |
+| mensa_vegetarisch | vegetarian |
+| mensa_allergikerfreundlich | allergyFriendly |
+
+Nur belegte Einzelwerte eintragen. `sport_musik_kreativ` / `profile` bleiben als Altbestand importierbar, liefern aber nie Einzelbewertungen. Beschreibungstexte werden nicht zu Bewertungen umgedeutet.
+
+- `2`, `2.0`, `2,0`, `ja`, `stark`, `stark erfüllt`: Wert 2.
+- `1`, `1.0`, `1,0`, `teilweise`: Wert 1.
+- `0`, `0.0`, `nein`: Wert 0, ausdrücklich nicht erfüllt.
+- Leer: kein erfundener Wert; bei einem Update bleibt eine vorher vorhandene Angabe erhalten.
+- `Keine Angabe`, `neutral`, `unbekannt`: keine Bewertung; ausdrücklich eingetragen entfernt dies die betreffende bisherige Kriterienbewertung.
+
+Eine ausgefüllte Kriterien-Einzelspalte hat Vorrang vor einem abweichenden Wert im `features`-JSON. Die Vorschau meldet solche Konflikte. Deshalb kann ein Schwerpunkt direkt in seiner Einzelspalte korrigiert werden. Der Export behält getrennte Bewertungen und Beschreibungstexte.
+
+## Normalisierung und Prüfung
+Bundeslandnamen werden ohne Unterschiede bei Groß-/Kleinschreibung erkannt. `Grundschule` / `primary` werden zu `grundschule`; `weiterführend`, `weiterfuehrend`, `weiterführende Schule` / `secondary` werden zu `weiterfuehrend`. Schulnamen und Schulformen bleiben die angegebenen Texte, statt neue Angaben abzuleiten.
+
+Semikolon ist das Exportformat. Komma, Tabulator und senkrechter Strich werden beim Lesen erkannt und in der Vorschau genannt. Kaputte Anführungszeichen, unterschiedliche Feldanzahlen, doppelte Überschriften, fehlende Pflichtangaben, ungültige Koordinaten und numerische Bewertungen außerhalb 0–2 stoppen die Bestätigung. Unbekannte Spalten werden als Hinweis aufgelistet und nicht gespeichert. Nicht-numerische Kriterienbeschreibungen bleiben Beschreibung, ohne Bewertung.
+
+## Sicher importieren
+1. CSV hochladen: noch keine Änderung am Katalog.
+2. Fehler, Hinweise und die ersten Einträge prüfen.
+3. Bei Bedarf den CSV-Text im Korrekturfeld ändern und die Vorschau aktualisieren.
+4. Erst eine fehlerfreie Vorschau ausdrücklich bestätigen.
+5. Der Import schreibt in kleinen Paketen. Die Verwaltung zeigt hinzugefügte und aktualisierte Schulen.
+
+`csv_fields` ist ausschließlich Transportmetadatum für den Import und wird vor Speicherung entfernt; es verhindert, dass Standardwerte leere optionale Felder überschreiben. Keine Vorschau oder Korrektur schreibt automatisch Schuldaten.

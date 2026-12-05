@@ -30,14 +30,14 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
-- Individual profiles use explicit feature ratings only; legacy profile scores and free text never infer them. Optional profile filters require every selected positive rating, including during radius expansion, to avoid invented specialisms.
+- Individual profiles use explicit ratings only; legacy scores/text never infer them. The wizard uses toggleCriterion and selectedCriterionIds for binary soft preferences; legacy weighted/required-profile APIs remain compatible but are not selectable. Removed criterion data remains importable/exportable, never active or inferred.
 - Keep the wizard at `/` with session-only state, including child names; only up to 4 school IDs persist in localStorage, never household data or visit ratings.
 - Store only CSV-imported schools in the public Cloud catalog with SELECT-only RLS; the wizard never loads the whole catalog: it reads only `schools_in_area` around the confirmed address (`areaAround`, larger than the max radius), state counts via `catalog_state_counts`, and wish schools via `search_schools_by_name`, so it scales to many states; keep an empty catalog empty, without seeds or fallback rows, so no privileged client or synthetic catalog enters the UI.
 - Keep eligibility/scoring pure and test hard filters separately; unknown criteria affect coverage, not score.
 - Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
 - Unverified school data stays missing rather than fabricated.
 - Render the print comparison outside modal portals so the A4 landscape sheet can print while application controls remain hidden.
-- With a confirmed address, radius-search.ts owns distance-stage selection: general recommendations expand only when no eligible school exists at the selected radius, stop at 45 km, preserve every other filter, and label outside-radius schools in cards and print. Favorites keep the selected hard radius; explicit wish schools remain separate. Results show top 5 plus at most 3 user-picked extras; favorites print only visible favorites. useRadiusSearch selects stages locally by straight-line distance, without route requests.
+- With a confirmed address, radius-search.ts owns distance-stage selection: general recommendations expand only when no eligible school exists at the selected radius, stop at 45 km, preserve other filters, and label outside-radius schools in cards/print. Binary preferences reorder eligible schools by explicit positive hit count, then distance, never expand radius for a hit. Favorites keep the hard radius; explicit wishes stay separate. Results show top 5 plus at most 3 picked extras; favorites print only visible favorites. useRadiusSearch selects stages locally, without route requests.
 - The print view is a full-screen in-page document without links; only `.print-view` prints, A4 landscape.
 - New school fields live in the `schools.data` JSON validated by `schoolSchema`, avoiding schema migrations for catalog fields.
 - The data admin (`/schuldaten`) checks its PIN (secret `ADMIN_PIN`) only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
@@ -57,5 +57,8 @@ use the editor.
 - Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.
 
 - See src/lib/AGENTS.md for report, district and sitemap rules.
-- Print criteria distinguish missing cells; handwritten notes never change data or scoring.
+- CriterionRating shares status rendering across cards and comparison/print cells; missing labels reserve blank writing space without rating dots, and handwritten notes never change data or scoring.
 - School website, ownership and profile-preference rules live in src/lib/AGENTS.md.
+- FeedbackActions supplies both page footers; FeedbackDialog and submitFeedback share feedbackSubmissionSchema for mandatory contact email, optional school text and message type. Contact/type metadata stays in protected feedback, never catalog rows; no new table is required.
+- Local school routes SSR public catalog rows; local-schools owns location grouping, minimum-content checks and safe slugs. Directory/sitemap reads paginate public location projections; place pages query only their city/district. Unknown locations return 404; no districts are inferred. Public place hints prefill but never auto-confirm the wizard.
+- CSV normalization/import rules live in src/lib/AGENTS.md.

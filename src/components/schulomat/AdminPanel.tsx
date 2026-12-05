@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,6 +25,7 @@ import { DeadlineAdmin } from "./DeadlineAdmin";
 import { GeocodeControl } from "./GeocodeControl";
 import { SchoolLocationEditor } from "./SchoolLocationEditor";
 import { SchoolWebsiteEditor } from "./SchoolWebsiteEditor";
+import { CsvImportPreview } from "./CsvImportPreview";
 import { hasUnconfirmedCoordinates } from "@/lib/schulomat/geocoding";
 import {
   catalogStats,
@@ -133,22 +134,26 @@ export function AdminPanel() {
     onError: () => setProgress(null),
   });
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [pendingCsv, setPendingCsv] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function handleFile(file: File) {
     if (!schools) return;
-    const result = csvToSchools(await file.text(), schools);
-    const lines = [...result.errors];
+    setPendingCsv(await file.text());
+  }
+  async function confirmCsvImport(result: ReturnType<typeof csvToSchools>) {
+    if (!schools || result.errors.length || !result.schools.length) return;
+    const lines: string[] = [];
     if (result.duplicates.length)
       lines.push(`Übersprungen (schon vorhanden): ${result.duplicates.join(", ")}`);
-    if (!result.schools.length) {
-      setMessage({ ok: false, lines: lines.length ? lines : ["Keine neuen Schulen gefunden."] });
-      return;
-    }
     try {
       const { added, updated } = await upload.mutateAsync(result.schools);
       const refreshed = await list({ data: { pin } });
       setSchools(refreshed);
+      setPendingCsv(null);
       await queryClient.invalidateQueries({ queryKey: ["schools"] });
+      await queryClient.invalidateQueries({ queryKey: ["public-school-places"] });
+      await queryClient.invalidateQueries({ queryKey: ["public-school-place"] });
       const stats = catalogStats(refreshed);
       setMessage({
         ok: true,
@@ -157,6 +162,7 @@ export function AdminPanel() {
           `Schulen insgesamt: ${stats.total}`,
           ...Object.entries(stats.perState).filter(([, count]) => count > 0).map(([state, count]) => `${state}: ${count} Schulen`),
           ...lines,
+          ...(result.warnings.length ? [`${result.warnings.length} Hinweise wurden in der Vorschau angezeigt.`] : []),
         ],
       });
     } catch (e) {
@@ -244,10 +250,13 @@ export function AdminPanel() {
         >
           <Download /> Datenpool als CSV sichern
         </Button>
-        <Button asChild disabled={upload.isPending || geocoding}>
-          <label className="cursor-pointer">
+        <Button disabled={upload.isPending || geocoding} onClick={() => fileInput.current?.click()}>
             <Upload /> {upload.isPending ? (progress ? `Speichere Paket ${progress.done + 1} von ${progress.total} …` : "Lade hoch …") : "CSV-Datei hochladen"}
+        </Button>
             <input
+              ref={fileInput}
+              tabIndex={-1}
+              aria-label="CSV-Datei auswählen"
               type="file"
               accept=".csv,text/csv"
               className="sr-only"
@@ -258,8 +267,6 @@ export function AdminPanel() {
                 if (f) void handleFile(f);
               }}
             />
-          </label>
-        </Button>
         <GeocodeControl
           disabled={upload.isPending || geocoding}
           pin={pin}
@@ -276,6 +283,8 @@ export function AdminPanel() {
           {monthly}
         </div>
       )}
+      {pendingCsv !== null && <CsvImportPreview text={pendingCsv} existing={schools} busy={upload.isPending} onClose={() => setPendingCsv(null)} onImport={confirmCsvImport} />}
+      <details className="mb-5 text-sm"><summary className="cursor-pointer font-semibold">CSV-Werte und Schwerpunkte</summary><p className="mt-2">2 / ja / stark = erfüllt; 1 / teilweise = teilweise; 0 / nein = nicht erfüllt. 1.0 und 2.0 werden als 1 und 2 gelesen. Leere Felder erfinden keinen Wert und ändern vorhandene Werte nicht; „Keine Angabe“ entfernt eine vorhandene Kriterienbewertung.</p><p className="mt-2">MINT, Musik, Theater, Kunst und Sport haben getrennte Spalten. Aus alten Sammelwerten entstehen keine Einzelbewertungen. Gefüllte Einzelspalten haben Vorrang vor abweichenden JSON-Werten; die Vorschau zeigt den Konflikt.</p></details>
       {message && (
         <div
           role="status"

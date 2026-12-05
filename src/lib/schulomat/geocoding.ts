@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { type School, withinRadius } from "./model";
+import { csvCriterionColumns, type School, withinRadius } from "./model";
+import { missingCriterionText } from "./csv-parser";
 import { verifiedSchoolWebsite } from "./school-website";
 
 export const NOMINATIM_PAUSE_MS = 1100;
@@ -44,15 +45,21 @@ export function coordinateStats(schools: School[]) {
 
 export function mergeImportedSchool(stored: School, imported: School): School {
   const filled = Object.fromEntries(Object.entries(imported).filter(([key, value]) =>
-    !key.startsWith("geocode") && value !== null && value !== "" &&
+    key !== "csv_fields" && !key.startsWith("geocode") && value !== null && value !== "" &&
+    (!imported.csv_fields || ["features", "criterion_details", "times"].includes(key) || imported.csv_fields.includes(key)) &&
     !(typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length),
   ));
   const changed = Boolean(imported.adresse && imported.adresse !== stored.adresse) ||
     (imported.lat !== null && imported.lat !== stored.lat) || (imported.lng !== null && imported.lng !== stored.lng);
   const websiteChanged = Boolean(imported.website_url && imported.website_url !== stored.website_url);
+  const features = { ...stored.features, ...imported.features };
+  for (const [column, value] of Object.entries(imported.criterion_details)) {
+    const criterion = column === "oekologisch_nachhaltig" ? "eco" : csvCriterionColumns[column];
+    if (criterion && value.trim() && missingCriterionText(value)) delete features[criterion];
+  }
   return {
     ...stored, ...filled,
-    features: { ...stored.features, ...imported.features },
+    features,
     times: { ...stored.times, ...imported.times },
     criterion_details: { ...stored.criterion_details, ...imported.criterion_details },
     ...(websiteChanged ? { website_verified_url: verifiedSchoolWebsite(imported) } : {}),

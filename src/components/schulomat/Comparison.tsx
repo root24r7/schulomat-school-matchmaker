@@ -1,10 +1,10 @@
 import { QRCodeSVG } from "qrcode.react";
 import {
   criteriaFor,
+  selectedCriterionIds,
   PROFILE_DATA_NOTE,
   type Level,
   printCriterion,
-  criterionStateLabels,
   DISTANCE_NOTE,
   ownVisitCriteria,
   childFeelingLabel,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
 import { PAYPAL_TEXT, SUPPORT_MESSAGE } from "@/lib/schulomat/support";
-import { CriterionDots } from "./CriterionDots";
+import { CriterionRating } from "./CriterionRating";
 
 export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 
@@ -46,7 +46,8 @@ export function Comparison({
   childName?: string;
   approximateLocation?: boolean;
 }) {
-  const chosen = criteriaFor(level).filter((c) => (priorities[c.id]?.value ?? 0) > 0);
+  const selected = selectedCriterionIds(priorities, level);
+  const chosen = criteriaFor(level).filter((c) => selected.includes(c.id));
   const ownCriteria = ownVisitCriteria(wishes);
   const group = (title: string) => (
     <tr className="group-row">
@@ -81,8 +82,8 @@ export function Comparison({
       <p className="mb-3 text-[11px]">{t(DISTANCE_NOTE)}</p>
       {approximateLocation && <p className="mb-3 text-[11px]">{t(LOCATION_CENTER_NOTE)}</p>}
       <div className="mb-3 flex flex-wrap gap-2 text-[11px]">
-        {(["strong", "partial", "unknown", "unmet"] as const).map((state) => (
-          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}>{state !== "unknown" && <CriterionDots state={state} />}{t(criterionStateLabels[state])}</span>
+        {(["strong", "unmet", "unknown"] as const).map((state) => (
+          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}><CriterionRating state={state} t={t} compact worksheet /></span>
         ))}
       </div>
       <div className="compare-scroll">
@@ -106,14 +107,12 @@ export function Comparison({
             {chosen.map((c) => (
               <tr key={c.id}>
                 <th>{t(c.label)}</th>
-                <td>{t(priorities[c.id]?.value === 2 ? "Sehr wichtig" : "Etwas wichtig")}</td>
+                <td>{t("Ja")}</td>
                 {schools.map((s) => {
-                  const { state, selfFill } = printCriterion(s.features[c.id]);
+                  const { state } = printCriterion(s.features[c.id]);
                   return (
                     <td key={s.id} className={`note-cell criterion-${state}`}>
-                      {!selfFill && (
-                        <><CriterionDots state={state} />{" "}{t(criterionStateLabels[state])}</>
-                      )}
+                      <CriterionRating state={state} t={t} worksheet />
                     </td>
                   );
                 })}

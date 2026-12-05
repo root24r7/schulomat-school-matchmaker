@@ -13,12 +13,13 @@ import {
   criteriaFor,
   isPrimarySchool,
   criterionState,
-  criterionStateLabels,
+  selectedCriterionIds,
+  criterionPreferenceHits,
   type Priorities,
   type School,
 } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
-import { CriterionDots } from "./CriterionDots";
+import { CriterionRating } from "./CriterionRating";
 import { verifiedSchoolWebsite } from "@/lib/schulomat/school-website";
 import { preferredProfileHits, type PreferredProfileId } from "@/lib/schulomat/preferred-profiles";
 
@@ -55,6 +56,8 @@ export function SchoolCard({
 }) {
   const website = verifiedSchoolWebsite(s);
   const hits = preferredProfileHits(s, preferredProfiles);
+  const selected = selectedCriterionIds(priorities, isPrimarySchool(s) ? "primary" : "secondary");
+  const fulfilled = criterionPreferenceHits(s, selected);
   const chosen = criteriaFor(isPrimarySchool(s) ? "primary" : "secondary").filter((criterion) =>
     (priorities[criterion.id]?.value ?? 0) > 0 ||
     (profileCriteria.some(([id]) => id === criterion.id) && (s.features[criterion.id] ?? 0) > 0),
@@ -98,6 +101,7 @@ export function SchoolCard({
       ))}</div>}
       {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
+      {selected.length > 0 && <p className="mt-2 text-xs font-medium text-muted-foreground">{t("{count} von {total} Wünschen erfüllt", { count: fulfilled, total: selected.length })}</p>}
       {distance !== undefined && <p className="mt-2 text-xs text-muted-foreground">{t("{distance} km Luftlinie", { distance: distance.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</p>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}
       <ul className="school-facts">
@@ -120,7 +124,7 @@ export function SchoolCard({
             const state = criterionState(s.features[id]);
             return <div key={id} className={`criterion-field criterion-${state}`}>
               <dt className="font-semibold">{t(label)}</dt>
-              <dd className="mt-1 flex items-center gap-2"><CriterionDots state={state} />{t(criterionStateLabels[state])}</dd>
+              <dd className="mt-1"><CriterionRating state={state} t={t} /></dd>
             </div>;
           })}
         </dl>

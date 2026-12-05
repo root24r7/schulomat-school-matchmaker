@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { IMPORT_CHUNK_SIZE, schoolSchema, states } from "./model";
+import { IMPORT_CHUNK_SIZE, knownCriterionIds, schoolSchema, states } from "./model";
 import {
   checkPin,
   clearSchools,
@@ -18,6 +18,16 @@ import { coordinateEditSchema, manualCoordinateSchema } from "./coordinate-edit"
 import { schoolWebsiteEditSchema } from "./school-website";
 
 const pin = z.string().trim().max(20);
+const importSchoolSchema = schoolSchema.superRefine((school, context) => {
+  for (const field of ["id", "name", "state", "city", "type", "source"] as const) {
+    if (!school[field].trim()) context.addIssue({ code: "custom", path: [field], message: "Pflichtangabe fehlt." });
+  }
+  if (!states.includes(school.state)) context.addIssue({ code: "custom", path: ["state"], message: "Unbekanntes Bundesland." });
+  if (!["grundschule", "weiterfuehrend"].includes(school.schulstufe)) context.addIssue({ code: "custom", path: ["schulstufe"], message: "Unbekannte Schulstufe." });
+  for (const [id, value] of Object.entries(school.features)) {
+    if (!knownCriterionIds.has(id) || ![0, 1, 2].includes(value)) context.addIssue({ code: "custom", path: ["features", id], message: "Nur bekannte Kriterien mit 0, 1 oder 2." });
+  }
+});
 
 export const adminListSchools = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ pin }).parse(d))
@@ -38,7 +48,7 @@ export const adminSaveSchoolWebsite = createServerFn({ method: "POST" })
 
 export const adminImportSchools = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
-    z.object({ pin, schools: z.array(schoolSchema).max(IMPORT_CHUNK_SIZE) }).parse(d),
+    z.object({ pin, schools: z.array(importSchoolSchema).max(IMPORT_CHUNK_SIZE) }).parse(d),
   )
   .handler(async ({ data }) => {
     checkPin(data.pin);

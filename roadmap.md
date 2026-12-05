@@ -1,4 +1,15 @@
 # Schul-O-Mat
+- [x] Rückmeldung zur alten Dreifach-Auswahl erneut geprüft: 12 Hauptpunkte starten auf Nein; MINT per Kästchen auf Ja geschaltet, kein Egal/Etwas/Sehr wichtig im aktuellen Auswahlbereich.
+- [x] Neuer Anhang: CSV-Normalisierung/Prüfvorschau mit manueller Korrektur und nachvollziehbarer Schwerpunktpflege; Ranking begründen, Performance optimieren, Druckspalten/Tastaturbedienung/Datenschutz prüfen.
+- [x] Spamschutz gemeinsam für Fehler/Anregungen/Schulmeldungen/Werbeanfragen: Honeypot und servergeprüfte Mindestzeit; bestätigte einfache gemeinsame 30-Sekunden-Sendesperre ergänzen und testen.
+- [x] Partnerkasten: genaue Kurztexte/CTA übernehmen, Such-/Kontakt-Datenschutzhinweis trennen, echten Werbeanfrage-Eingang in Verwaltung und E-Mail-Versand prüfen.
+- [x] Local SEO: vorhandene Indexierbarkeit prüfen, echte Orts-/Stadtteil-Seiten mit Schulstufen/Fristen/Vergleichseinstieg, eindeutigen Seitentiteln, strukturierten Daten und öffentlicher Sitemap ergänzen; Google-Schritte zusammenfassen.
+- [x] Bewertungsbogen barrierefrei: Hellgrün + einzelner gefüllter Punkt = erfüllt, Rot + einzelner leerer Kreis = nicht erfüllt, ungefärbt nur „Keine Angabe“; Legende/Zellen/PDF und Schwarz-Weiß-Druck prüfen.
+- [x] Feedback: optionale Schul-Freitextangabe, Pflicht-Kontakt-E-Mail und klare Datenschutzhinweise; „Fehler melden“/„Anregungen“ in beiden Seiten-Fußzeilen mit vorausgewähltem Typ und serverseitiger Validierung prüfen.
+- [x] Fragezeichen bei „Privatschulen mit einbeziehen“ entfernen.
+- [x] Anhang: einheitliche Ja/Nein-Kriterien ohne harte Angebotsfilter, neue Bezeichnungen und optionale Mensa-Wünsche; Altlasten verlustfrei aus aktiven Abläufen nehmen.
+- [x] Browser-Standort inklusive Fehlern und Koordinatenübergabe prüfen; bei Unzuverlässigkeit Knopf entfernen, Adresse/Ort/PLZ weiter prüfen.
+- [x] Bewertungszustände geprüft: Karten positiv grün/Null ungefärbt; Bewertungsbogen nach letzter Vorgabe hellgrün ●, rot ○, fehlend nur Text mit Ergänzungsraum; echter Schwarz-Weiß-/A4-Ausdruck geprüft.
 - [x] Getrennte MINT/Sport/Kunst-Werte verlustfrei exportiert, „stark“ ergänzt; drei Bundesland-CSVs mit 3.444 echten Schulen ohne erfundene Einzelwerte bereitgestellt und reimportiert.
 - [x] Optionale Schwerpunkt-Bevorzugung mit belegten Treffer-Badges; echte Bremer Treffer, unveränderte harte Filter, sechs Sprachen und alle 397 Tests geprüft.
 - [x] Gepflegte weiterführende Fristen direkt in Ergebnissen sichtbar; Bremen, Niedersachsen, Schleswig-Holstein und Grundschul-Ausnahme auf 360 px geprüft.
@@ -19,7 +30,7 @@
 - [x] Fehlende Schule über ein gespeichertes Meldeformular angebunden; Absenden und gespeicherten Eintrag geprüft, Prüfmeldung entfernt.
 - [x] Kriterienfelder in App und PDF farbig hinterlegt; Kaffeekasse und QR-Text gekürzt, sechs Sprachen, Mobilansicht und 214 Tests geprüft.
 - [x] Sichtbare Such-/Wegzeit-Anzeige mit echtem Stapelfortschritt und einheitliche 5-Euro-Kaffeekasse-Texte in sechs Sprachen ergänzt; echte Suche, Handyansicht, A4-Ausdruck und 211 Tests geprüft.
-- [ ] E-Mail-Versand für Werbeplatz-Anfragen live bestätigen: Domain aktiv und Schulmelde-Versand bestätigt; separate Werbeplatz-Anfrage nach Veröffentlichung noch ausstehend.
+- [x] E-Mail-Versand für Werbeplatz-Anfragen bestätigt: echte Prüf-Anfrage gespeichert, Versandereignis bestätigt und Prüfeintrag entfernt.
 - [x] Frist-Stern nur für weiterführende Schulen, Niedersachsen-Text zentral aktualisiert und fehlende Kriterien neutral bewertet; sechs Sprachen, echte Ergebnisse, Ausdruck und 206 Tests geprüft.
 - [x] Getrennte Schwerpunktkriterien, sichere CSV-Zuordnung und optionale Filter umgesetzt; sechs Sprachen, echte Suche, Filterwechsel, Mobilansicht, Ausdruck und 187 Tests geprüft.
 - [x] Umkreisauswahl 10/20/30 km (Standard 20), bedarfsgerechte Erweiterung bis 45 km, sechs Sprachen und Kennzeichnung im Ausdruck umgesetzt; echte Suche, Erweiterung, Leerstand, Mobilansicht, Ausdruck und 156 Tests geprüft.

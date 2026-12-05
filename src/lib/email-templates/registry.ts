@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { template as partnerRequestTemplate } from "./partner-request";
 import { template as missingSchoolTemplate } from "./missing-school";
+import { template as feedbackTemplate } from "./feedback";
 
 export interface TemplateEntry {
   component: ComponentType<any>;
@@ -22,4 +23,5 @@ export interface TemplateEntry {
 export const TEMPLATES: Record<string, TemplateEntry> = {
   "partner-request": partnerRequestTemplate,
   "missing-school": missingSchoolTemplate,
+  "feedback": feedbackTemplate,
 };

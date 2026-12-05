@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { areaAround, isVerifiedGermanLocation, locationQuerySchema, locationSearchParams, schoolSchema, states } from "./model";
 import type { Database } from "@/integrations/supabase/types";
-import { missingSchoolReportSchema } from "./feedback";
+import { feedbackSubmissionSchema, missingSchoolReportSchema, partnerRequestSchema } from "./feedback";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"];
@@ -246,37 +246,18 @@ export const submitMissingSchool = createServerFn({ method: "POST" })
   });
 
 export const submitFeedback = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        message: z.string().trim().min(3).max(300),
-        schoolId: z.string().max(100).nullable(),
-        schoolName: z.string().max(200).nullable(),
-      })
-      .parse(input),
-  )
+  .inputValidator((input: unknown) => feedbackSubmissionSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("feedback")
-      .insert({ message: data.message, school_id: data.schoolId, school_name: data.schoolName });
-    if (error) throw new Error("Die Meldung konnte nicht gespeichert werden.");
-    return { ok: true };
+    const { saveFeedbackReport } = await import("./feedback.server");
+    return saveFeedbackReport(data);
   });
 
 export const submitPartnerRequest = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        email: z.string().trim().email().max(254),
-        message: z.string().trim().min(3).max(500),
-        website: z.string().max(200).optional(),
-      })
-      .parse(input),
-  )
+  .inputValidator((input: unknown) => partnerRequestSchema.parse(input))
   .handler(async ({ data }) => {
-    // Honeypot: bots fill the hidden field; pretend success and store nothing.
-    if (data.website) return { ok: true };
+    const { assertContactCooldown, validateContactSubmission } = await import("./contact-guard.server");
+    if (!await validateContactSubmission(data)) return { ok: true };
+    await assertContactCooldown(data.email);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: saved, error } = await supabaseAdmin
       .from("partner_requests")
@@ -294,9 +275,9 @@ export const submitPartnerRequest = createServerFn({ method: "POST" })
         replyTo: data.email,
       });
       return { ok: true, emailSent: result.sent };
-    } catch (error) {
+    } catch {
       // The stored request remains available in the admin if email delivery is temporarily unavailable.
-      console.error("Partner request email could not be sent", error);
+      console.error("Partner request email could not be sent.");
       return { ok: true, emailSent: false };
     }
   });

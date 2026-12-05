@@ -37,7 +37,7 @@ export async function insertSchools(schools: School[]) {
   );
   const rows = unique.map((s) => {
     const stored = existing.get(s.id);
-    const { id, ...data } = stored ? mergeImportedSchool(stored, s) : s;
+    const { id, csv_fields: _csvFields, ...data } = stored ? mergeImportedSchool(stored, s) : s;
     return { id, data };
   });
   if (rows.length) {

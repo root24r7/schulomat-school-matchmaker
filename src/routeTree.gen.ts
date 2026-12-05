@@ -11,8 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SchuldatenRouteImport } from './routes/schuldaten'
+import { Route as SchulenRouteImport } from './routes/schulen'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SchulenIndexRouteImport } from './routes/schulen.index'
+import { Route as SchulenRegionOrtRouteImport } from './routes/schulen.$region.$ort'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as SchulenRegionOrtBezirkRouteImport } from './routes/schulen.$region.$ort_.$bezirk'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,10 +28,25 @@ const SchuldatenRoute = SchuldatenRouteImport.update({
   path: '/schuldaten',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchulenRoute = SchulenRouteImport.update({
+  id: '/schulen',
+  path: '/schulen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SchulenIndexRoute = SchulenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SchulenRoute,
+} as any)
+const SchulenRegionOrtRoute = SchulenRegionOrtRouteImport.update({
+  id: '/$region/$ort',
+  path: '/$region/$ort',
+  getParentRoute: () => SchulenRoute,
 } as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
@@ -35,50 +54,78 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SchulenRegionOrtBezirkRoute = SchulenRegionOrtBezirkRouteImport.update({
+  id: '/$region/$ort_/$bezirk',
+  path: '/$region/$ort/$bezirk',
+  getParentRoute: () => SchulenRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/schuldaten': typeof SchuldatenRoute
+  '/schulen': typeof SchulenRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/schulen/': typeof SchulenIndexRoute
+  '/schulen/$region/$ort': typeof SchulenRegionOrtRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/schulen/$region/$ort/$bezirk': typeof SchulenRegionOrtBezirkRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/schuldaten': typeof SchuldatenRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/schulen': typeof SchulenIndexRoute
+  '/schulen/$region/$ort': typeof SchulenRegionOrtRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/schulen/$region/$ort/$bezirk': typeof SchulenRegionOrtBezirkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/schuldaten': typeof SchuldatenRoute
+  '/schulen': typeof SchulenRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/schulen/': typeof SchulenIndexRoute
+  '/schulen/$region/$ort': typeof SchulenRegionOrtRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/schulen/$region/$ort_/$bezirk': typeof SchulenRegionOrtBezirkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/schuldaten'
+    | '/schulen'
     | '/sitemap.xml'
+    | '/schulen/'
+    | '/schulen/$region/$ort'
     | '/lovable/email/transactional/preview'
+    | '/schulen/$region/$ort/$bezirk'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/schuldaten'
     | '/sitemap.xml'
+    | '/schulen'
+    | '/schulen/$region/$ort'
     | '/lovable/email/transactional/preview'
+    | '/schulen/$region/$ort/$bezirk'
   id:
     | '__root__'
     | '/'
     | '/schuldaten'
+    | '/schulen'
     | '/sitemap.xml'
+    | '/schulen/'
+    | '/schulen/$region/$ort'
     | '/lovable/email/transactional/preview'
+    | '/schulen/$region/$ort_/$bezirk'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SchuldatenRoute: typeof SchuldatenRoute
+  SchulenRoute: typeof SchulenRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -99,12 +146,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchuldatenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schulen': {
+      id: '/schulen'
+      path: '/schulen'
+      fullPath: '/schulen'
+      preLoaderRoute: typeof SchulenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/schulen/': {
+      id: '/schulen/'
+      path: '/'
+      fullPath: '/schulen/'
+      preLoaderRoute: typeof SchulenIndexRouteImport
+      parentRoute: typeof SchulenRoute
+    }
+    '/schulen/$region/$ort': {
+      id: '/schulen/$region/$ort'
+      path: '/$region/$ort'
+      fullPath: '/schulen/$region/$ort'
+      preLoaderRoute: typeof SchulenRegionOrtRouteImport
+      parentRoute: typeof SchulenRoute
     }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
@@ -113,12 +181,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/schulen/$region/$ort_/$bezirk': {
+      id: '/schulen/$region/$ort_/$bezirk'
+      path: '/$region/$ort/$bezirk'
+      fullPath: '/schulen/$region/$ort/$bezirk'
+      preLoaderRoute: typeof SchulenRegionOrtBezirkRouteImport
+      parentRoute: typeof SchulenRoute
+    }
   }
 }
+
+interface SchulenRouteChildren {
+  SchulenIndexRoute: typeof SchulenIndexRoute
+  SchulenRegionOrtRoute: typeof SchulenRegionOrtRoute
+  SchulenRegionOrtBezirkRoute: typeof SchulenRegionOrtBezirkRoute
+}
+
+const SchulenRouteChildren: SchulenRouteChildren = {
+  SchulenIndexRoute: SchulenIndexRoute,
+  SchulenRegionOrtRoute: SchulenRegionOrtRoute,
+  SchulenRegionOrtBezirkRoute: SchulenRegionOrtBezirkRoute,
+}
+
+const SchulenRouteWithChildren =
+  SchulenRoute._addFileChildren(SchulenRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SchuldatenRoute: SchuldatenRoute,
+  SchulenRoute: SchulenRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }

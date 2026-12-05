@@ -19,10 +19,10 @@ const row = "csv;Schule;Bremen;Bremen;Gymnasium;Test";
 describe("Unabhängige Schwerpunkte", () => {
   it("replaces the combined criterion with five independent ids", () => {
     const ids = criteriaFor("secondary").map((c) => c.id);
-    expect(ids).toHaveLength(13);
+    expect(ids).toHaveLength(15);
     expect(ids).toEqual(expect.arrayContaining(["mint", "music", "theater", "art", "sport"]));
     expect(ids).not.toContain("profile");
-    expect(criteriaFor("primary")).toHaveLength(6);
+    expect(criteriaFor("primary")).toHaveLength(15);
   });
   for (const [id] of profileCriteria) {
     it(`scores only the explicit ${id} value`, () => {

@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { missingSchoolReportSchema, reportCooldownActive } from "@/lib/schulomat/feedback";
+import { webcrypto } from "node:crypto";
+import { issueContactToken } from "@/lib/schulomat/contact-guard";
 
 const { db, query, send } = vi.hoisted(() => {
-  const query = { select: vi.fn(), eq: vi.fn(), gte: vi.fn(), insert: vi.fn(), single: vi.fn() };
+  const query = { select: vi.fn(), eq: vi.fn(), in: vi.fn(), gte: vi.fn(), insert: vi.fn(), single: vi.fn() };
   return { query, db: { from: vi.fn((_table: string) => query) }, send: vi.fn() };
 });
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: db }));
 vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: send }));
 import { saveMissingSchoolReport } from "@/lib/schulomat/missing-school.server";
-const valid = { email: "parent@example.com", message: "Schule im Ort fehlt", website: "" };
-beforeEach(() => {
+const valid = { email: "parent@example.com", message: "Schule im Ort fehlt", website: "", contactToken: "" };
+beforeEach(async () => {
   vi.clearAllMocks();
-  query.select.mockReturnValue(query); query.eq.mockReturnValue(query); query.insert.mockReturnValue(query);
+  vi.stubGlobal("crypto", webcrypto);
+  vi.stubEnv("LOVABLE_API_KEY", "test-contact-key");
+  valid.contactToken = await issueContactToken("test-contact-key", Date.now() - 2000);
+  query.select.mockReturnValue(query); query.eq.mockReturnValue(query); query.in.mockReturnValue(query); query.insert.mockReturnValue(query);
   query.gte.mockResolvedValue({ count: 0, error: null });
   query.single.mockResolvedValue({ data: { id: "test-report" }, error: null });
   send.mockResolvedValue({ sent: true });
@@ -36,7 +41,7 @@ describe("Missing-school report rules", () => {
   });
   it("saves only private feedback and sends the fixed template with sender as reply-to", async () => {
     expect(await saveMissingSchoolReport(valid)).toEqual({ ok: true, emailSent: true });
-    expect(db.from.mock.calls.every(([name]) => name === "feedback")).toBe(true);
+    expect(db.from.mock.calls.every(([name]) => ["feedback", "partner_requests"].includes(name))).toBe(true);
     expect(query.insert).toHaveBeenCalledWith({ message: valid.message, school_id: null, school_name: "Fehlende Schule · parent@example.com" });
     expect(send).toHaveBeenCalledWith("missing-school", "lastwagen23@gmail.com", { templateData: { senderEmail: valid.email, message: valid.message }, replyTo: valid.email, idempotencyKey: "missing-school-test-report" });
   });

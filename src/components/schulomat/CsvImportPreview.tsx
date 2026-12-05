@@ -1,0 +1,25 @@
+import { useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { csvToSchools, type School } from "@/lib/schulomat/model";
+import { Check, RefreshCw } from "lucide-react";
+
+type ImportResult = ReturnType<typeof csvToSchools>;
+export function CsvImportPreview({ text, existing, busy, onClose, onImport }: {
+  text: string; existing: School[]; busy: boolean; onClose: () => void; onImport: (result: ImportResult) => Promise<void>;
+}) {
+  const [source, setSource] = useState(text);
+  const [dirty, setDirty] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const result = useMemo(() => csvToSchools(source, existing), [source, existing]);
+  return <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}><DialogContent className="no-print max-h-[90vh] w-[calc(100%-24px)] max-w-5xl overflow-y-auto">
+    <DialogTitle>CSV-Import prüfen</DialogTitle><DialogDescription>Noch nicht gespeichert.</DialogDescription>
+    <p role="status" className="text-sm">{result.schools.length} gültige Einträge · {result.updates.length} Aktualisierungen · {result.errors.length} Fehler · {result.warnings.length} Hinweise</p>
+    {result.errors.length > 0 && <div role="alert" className="border-l-4 border-destructive pl-3"><h3 className="font-semibold text-destructive">Fehler vor dem Import korrigieren</h3><ul className="mt-2 space-y-1 text-sm">{result.errors.slice(0, 50).map((message, index) => <li key={index}>{message}</li>)}</ul>{result.errors.length > 50 && <p className="mt-2 text-sm">{result.errors.length - 50} weitere Fehler</p>}</div>}
+    {result.warnings.length > 0 && <details><summary className="cursor-pointer text-sm font-semibold">{result.warnings.length} Hinweise prüfen</summary><ul className="mt-2 space-y-1 text-sm">{result.warnings.slice(0, 50).map((message, index) => <li key={index}>{message}</li>)}</ul>{result.warnings.length > 50 && <p className="mt-2 text-sm">{result.warnings.length - 50} weitere Hinweise</p>}</details>}
+    {result.duplicates.length > 0 && <p className="text-sm text-muted-foreground">Schon vorhandene Einträge übersprungen: {result.duplicates.slice(0, 10).join(", ")}</p>}
+    {result.schools.length > 0 && <div className="overflow-x-auto"><table className="w-full text-left text-xs"><caption className="mb-2 text-left font-semibold">Vorschau · erste {Math.min(20, result.schools.length)} Einträge</caption><thead><tr>{["Schule", "Ort / Bundesland", "Schulstufe", "MINT", "Musik", "Theater", "Kunst", "Sport"].map((label) => <th key={label} className="border-b border-border px-2 py-2">{label}</th>)}</tr></thead><tbody>{result.schools.slice(0, 20).map((school) => <tr key={school.id}><th className="border-b border-border px-2 py-2 font-medium">{school.name}</th><td className="border-b border-border px-2 py-2">{school.city} · {school.state}</td><td className="border-b border-border px-2 py-2">{school.schulstufe}</td>{["mint", "music", "theater", "art", "sport"].map((id) => <td key={id} className="border-b border-border px-2 py-2">{school.features[id] ?? "Keine Angabe"}</td>)}</tr>)}</tbody></table></div>}
+    <div><label htmlFor="csv-editor" className="field-label">CSV korrigieren</label><textarea id="csv-editor" ref={editor} defaultValue={text} className="field min-h-40 font-mono text-xs" spellCheck={false} onChange={() => setDirty(true)} /><Button variant="outline" className="mt-2" disabled={busy} onClick={() => { setSource(editor.current?.value ?? source); setDirty(false); }}><RefreshCw />Vorschau aktualisieren</Button></div>
+    <div className="flex flex-wrap justify-end gap-3"><Button variant="outline" disabled={busy} onClick={onClose}>Abbrechen</Button><Button disabled={busy || dirty || result.errors.length > 0 || result.schools.length === 0} onClick={() => void onImport(result)}><Check />{busy ? "Speichere …" : "Import bestätigen"}</Button></div>
+  </DialogContent></Dialog>;
+}

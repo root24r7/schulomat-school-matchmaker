@@ -56,7 +56,8 @@ export interface SitemapEntry {
 export function sitemapStaticEntries(router: AnyRouter): SitemapEntry[] {
   return sitemapStaticPaths(router).map((path) => {
     const route = (Object.values(router.routesById) as AnyRoute[]).find((candidate) =>
-      isSitemapRouteIncluded(candidate) && candidate.fullPath === path);
+      isSitemapRouteIncluded(candidate) && !/[$*]/.test(candidate.fullPath) &&
+      sitemapPathForLocation(router, router.buildLocation({ to: candidate.fullPath }), candidate.id) === path);
     const lastmod = route?.options.staticData?.sitemapLastmod;
     return lastmod ? { path, lastmod } : { path };
   });
