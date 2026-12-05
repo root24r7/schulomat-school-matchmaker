@@ -968,6 +968,10 @@ button {
   }
   .form-actions > .next-button {
     flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    height: auto;
+    white-space: normal;
   }
   .priority-levels button {
     font-size: 11px;

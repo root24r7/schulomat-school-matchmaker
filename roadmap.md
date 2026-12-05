@@ -1,11 +1,11 @@
 # Schul-O-Mat
-- [ ] Getrennte Schwerpunktwerte MINT/Sport/Kunst im Import/Export verlustfrei halten, „stark“ unterstützen und echte Bundesland-CSVs ohne erfundene Einzelwerte bereitstellen.
-- [ ] Optionale, standardmäßig ausgeschaltete Schwerpunkt-Bevorzugung mit Treffer-Badges, ohne Ausschluss unbekannter Werte; Rangfolge/Radius und Tests prüfen.
-- [ ] Gepflegte weiterführende Bundesland-Fristen unmittelbar sichtbar zeigen, leere/Grundschul-Fristen auslassen und echten Ablauf prüfen.
-- [ ] Privatschulen/freie Trägerschaft standardmäßig strikt ausschließen, Datenkennzeichnungen prüfen und sämtliche Ergebnis-/Wunsch-/Merklistenpfade mit Tests absichern.
-- [ ] Vorhandene CSV-Schuldaten und Import/Bewertung nur lesen: Spalten, 1–2 echte Beispiele und MINT/Sport/Kunst-Zuordnung kurz erklären; keine Änderungen für diese Analyse.
-- [ ] Bewertungsfarben: fehlende Angaben grau, starkes Grün sanfter; echte Ergebnisse/PDF und Tests prüfen, Merklisten-Speicherung erklären.
-- [ ] Johannisschul-Links korrigieren; ungeprüfte Website-Buttons ausblenden, Bestätigung an die genaue URL binden und Pflege/CSV sowie Tests ergänzen.
+- [x] Getrennte MINT/Sport/Kunst-Werte verlustfrei exportiert, „stark“ ergänzt; drei Bundesland-CSVs mit 3.444 echten Schulen ohne erfundene Einzelwerte bereitgestellt und reimportiert.
+- [x] Optionale Schwerpunkt-Bevorzugung mit belegten Treffer-Badges; echte Bremer Treffer, unveränderte harte Filter, sechs Sprachen und alle 397 Tests geprüft.
+- [x] Gepflegte weiterführende Fristen direkt in Ergebnissen sichtbar; Bremen, Niedersachsen, Schleswig-Holstein und Grundschul-Ausnahme auf 360 px geprüft.
+- [x] Privatschulen/freie Trägerschaft strikt standardmäßig ausgeschlossen; explizite Kennzeichnungen, CSV-Aliase, Wunschsuche, Extras, Merkliste und PDF mit echter Johannisschule geprüft.
+- [x] CSV-Bestand und Import/Bewertung mit echten Beispielen erläutert; ursprüngliche CSV-Dateien waren nicht verfügbar, für die Bestandsanalyse nichts geändert.
+- [x] Fehlende Angaben grau und starkes Grün sanfter; Ergebnisse/PDF geprüft, lokale Speicherung ausschließlich der gemerkten Schulkennungen erklärt.
+- [x] Johannisschul-Links korrigiert; ungeprüfte Website-Buttons ausgeblendet, PIN-geschützte URL-Bestätigung und CSV-Erhalt mit Tests und echtem Speichern/Neuladen geprüft.
 - [x] Gesamtpunktzahl durch freien „Unser Gesamteindruck“ ersetzt; Bauchgefühl mit Kindesnamen nur im PDF, echte Suche mit Finn und 5 Schulen, einseitiger Ausdruck und alle 285 Tests geprüft.
 - [x] PDF: fehlende Angaben grau/leer, Vor-Ort-Felder ohne Striche, Schulweg in Minuten und leere Gesamtpunktzahl; großer Bewertungsbogen-Button, echte Suche mit 5 Schulen/13 Kriterien, einseitiges A4-PDF und alle 285 Tests geprüft.
 - [x] Genauen Unterstützungstext in Ergebnis/Danke/PDF und Zwei-Minuten-Hinweis in sechs Sprachen aktualisiert; echte Suche, einseitiges PDF und alle 285 Tests geprüft, alte Zeit-/Unterstützungstexte entfernt.

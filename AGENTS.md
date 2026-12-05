@@ -58,4 +58,4 @@ use the editor.
 
 - See src/lib/AGENTS.md for report, district and sitemap rules.
 - Print criteria distinguish missing cells; handwritten notes never change data or scoring.
-- School website verification rules live in src/lib/AGENTS.md.
+- School website, ownership and profile-preference rules live in src/lib/AGENTS.md.
