@@ -14,6 +14,8 @@ Bremen, Niedersachsen, Schleswig-Holstein und künftige Bundesländer verwenden 
 | mensa_halal | halal |
 | mensa_vegetarisch | vegetarian |
 | mensa_allergikerfreundlich | allergyFriendly |
+| inklusion_status | inclusion |
+| barrierefreiheit_status | accessibility |
 
 Nur belegte Einzelwerte eintragen. `sport_musik_kreativ` / `profile` bleiben als Altbestand importierbar, liefern aber nie Einzelbewertungen. Beschreibungstexte werden nicht zu Bewertungen umgedeutet.
 
@@ -22,6 +24,8 @@ Nur belegte Einzelwerte eintragen. `sport_musik_kreativ` / `profile` bleiben als
 - `0`, `0.0`, `nein`: Wert 0, ausdrücklich nicht erfüllt.
 - Leer: kein erfundener Wert; bei einem Update bleibt eine vorher vorhandene Angabe erhalten.
 - `Keine Angabe`, `neutral`, `unbekannt`: keine Bewertung; ausdrücklich eingetragen entfernt dies die betreffende bisherige Kriterienbewertung.
+
+In Ergebnis, Vergleich und Bewertungsbogen zählen 1 und 2 gleich als **erfüllt**: einheitliches Grün mit einem gefüllten Punkt (●). Es gibt keine Teil-/Voll-Trefferstufen. 0 bleibt **nicht erfüllt** (○); fehlende Angaben bleiben **Keine Angabe**, ohne Symbol und mit Platz zum Ergänzen. Die ursprünglichen CSV-Werte bleiben beim Export und Reimport erhalten. Jeder ausgewählte Wunsch zählt gleich; positive Treffer werden vorgezogen, bei gleicher Trefferzahl entscheidet die Entfernung. Besuchsnotizen verändern die Sortierung nicht.
 
 Eine ausgefüllte Kriterien-Einzelspalte hat Vorrang vor einem abweichenden Wert im `features`-JSON. Die Vorschau meldet solche Konflikte. Deshalb kann ein Schwerpunkt direkt in seiner Einzelspalte korrigiert werden. Der Export behält getrennte Bewertungen und Beschreibungstexte.
 
@@ -47,4 +51,10 @@ Für vorhandene Schulen genügt eine MINT-CSV mit `schul_id;mint_freundlich;zule
 Listen mit `schul_name`, `stadt`, `bundesland`, `quelle` werden wie `name`, `city`, `state`, `source` gelesen. `stand_jahr` bleibt zusammen mit der Quelle als MINT-Beleg erhalten; daraus wird kein erfundenes Prüfdatum. Abweichende Namensvarianten benötigen eine bestätigte Zuordnung zur vorhandenen ID. Nicht eindeutige oder unbekannte Schulen werden nicht automatisch angelegt.
 
 ## Welche Auswahlpunkte erscheinen?
+Inklusion und Barrierefreiheit verwenden dieselben Statusfelder in allen Bundesländern und beiden Schulstufen. `barrierefreiheit_hinweis` ist ein optionaler, belegter Kurzhinweis (maximal 500 Zeichen), kein Ersatz für einen Status. Er erscheint bei der Barrierefreiheit in Karte und Bogen.
+
+In `barrierefreiheit_status` sind neben 0/1/2 und ja/nein ausdrücklich `barrierefrei`, `teilweise barrierefrei`, `Aufzug`, `Fahrstuhl`, `rollstuhlgerechtes WC`, `Rampe` oder `Rampen` erlaubt. Belegte Teil-Barrierefreiheit wird als positiver Treffer behandelt, ohne andere Grün-/Punktestufe. Negative, geplante oder unklare Beschreibungen werden nicht automatisch positiv gewertet. Allgemeine Gebäude-/Schultexte und ein Hinweis allein erzeugen niemals einen Treffer. `inklusion_status` akzeptiert außerdem `inklusiv`, `Inklusionsschule`, `inklusiver Unterricht` oder `gemeinsames Lernen`; der Schultyp allein bestätigt keine Inklusion.
+
+Vorhandene Schulen lassen sich mit `schul_id;inklusion_status;barrierefreiheit_status;barrierefreiheit_hinweis` aktualisieren. Ohne ID ist nur eindeutiger Name + Ort (mit Bundeslandprüfung) erlaubt; dabei ändern sich ausschließlich die ausdrücklich gelieferten Kriterien/Hinweise. Leere Statusfelder bewahren vorhandene Angaben; `Keine Angabe` entfernt die jeweilige Bewertung. Unbekannte Namen ohne vollständige Stammdaten erzeugen keine neuen Schulen. Die Verwaltung zeigt vorhandene Angaben je Bundesland; eine ausdrückliche Null zählt als Information, nicht als positiver Treffer.
+
 Die Auswahl zeigt je bestätigtem Bundesland und Schulstufe nur Kriterien, zu denen mindestens ein ausdrücklicher Wert 0, 1 oder 2 im gesamten Landesbestand vorhanden ist. Das gilt für alle Kriterien, einschließlich MINT/Musik/Theater/Kunst/Sport und der Mensa-Spezialwünsche. Fehlende Angaben, Beschreibungstexte und Sammelwerte zählen nicht. Eine reine Negativangabe ist gepflegte Information, keine fehlende Angabe. Ein neuer Import wird ohne neue Programmänderung berücksichtigt; beim Länderwechsel werden nicht verfügbare Wünsche zurückgesetzt.

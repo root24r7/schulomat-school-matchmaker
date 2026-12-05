@@ -70,28 +70,28 @@ describe("Schulomat – Regeln", () => {
       value: 0,
       reviewed: true,
     }));
-  it("weights priority 2 twice as strongly as 1", () => {
+  it("counts every selected wish equally despite legacy priority weights", () => {
     let p = setPriority(initialPriorities(), "languages", 2);
     p = setPriority(p, "building", 1);
-    expect(matchScore(school, p).percent).toBe(67);
+    expect(matchScore(school, p).percent).toBe(50);
   });
-  it("no weighted points means no invented matching percentage", () =>
+  it("no selected wishes means no invented matching percentage", () =>
     expect(matchScore(school, initialPriorities()).percent).toBeNull());
   for (const criterion of criteria) {
     it(`does not penalize missing ${criterion.id}, but retains explicit zero`, () => {
       const other = criterion.id === "languages" ? "building" : "languages";
       const p = setPriority(setPriority({}, other, 1), criterion.id, 2);
       const missing = { ...school, features: { [other]: 2 } };
-      expect(matchScore(missing, p)).toEqual({ percent: 100, coverage: 33 });
+      expect(matchScore(missing, p)).toEqual({ percent: 100, coverage: 50 });
       expect(matchScore({ ...missing, features: { [other]: 2, [criterion.id]: 2 } }, p).percent).toBe(100);
-      expect(matchScore({ ...missing, features: { [other]: 2, [criterion.id]: 0 } }, p).percent).toBe(33);
+      expect(matchScore({ ...missing, features: { [other]: 2, [criterion.id]: 0 } }, p).percent).toBe(50);
       expect(matchScore({ ...missing, features: {} }, p)).toEqual({ percent: null, coverage: 0 });
     });
   }
-  it("visit stars update overall weighted score", () => {
+  it("legacy visit stars never change the binary matching score", () => {
     const p = setPriority(initialPriorities(), "building", 2);
     expect(matchScore(school, p).percent).toBe(0);
-    expect(matchScore(school, p, { Bauchgefühl: 3 }).percent).toBe(60);
+    expect(matchScore(school, p, { Bauchgefühl: 3 }).percent).toBe(0);
   });
   it("route link contains the actual household address and transit mode", () => {
     const link = new URL(mapsLink("Musterstraße 12, Bremen", school));

@@ -1,4 +1,6 @@
 # Schul-O-Mat
+- [x] Bewertungsstufen bereinigt: ein Trefferzustand in Karten/Vergleich/PDF, alte Punkt-/Gewichtungslogik entfernt, CSV-Daten erhalten; 584 Tests, sechs Sprachen und einseitiges PDF geprüft.
+- [x] Anhang: Inklusions-/Barrierefreiheits-Felder und belegte Teil-Barrierefreiheit, Landes-/Stufen-Sichtbarkeit mit Reset, CSV-/Admin-Übersicht und sechs Sprachen; echte leere Statusaktualisierung unverändert zurückgelesen, 3.444 Schulen ohne Dubletten, fehlende Daten in Bremen/Hannover/Kiel korrekt ausgeblendet.
 - [ ] Sechs weitere CSV-Namen übernehmen: wartet auf belegte Zuordnung zu vorhandenen Schulkennungen (CJD Braunschweig, Oberschule Bissendorf/Jesteburg, BBS Soltau, Theodor-Litt Neumünster, Landesförderzentrum Hören/Kommunikation).
 - [x] Erich-Kästner-Schule recherchiert: 2025 in Niedersachsen nur als Digitale Schule gelistet, ohne eindeutigen Ort; keine MINT-Zuordnung vorgenommen.
 - [x] Neue CSV mit 86 Einträgen abgeglichen: nach Trennung von Digital-/MINT-Auszeichnungen 59 belegte Zuordnungen (NI 41/SH 18), keine neuen Schulen; 20 unbelegte Markierungen korrigiert, unklare Namen unverändert.

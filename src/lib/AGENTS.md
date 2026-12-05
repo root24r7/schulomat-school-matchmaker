@@ -1,7 +1,8 @@
 # Feature boundaries
 - State/level criterion visibility uses public aggregate counts of explicit 0/1/2 values across the whole state, not radius rows; unavailable preferences are pruned before ranking, and school-query invalidation refreshes availability after imports.
 - SchoolDistance shares card/worksheet labels and pure schoolJourneyEstimates from unrounded Haversine kilometres; estimates never call routing services or alter filtering/ranking.
-- MINT CSV aliases share features.mint; partial updates resolve existing IDs or unambiguous name+city (state-checked), preserve catalog identity and change only MINT/review date for name matches, preventing duplicate or fuzzy-inferred schools.
+- Dedicated criterion CSV patches resolve existing IDs or unambiguous state-checked name+city; name matches change only supplied MINT/inclusion/accessibility fields, their hint and review date, preventing duplicates or unrelated edits.
+- Inclusion/accessibility status columns map to canonical features; only dedicated explicit status entries qualify (including documented access facilities), never generic text or hints alone. Availability reuses state+level counts; hints stay in school JSON.
 - Address-based eligibility preserves the state boundary even for pins/favorites; a new confirmed location resets neighbor inclusion, and the result-end action enables adjacent states locally so no extra catalog request is needed.
 - Missing-school reports validate email and 300-character text, use a honeypot and a 30-second sender cooldown, store sender metadata in protected feedback, and send only the fixed missing-school template; this avoids public catalog writes and arbitrary email relays.
 - District labels use explicit city+district matches without ranking changes, avoiding invented local advantages.

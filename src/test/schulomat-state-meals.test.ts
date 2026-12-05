@@ -57,7 +57,7 @@ describe("Verpflegung nur mit eigenen Belegen", () => {
     expect(matchScore(school, setPriority(initialPriorities(), id, 2))).toEqual({ percent: null, coverage: 0 });
   });
   it.each([["mensa_halal", "halal"], ["mensa_vegetarisch", "vegetarian"], ["mensa_allergikerfreundlich", "allergyFriendly"]])("keeps missing and explicit ratings separate for %s", (column, id) => {
-    for (const [text, state] of [["", "unknown"], ["Keine Angabe", "unknown"], ["nein", "unmet"], ["ja", "strong"]]) {
+    for (const [text, state] of [["", "unknown"], ["Keine Angabe", "unknown"], ["nein", "unmet"], ["ja", "fulfilled"]]) {
       const parsed = csvToSchools(`schul_id;name;state;city;type;source;${column}\nmeal;Schule;Bremen;Bremen;Oberschule;CSV;${text}`, []);
       expect(parsed.errors).toEqual([]);
       expect(criterionState(parsed.schools[0]?.features[id ?? ""])).toBe(state);

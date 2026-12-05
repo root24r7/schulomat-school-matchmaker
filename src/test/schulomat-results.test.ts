@@ -137,12 +137,12 @@ describe("Schul-O-Mat – Grundschul-Weiche", () => {
 });
 import { criteriaFor as cf } from "@/lib/schulomat/model";
 describe("Schul-O-Mat – Kriterien", () => {
-  it("secondary mode has 12 main criteria and 3 optional meal criteria, none about degrees", () => {
+  it("secondary mode has 14 main criteria and 3 optional meal criteria, none about degrees", () => {
     const ids = cf("secondary").map((c) => c.label);
-    expect(ids).toHaveLength(15);
+    expect(ids).toHaveLength(17);
     expect(ids.some((l) => /Abitur|G8|G9|Mittlere Reife/.test(l))).toBe(false);
   });
-  it("primary mode has 12 main criteria and 3 optional meal criteria", () => expect(cf("primary")).toHaveLength(15));
+  it("primary mode has 14 main criteria and 3 optional meal criteria", () => expect(cf("primary")).toHaveLength(17));
 });
 import { limitTimes, nextSchoolMorning, csvToSchools as csv2, schoolSchema as sch2 } from "@/lib/schulomat/model";
 describe("Schul-O-Mat – Wegzeiten & Daten", () => {

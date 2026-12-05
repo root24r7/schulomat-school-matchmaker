@@ -328,7 +328,7 @@ export function SchoolWizard() {
     setPrintThanks(false);
     window.scrollTo({ top: 0 });
   }
-  const weighted = searchFilters.preferredCriteria.length;
+  const selectedWishCount = searchFilters.preferredCriteria.length;
   const nameSearch = useQuery(schoolNameSearchQuery(homeState, schoolSearch));
   const searchResults = wishSchoolMatches(
     nameSearch.data ?? [],
@@ -698,7 +698,7 @@ export function SchoolWizard() {
                     <Info />
                     <p>{t("Was zählt für euch?")}</p>
                   </div>
-                  <p className="mt-4 text-xs text-muted-foreground">{t("{count} Prioritäten festgelegt", { count: weighted })}</p>
+                  <p className="mt-4 text-xs text-muted-foreground">{t("{count} Prioritäten festgelegt", { count: selectedWishCount })}</p>
                   {groupsFor(filters.level).map(group => ({ ...group, items: group.items.filter(([id]) => availableCriteria.has(id)) })).filter(group => group.items.length > 0).map((group, groupIndex) => (
                     <Section t={t} key={group.title} icon={groupIndex === 0 ? Clock3 : groupIndex === 1 ? BookOpen : Heart} title={group.title}>
                       {group.items.filter(([id]) => !mealCriteria.some(([mealId]) => mealId === id)).map(([id, label]) => {
@@ -862,7 +862,7 @@ export function SchoolWizard() {
                 {t("{state} · {radius} km Umkreis · {count} Prioritäten", {
                   state: filters.state,
                   radius: filters.radiusKm,
-                  count: weighted,
+                  count: selectedWishCount,
                 })}
               </p>
             </div>
@@ -894,7 +894,7 @@ export function SchoolWizard() {
                 </p>
               </div>
             )}
-            {!favoritesOnly && weighted === 0 && (
+            {!favoritesOnly && selectedWishCount === 0 && (
               <p className="mb-5 rounded-md bg-secondary px-4 py-3 text-sm text-primary">
                 {t("Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.")}
               </p>

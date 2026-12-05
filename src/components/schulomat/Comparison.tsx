@@ -83,8 +83,8 @@ export function Comparison({
       <p className="mb-3 text-[11px]">{t(DISTANCE_NOTE)}</p>
       {approximateLocation && <p className="mb-3 text-[11px]">{t(LOCATION_CENTER_NOTE)}</p>}
       <div className="mb-3 flex flex-wrap gap-2 text-[11px]">
-        {(["strong", "unmet", "unknown"] as const).map((state) => (
-          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}><CriterionRating state={state} t={t} compact worksheet /></span>
+        {(["fulfilled", "unmet", "unknown"] as const).map((state) => (
+          <span key={state} className={`criterion-field criterion-${state} inline-flex items-center gap-2`}><CriterionRating state={state} t={t} compact /></span>
         ))}
       </div>
       <div className="compare-scroll">
@@ -113,7 +113,8 @@ export function Comparison({
                   const { state } = printCriterion(s.features[c.id]);
                   return (
                     <td key={s.id} className={`note-cell criterion-${state}`}>
-                      <CriterionRating state={state} t={t} worksheet />
+                      <CriterionRating state={state} t={t} />
+                      {c.id === "accessibility" && s.barrierefreiheit_hinweis && <small className="mt-1 block">{s.barrierefreiheit_hinweis}</small>}
                     </td>
                   );
                 })}

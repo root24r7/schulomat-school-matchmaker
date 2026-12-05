@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { criterionDots, criterionState, csvToSchools, defaultFilters, distanceKm, eligible, ownVisitCriteria, sameDistrict, schoolSchema, sortByDistance } from "@/lib/schulomat/model";
+import { criterionState, csvToSchools, defaultFilters, distanceKm, eligible, ownVisitCriteria, sameDistrict, schoolSchema, sortByDistance } from "@/lib/schulomat/model";
 import { missingSchoolSchema } from "@/lib/schulomat/feedback";
 const school = schoolSchema.parse({ id: "rule-test", name: "Test", city: "Bremen", state: "Bremen", type: "Grundschule", schulstufe: "grundschule", upper: null, private: false, source: "Test only" });
 describe("Vereinfachte Auswahl und Bewertung", () => {
-  it("uses three filled dots for strong matches", () => expect(criterionDots.strong).toBe(3));
-  it("uses two filled dots for partial matches", () => expect(criterionDots.partial).toBe(2));
-  it("uses one filled dot for neutral information", () => expect(criterionDots.unknown).toBe(1));
-  it("uses no filled dot for unmet criteria", () => expect(criterionDots.unmet).toBe(0));
   it("adds own visit criteria only for actual entries", () => expect(ownVisitCriteria(["", "  "])).toEqual([]));
   it("retains entered criteria without dummy rows", () => expect(ownVisitCriteria([" Schulhof ", "", "Schulhof", "Bibliothek"])).toEqual(["Schulhof", "Bibliothek"]));
   it("marks only an explicitly matching district in the same city", () => {
@@ -27,8 +23,8 @@ describe("Vereinfachte Auswahl und Bewertung", () => {
   });
   it("ignores Abitur for primary schools", () => expect(eligible(school, { ...defaultFilters, level: "primary", goal: "abitur" })).toBe(true));
   it("calculates straight-line distance without transport data", () => expect(distanceKm({ lat: 53, lng: 9 }, { lat: 53.01, lng: 9 })).toBeCloseTo(1.11195, 4));
-  it("classifies rating 2 as strongly met", () => expect(criterionState(2)).toBe("strong"));
-  it("classifies rating 1 as partial", () => expect(criterionState(1)).toBe("partial"));
+  it("classifies stored rating 2 as fulfilled", () => expect(criterionState(2)).toBe("fulfilled"));
+  it("classifies stored rating 1 as equally fulfilled", () => expect(criterionState(1)).toBe("fulfilled"));
   it("classifies unknown as neutral, not unmet", () => expect(criterionState(undefined)).toBe("unknown"));
   it("classifies an explicit 0 as unmet", () => expect(criterionState(0)).toBe("unmet"));
 });

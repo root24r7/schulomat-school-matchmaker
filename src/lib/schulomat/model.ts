@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isPrivateSchool, privateCsvFlag } from "./private-schools";
 import type { PreferredProfileId } from "./preferred-profiles";
 import { readCsv, missingCriterionText } from "./csv-parser";
+import { documentedAccessValue } from "./accessibility";
 
 export const states = [
   "Baden-Württemberg",
@@ -51,6 +52,8 @@ export const criterionGroups = [
       ["building", "Gebäude und Ausstattung"],
       ["support", "Individuelle Förderung"],
       ["practice", "Berufsorientierung"],
+      ["inclusion", "Inklusion"],
+      ["accessibility", "Barrierefreiheit"],
     ],
   },
   {
@@ -77,6 +80,8 @@ export const primaryCriterionGroups = [
       ["building", "Gebäude und Ausstattung"],
       ["openLearning", "Individuelle Förderung"],
       ["smallYard", "Geschützter Schulhof & kleine Schule"],
+      ["inclusion", "Inklusion"],
+      ["accessibility", "Barrierefreiheit"],
     ],
   },
   {
@@ -85,6 +90,8 @@ export const primaryCriterionGroups = [
   },
 ] as const;
 export const criterionInfo: Record<string, string> = {
+  accessibility: "Auch belegte Teil-Barrierefreiheit zählt, z. B. Aufzug, rollstuhlgerechtes WC oder Rampe.",
+  inclusion: "Belegte Angebote für gemeinsames Lernen mit und ohne Behinderung.",
   mint: "MINT steht für Mathematik, Informatik, Naturwissenschaften und Technik (z. B. Programmieren, Robotik, Experimente und Technik).",
   eco: "Zum Beispiel Schulgarten, regionale Mensa oder Müllvermeidung.",
   safeWay: "Wenig Hauptstraßen, Zebrastreifen/Ampeln, kurze Wege.",
@@ -146,6 +153,7 @@ export const schoolSchema = z.object({
   building: z.string().default(""),
   adresse: z.string().trim().max(400).default(""),
   criterion_details: z.record(z.string(), z.string()).default({}),
+  barrierefreiheit_hinweis: z.string().trim().max(500).default(""),
   csv_fields: z.array(z.string()).optional(),
   geocode_status: z.enum(["unverified", "street", "manual", "not_found"]).default("unverified"),
   geocoded_address: z.string().default(""),
@@ -210,7 +218,7 @@ export function selectedCriterionIds(priorities: Priorities, level: Level): stri
 /** Evidence-only soft preference; unknowns and explicit zero stay eligible, ties keep distance order. */
 export function criterionPreferenceHits(school: { features: Record<string, number> }, ids: readonly string[]) {
   const selected = [...new Set(ids)].filter((id) => criteria.some((c) => c.id === id));
-  return selected.filter((id) => school.features[id] === 1 || school.features[id] === 2).length;
+  return selected.filter((id) => criterionState(school.features[id]) === "fulfilled").length;
 }
 export function sortCriterionPreferences<T extends { features: Record<string, number> }>(schools: T[], ids: readonly string[]): T[] {
   const hits = new Map(schools.map((school) => [school, criterionPreferenceHits(school, ids)]));
@@ -443,11 +451,9 @@ export function eligibleInRadius(
   return eligible(school, { ...filters, pinned: [] });
 }
 export const DISTANCE_NOTE = "Luftlinie: Straßen, Brücken und Flüsse können den tatsächlichen Weg verlängern.";
-export type CriterionState = "strong" | "partial" | "unknown" | "unmet";
-export const criterionDots: Record<CriterionState, number> = { strong: 3, partial: 2, unknown: 1, unmet: 0 };
+export type CriterionState = "fulfilled" | "unknown" | "unmet";
 export function criterionState(value: number | undefined): CriterionState {
-  if (value === 2) return "strong";
-  if (value === 1) return "partial";
+  if (value === 1 || value === 2) return "fulfilled";
   return value === 0 ? "unmet" : "unknown";
 }
 /** Handwritten visit notes never become catalog values or matching scores. */
@@ -456,30 +462,25 @@ export function printCriterion(value: number | undefined) {
   return { state, selfFill: state === "unknown" };
 }
 export const criterionStateLabels: Record<CriterionState, string> = {
-  strong: "Stark erfüllt", partial: "Teilweise", unknown: "Keine Angabe", unmet: "Nicht erfüllt",
+  fulfilled: "Erfüllt", unknown: "Keine Angabe", unmet: "Nicht erfüllt",
 };
+/** Binary hits among documented wishes; legacy weights/visit ratings never add points. */
 export function matchScore(
   school: School,
   priorities: Priorities,
-  ratings: Record<string, number> = {},
+  _legacyRatings: Record<string, number> = {},
 ) {
   let earned = 0,
     possible = 0,
     requested = 0;
   for (const c of criteria) {
-    const weight = priorities[c.id]?.value ?? 0;
-    if (weight === 0) continue;
-    requested += weight * 2;
+    if ((priorities[c.id]?.value ?? 0) <= 0) continue;
+    requested += 1;
     const feature = school.features[c.id];
     if (feature === 0 || feature === 1 || feature === 2) {
-      possible += weight * 2;
-      earned += weight * feature;
+      possible += 1;
+      earned += criterionState(feature) === "fulfilled" ? 1 : 0;
     }
-  }
-  for (const rating of Object.values(ratings)) {
-    possible += 6;
-    earned += rating * 2;
-    requested += 6;
   }
   return {
     percent: possible ? Math.round((earned / possible) * 100) : null,
@@ -533,26 +534,16 @@ export function toggleFavorite(ids: string[], id: string) {
   if (ids.includes(id)) return ids.filter((savedId) => savedId !== id);
   return ids.length >= MAX_FAVORITES ? ids : [...ids, id];
 }
-/** Up to 3 of the family's priorities this school fulfils best (very important first). */
+/** Up to three documented hits, with no strength weighting or partial suffix. */
 export function matchReasons(
   school: School,
   priorities: Priorities,
   translateLabel: (label: string) => string = (label) => label,
-  partialLabel = "teilweise",
 ) {
   return criteria
-    .map((c) => ({
-      label: c.label,
-      weight: priorities[c.id]?.value ?? 0,
-      f: school.features[c.id],
-    }))
-    .filter((r) => r.weight > 0 && (r.f ?? 0) > 0)
-    .sort((a, b) => b.weight * (b.f ?? 0) - a.weight * (a.f ?? 0))
+    .filter((c) => (priorities[c.id]?.value ?? 0) > 0 && criterionState(school.features[c.id]) === "fulfilled")
     .slice(0, 3)
-    .map((r) => {
-      const label = translateLabel(r.label);
-      return r.f === 2 ? label : `${label} (${partialLabel})`;
-    });
+    .map((c) => translateLabel(c.label));
 }
 function parseDate(value: string | null) {
   if (!value) return null;
@@ -598,6 +589,8 @@ export const csvCriterionColumns: Record<string, string> = {
   mensa_allergikerfreundlich: "allergyFriendly",
   gebaeude_ausstattung: "building",
   individuelle_foerderung: "support",
+  inklusion_status: "inclusion",
+  barrierefreiheit_status: "accessibility",
   berufsorientierung_praxis: "practice",
   sport_musik_kreativ: "profile",
   schwerpunkt_mint: "mint",
@@ -615,6 +608,7 @@ export const csvCriterionColumns: Record<string, string> = {
 };
 export const extraCsvColumns = [
   "abitur_moeglich", "adresse", "schueleranzahl", "gebaeudezustand", "besonderheiten",
+  "barrierefreiheit_hinweis",
   ...Object.keys(csvCriterionColumns),
 ] as const;
 
@@ -695,7 +689,7 @@ function csvUpper(value: string) {
   if (["nein", "false", "0", "no"].includes(normalized)) return false;
   return null;
 }
-/** Existing MINT rows can be patched by ID or exact name+city; never infer fuzzy matches. */
+/** Dedicated criterion patches resolve existing IDs or exact name+city, never fuzzy/new schools. */
 export function csvToSchools(text: string, existing: School[]) {
   const csv = readCsv(text);
   const [header, ...body] = csv.rows;
@@ -715,12 +709,14 @@ export function csvToSchools(text: string, existing: School[]) {
   for (const column of cols) if (column && !recognized.has(column)) warnings.push(`Spalte „${column}“ ist unbekannt und wird nicht gespeichert.`);
   const missing = requiredColumns.filter((c) => !cols.includes(c));
   if (!cols.includes("schul_id") && !cols.includes("id")) missing.unshift("schul_id");
-  const mintPatch = existing.length > 0 && ["mint_freundlich", "schwerpunkt_mint"].some((column) => cols.includes(column));
+  const patchColumns = ["mint_freundlich", "schwerpunkt_mint", "inklusion_status", "barrierefreiheit_status", "barrierefreiheit_hinweis"];
+  const criterionPatch = existing.length > 0 && patchColumns.some((column) => cols.includes(column));
+  const patchCriterionIds = new Set(patchColumns.filter((column) => cols.includes(column)).map((column) => csvCriterionColumns[column]).filter((id): id is string => Boolean(id)));
   const canIdentify = cols.includes("schul_id") || cols.includes("id") || (cols.includes("name") && cols.includes("city"));
   const errors: string[] = [...csv.errors];
   if (cols.some((column) => !column)) errors.push("Die Kopfzeile enthält einen leeren Spaltennamen.");
   if (new Set(cols).size !== cols.length) errors.push("Die Kopfzeile enthält doppelte Spaltennamen.");
-  if (missing.length && !(mintPatch && canIdentify)) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
+  if (missing.length && !(criterionPatch && canIdentify)) errors.push(`Pflichtspalten fehlen: ${missing.join(", ")}`);
   if (errors.length)
     return { schools: [], errors, duplicates: [] as string[], updates: [] as string[], warnings };
   const key = (s: { name: string; city: string }) =>
@@ -742,10 +738,10 @@ export function csvToSchools(text: string, existing: School[]) {
     const byId = existingById.get(rawGet("schul_id") || rawGet("id"));
     const byName = (existingByKey.get(key({ name: rawGet("name"), city: rawGet("city") })) ?? [])
       .filter((school) => !rawGet("state") || school.state === normalizedState(rawGet("state")));
-    if (mintPatch && !byId && byName.length > 1) { errors.push(`Zeile ${index + 2}: Name und Ort sind nicht eindeutig. Bitte die vorhandene schul_id verwenden.`); return; }
-    if (mintPatch && byId && byName.length === 1 && byName[0]?.id !== byId.id) { errors.push(`Zeile ${index + 2}: schul_id und Name/Ort gehören zu verschiedenen Schulen.`); return; }
-    const hasMintUpdate = Boolean(rawGet("mint_freundlich") || rawGet("schwerpunkt_mint") || rawGet("zuletzt_geprueft"));
-    const target = mintPatch ? byId ?? (hasMintUpdate ? byName[0] : undefined) : undefined;
+    if (criterionPatch && !byId && byName.length > 1) { errors.push(`Zeile ${index + 2}: Name und Ort sind nicht eindeutig. Bitte die vorhandene schul_id verwenden.`); return; }
+    if (criterionPatch && byId && byName.length === 1 && byName[0]?.id !== byId.id) { errors.push(`Zeile ${index + 2}: schul_id und Name/Ort gehören zu verschiedenen Schulen.`); return; }
+    const hasCriterionUpdate = patchColumns.some((column) => Boolean(rawGet(column))) || Boolean(rawGet("zuletzt_geprueft"));
+    const target = criterionPatch ? byId ?? (hasCriterionUpdate ? byName[0] : undefined) : undefined;
     if (target && rawGet("state") && target.state !== normalizedState(rawGet("state"))) { errors.push(`Zeile ${index + 2}: Das Bundesland passt nicht zur vorhandenen Schule.`); return; }
     const get = (c: string) => {
       if ((c === "schul_id" || c === "id") && target) return target.id;
@@ -811,7 +807,7 @@ export function csvToSchools(text: string, existing: School[]) {
     for (const [column, criterion] of Object.entries(csvCriterionColumns)) {
       const text = get(column);
       if (!text) continue;
-      const rating = csvFeatureValue(text);
+      const rating = csvFeatureValue(text) ?? documentedAccessValue(column, text);
       if (rating !== undefined) {
         if (!criterion_details[column] || missingCriterionText(criterion_details[column] ?? "") || csvFeatureValue(criterion_details[column] ?? "") !== undefined) criterion_details[column] = text;
         if (features[criterion] !== undefined && features[criterion] !== rating) warnings.push(`Zeile ${index + 2}, „${column}“: ${rating} ersetzt den abweichenden JSON-Wert ${features[criterion]}.`);
@@ -857,6 +853,7 @@ export function csvToSchools(text: string, existing: School[]) {
       special: alias("special", "besonderheiten") || undefined,
       adresse: get("adresse"),
       criterion_details,
+      barrierefreiheit_hinweis: get("barrierefreiheit_hinweis"),
       csv_fields,
       connection: opt("connection"),
       website_url: get("website_url") || null,
@@ -876,12 +873,13 @@ export function csvToSchools(text: string, existing: School[]) {
       if (seenInFile.has(target.id)) { duplicates.push(target.name); return; }
       seenInFile.add(target.id);
       updates.push(target.name);
-      // A name+city match updates only MINT and the supplied review date, never other catalog facts.
+      // Name+city patches update only the dedicated supplied criteria/hint and review date.
       schools.push({ ...parsed.data, id: target.id, ...(byId ? {} : {
         ...target, times: {}, zuletzt_geprueft: rawGet("zuletzt_geprueft") || null,
-        features: Object.fromEntries(Object.entries(parsed.data.features).filter(([id]) => id === "mint")),
-        criterion_details: Object.fromEntries(Object.entries(parsed.data.criterion_details).filter(([column]) => csvCriterionColumns[column] === "mint")),
-        csv_fields: ["features", "criterion_details", ...(rawGet("zuletzt_geprueft") ? ["zuletzt_geprueft"] : [])],
+        features: Object.fromEntries(Object.entries(parsed.data.features).filter(([id]) => patchCriterionIds.has(id))),
+        criterion_details: Object.fromEntries(Object.entries(parsed.data.criterion_details).filter(([column]) => patchCriterionIds.has(csvCriterionColumns[column] ?? ""))),
+        ...(rawGet("barrierefreiheit_hinweis") ? { barrierefreiheit_hinweis: parsed.data.barrierefreiheit_hinweis } : {}),
+        csv_fields: ["features", "criterion_details", ...(rawGet("barrierefreiheit_hinweis") ? ["barrierefreiheit_hinweis"] : []), ...(rawGet("zuletzt_geprueft") ? ["zuletzt_geprueft"] : [])],
       }) });
       return;
     }

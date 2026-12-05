@@ -19,16 +19,16 @@ const row = "csv;Schule;Bremen;Bremen;Gymnasium;Test";
 describe("Unabhängige Schwerpunkte", () => {
   it("replaces the combined criterion with five independent ids", () => {
     const ids = criteriaFor("secondary").map((c) => c.id);
-    expect(ids).toHaveLength(15);
+    expect(ids).toHaveLength(17);
     expect(ids).toEqual(expect.arrayContaining(["mint", "music", "theater", "art", "sport"]));
     expect(ids).not.toContain("profile");
-    expect(criteriaFor("primary")).toHaveLength(15);
+    expect(criteriaFor("primary")).toHaveLength(17);
   });
   for (const [id] of profileCriteria) {
     it(`scores only the explicit ${id} value`, () => {
       const priorities = setPriority(initialPriorities(), id, 2);
       expect(matchScore(mk({ [id]: 2 }), priorities).percent).toBe(100);
-      expect(matchScore(mk({ [id]: 1 }), priorities).percent).toBe(50);
+      expect(matchScore(mk({ [id]: 1 }), priorities).percent).toBe(100);
       expect(matchScore(mk({ [id]: 0 }), priorities).percent).toBe(0);
       expect(matchScore(mk({ profile: 2 }), priorities).coverage).toBe(0);
       expect(matchScore(mk({ profile: 2 }), priorities).percent).toBeNull();
@@ -75,9 +75,9 @@ describe("Unabhängige Schwerpunkte", () => {
   it("keeps unknown schools eligible when the optional filter is unused", () => {
     expect(eligible(mk(), defaultFilters)).toBe(true);
   });
-  it("keeps profile priorities soft and weights them independently", () => {
+  it("keeps profile preferences soft and counts them equally", () => {
     const priorities = setPriority(setPriority(initialPriorities(), "mint", 2), "music", 1);
-    expect(matchScore(mk({ mint: 2, music: 0 }), priorities).percent).toBe(67);
+    expect(matchScore(mk({ mint: 2, music: 0 }), priorities).percent).toBe(50);
     expect(eligible(mk({ music: 0 }), defaultFilters)).toBe(true);
   });
   it("preserves profile filters through radius expansion, without extending favorites", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criteriaFor, criterionDots, printCriterion } from "@/lib/schulomat/model";
+import { criteriaFor, printCriterion } from "@/lib/schulomat/model";
 
 describe("Handwritten PDF criteria", () => {
   const missingFeatures: Partial<Record<string, number>> = {};
@@ -10,24 +10,20 @@ describe("Handwritten PDF criteria", () => {
       });
     }
   }
-  it("keeps strong green and three filled dots for rating 2", () => {
+  it("uses the fulfilled state for rating 2 without an extra strength level", () => {
     const cell = printCriterion(2);
-    expect(cell).toEqual({ state: "strong", selfFill: false });
-    expect(criterionDots[cell.state]).toBe(3);
+    expect(cell).toEqual({ state: "fulfilled", selfFill: false });
   });
-  it("keeps light green and two filled dots for rating 1", () => {
+  it("uses the same fulfilled state for rating 1", () => {
     const cell = printCriterion(1);
-    expect(cell).toEqual({ state: "partial", selfFill: false });
-    expect(criterionDots[cell.state]).toBe(2);
+    expect(cell).toEqual({ state: "fulfilled", selfFill: false });
   });
-  it("keeps missing data neutral with one dot, not an invented rating", () => {
+  it("keeps missing data open for handwritten notes, not an invented rating", () => {
     const cell = printCriterion(undefined);
-    expect(cell.state).toBe("unknown");
-    expect(criterionDots[cell.state]).toBe(1);
+    expect(cell).toEqual({ state: "unknown", selfFill: true });
   });
   it("keeps explicit zero red with no filled dots and no missing-data field", () => {
     const cell = printCriterion(0);
     expect(cell).toEqual({ state: "unmet", selfFill: false });
-    expect(criterionDots[cell.state]).toBe(0);
   });
 });

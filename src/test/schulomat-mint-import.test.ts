@@ -29,7 +29,7 @@ describe("MINT alias and targeted existing-school updates", () => {
   it.each([["2", 2], ["1", 1], ["0", 0]] as const)("imports mint_freundlich=%s as explicit %s", (text, value) => {
     const { school } = first(`${full};mint_freundlich\n${row};${text}`);
     expect(school.features["mint"]).toBe(value);
-    expect(criterionState(school.features["mint"])).toBe(value === 2 ? "strong" : value === 1 ? "partial" : "unmet");
+    expect(criterionState(school.features["mint"])).toBe(value > 0 ? "fulfilled" : "unmet");
     expect(criterionPreferenceHits(school, ["mint"])).toBe(value > 0 ? 1 : 0);
     expect(printCriterion(school.features["mint"]).selfFill).toBe(false);
   });

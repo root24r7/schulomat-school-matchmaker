@@ -16,7 +16,7 @@ function importColumn(column: string, value: string) {
 }
 
 describe("Additional CSV columns", () => {
-  it("accepts existing aliases, five independent profiles, the MINT alias and three meal columns", () => expect(extraCsvColumns).toHaveLength(27));
+  it("accepts existing aliases, profiles, meals and the three inclusion/accessibility columns", () => expect(extraCsvColumns).toHaveLength(30));
   it("maps abitur_moeglich to confirmed upper secondary provision", () => {
     expect(importColumn("abitur_moeglich", "ja").upper).toBe(true);
     expect(importColumn("abitur_moeglich", "nein").upper).toBe(false);

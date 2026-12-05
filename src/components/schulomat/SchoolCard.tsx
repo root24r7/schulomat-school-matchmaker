@@ -126,6 +126,7 @@ export function SchoolCard({
             return <div key={id} className={`criterion-field criterion-${state}`}>
               <dt className="font-semibold">{t(label)}</dt>
               <dd className="mt-1"><CriterionRating state={state} t={t} /></dd>
+              {id === "accessibility" && s.barrierefreiheit_hinweis && <dd className="mt-1">{s.barrierefreiheit_hinweis}</dd>}
             </div>;
           })}
         </dl>
