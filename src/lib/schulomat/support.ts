@@ -12,4 +12,4 @@ export function paypalUrl(amount: number) {
   return `${PAYPAL_BASE}/${amount}`;
 }
 
-export const SUPPORT_MESSAGE = "Der Schulomat spart dir im Schnitt drei Stunden Recherche und zwei Besichtigungen. Unterstütz mich gern mit 5 Euro.";
+export const SUPPORT_MESSAGE = "Der Schul-O-Mat spart dir im Schnitt drei Stunden Recherche und zwei Besichtigungen. Unterstütz mich gern mit 5 Euro.";

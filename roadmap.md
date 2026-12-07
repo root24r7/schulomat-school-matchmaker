@@ -1,4 +1,6 @@
 # Schul-O-Mat
+- [x] „Über Schul-O-Mat“: neue offene Beschreibung ohne Klassenangaben in sechs Sprachen; Fenster auf Deutsch und Englisch im Browser geprüft.
+- [x] Offene Reste: ungenutzte Texte „… bevorzugen“ und zwei verwaiste Übersetzungen entfernt, Schreibweise „Schul-O-Mat“ vereinheitlicht; 604 Tests grün.
 - [x] Karte im Ergebnis-Schritt (OpenStreetMap): Haus-Symbol, Schulpunkte, Klick fügt Schule zum Vergleich/Ausdruck hinzu; im Browser geprüft.
 - [x] Funkelnder Ring für die 5 empfohlenen Schulen; Karte sperrt ab 3 Zusatzschulen mit Hinweis.
 - [x] Limits 5 + 3 in Ergebnis, Karte, Wunschschul-Suche (Zähler, Sperre, Hinweis) und Ausdruck (8 Spalten, eine Seite) geprüft.

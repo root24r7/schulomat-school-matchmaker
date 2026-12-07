@@ -137,7 +137,7 @@ export function Comparison({
       <div className="print-footer">
         <div className="flex items-center gap-3">
           <QRCodeSVG value={APP_URL} size={64} />
-          <strong className="text-xs">{t("Schulomat weiterempfehlen")}</strong>
+          <strong className="text-xs">{t("Schul-O-Mat weiterempfehlen")}</strong>
         </div>
         <p className="max-w-sm text-right text-xs">
           {t(SUPPORT_MESSAGE)}{" "}

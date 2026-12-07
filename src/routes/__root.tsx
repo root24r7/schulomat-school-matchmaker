@@ -82,12 +82,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Schulomat – Schulen gemeinsam vergleichen" },
+      { title: "Schul-O-Mat – Schulen gemeinsam vergleichen" },
       {
         name: "description",
         content: "Findet die weiterführende Schule, die zu eurem Familienalltag passt.",
       },
-      { property: "og:title", content: "Schulomat – Schulen gemeinsam vergleichen" },
+      { property: "og:title", content: "Schul-O-Mat – Schulen gemeinsam vergleichen" },
       { property: "og:description", content: "Eure Wünsche, euer Schulweg, euer Schulvergleich." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -1,7 +1,7 @@
 export const preferredProfileOptions = [
-  { id: "mint", label: "MINT bevorzugen", badge: "MINT-Treffer" },
-  { id: "sport", label: "Sport bevorzugen", badge: "Sport-Treffer" },
-  { id: "art", label: "Kunst & Kreativität bevorzugen", badge: "Kunst-Treffer" },
+  { id: "mint", badge: "MINT-Treffer" },
+  { id: "sport", badge: "Sport-Treffer" },
+  { id: "art", badge: "Kunst-Treffer" },
 ] as const;
 export type PreferredProfileId = (typeof preferredProfileOptions)[number]["id"];
 

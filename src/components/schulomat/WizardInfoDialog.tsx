@@ -100,6 +100,9 @@ export function WizardInfoDialog({ modal, onClose, t }: { modal: WizardInfo | nu
       ) : (
         <div className="space-y-4 text-sm leading-relaxed">
           <p>
+            {t("Der Schul-O-Mat hilft Familien, eine passende Grundschule oder weiterführende Schule zu finden – beim regulären Schulübergang, nach einem Umzug oder bei einem Schulwechsel zwischendurch.")}
+          </p>
+          <p>
             {t("Vergleicht Schulen nach euren Wünschen.")}
           </p>
           <p>
