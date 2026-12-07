@@ -53,6 +53,10 @@ import {
   initialPriorities,
   addExtra,
   selectSchools,
+  fullDayCriterionId,
+  isFullDaySchool,
+  passesFullDay,
+  wantsFullDayOnly,
   wishSchoolMatches,
   availableStates,
   searchStates,
@@ -266,7 +270,8 @@ export function SchoolWizard() {
     })();
     return () => { cancelled = true; };
   }, [addressResult, catalog, filters.radiusKm, filters.level]);
-  const searchFilters = useMemo(() => ({ ...filters, neighbors: false, preferredCriteria: selectedCriterionIds(effectivePriorities, filters.level) }), [filters, effectivePriorities]);
+  const fullDayOnly = wantsFullDayOnly(effectivePriorities, filters.level);
+  const searchFilters = useMemo(() => ({ ...filters, neighbors: false, fullDayOnly, preferredCriteria: selectedCriterionIds(effectivePriorities, filters.level) }), [filters, effectivePriorities, fullDayOnly]);
   const search = useRadiusSearch(locatedCatalog, homePoint, searchFilters, areaQuery.isFetching);
   const searchPending = search.pending;
   const coordinatesPending = coordinateStatus === "Schulstandorte werden im Hintergrund geprüft …";
@@ -290,8 +295,8 @@ export function SchoolWizard() {
     enableBeforeUnload: hasUnsavedInput,
   });
   const selection = useMemo(
-    () => selectSchools(matching, schools.filter((school) => school.state === filters.state), extraIds, filters.private, deselectedTopIds),
-    [matching, schools, extraIds, filters.private, filters.state, deselectedTopIds],
+    () => selectSchools(matching, schools.filter((school) => school.state === filters.state && passesFullDay(school, fullDayOnly)), extraIds, filters.private, deselectedTopIds),
+    [matching, schools, extraIds, filters.private, filters.state, deselectedTopIds, fullDayOnly],
   );
   const mapOthers = useMemo(() => matching.filter((school) => ![...selection.top, ...selection.extras].some((chosen) => chosen.id === school.id)), [matching, selection]);
   /** A deselected recommendation simply returns; any other school takes one of the extra places. */
@@ -322,6 +327,13 @@ export function SchoolWizard() {
       return next;
     });
   }
+  /** Extras that no longer pass the hard all-day wish free their place again. */
+  function toggleWish(id: string, enabled: boolean) {
+    updatePriorities((p) => toggleCriterion(p, id, enabled));
+    if (enabled && id === fullDayCriterionId(filters.level)) {
+      setExtraIds((ids) => ids.filter((extraId) => { const school = schools.find((row) => row.id === extraId); return !!school && isFullDaySchool(school); }));
+    }
+  }
   function updatePrivateSchools(enabled: boolean) {
     setFilters((current) => ({ ...current, private: enabled }));
     if (!enabled) setExtraIds((ids) => ids.filter((id) => !isPrivateSchool(schools.find((school) => school.id === id) ?? {})));
@@ -338,7 +350,7 @@ export function SchoolWizard() {
   const selectedWishCount = searchFilters.preferredCriteria.length;
   const nameSearch = useQuery(schoolNameSearchQuery(releasedHome ? homeState : null, schoolSearch));
   const searchResults = wishSchoolMatches(
-    publicCatalogRows(nameSearch.data ?? []),
+    publicCatalogRows(nameSearch.data ?? []).filter((school) => passesFullDay(school, fullDayOnly)),
     schoolSearch,
     filters.level,
     homeState,
@@ -678,7 +690,7 @@ export function SchoolWizard() {
                     level={filters.level}
                     available={availableCriteria}
                     priorities={effectivePriorities}
-                    onToggle={(id, enabled) => updatePriorities((p) => toggleCriterion(p, id, enabled))}
+                    onToggle={toggleWish}
                     renderGroup={(title, index, children) => (
                       <Section t={t} key={title} icon={index === 0 ? Clock3 : index === 1 ? BookOpen : Heart} title={title}>{children}</Section>
                     )}
@@ -826,6 +838,7 @@ export function SchoolWizard() {
                   count: selectedWishCount,
                 })}
               </p>
+              {fullDayOnly && <p className="mt-1 text-xs text-muted-foreground">{t("Nur Ganztagsschulen: Schulen ohne positiven Ganztags-Eintrag sind ausgeblendet.")}</p>}
               {!favoritesOnly && <p className="mt-1 text-xs text-muted-foreground">{t("Geordnet nach Entfernung (Luftlinie): Die nächste Schule steht zuerst. Erfüllte Wünsche seht ihr an jeder Schule.")}</p>}
             </div>
             {filters.level === "secondary" && (

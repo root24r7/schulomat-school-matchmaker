@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { criterionInfo, groupsFor, mealCriteria, type Level, type Priorities } from "@/lib/schulomat/model";
+import { criterionInfo, fullDayCriterionId, groupsFor, mealCriteria, type Level, type Priorities } from "@/lib/schulomat/model";
 import type { Translator } from "@/lib/schulomat/i18n";
 
 const isMealOption = (id: string) => mealCriteria.some(([mealId]) => mealId === id);
@@ -12,6 +12,20 @@ function CriterionTile({ selected, onToggle, children, small = false }: { select
       <span className="min-w-0">{children}</span>
       {selected && <CheckCircle2 className="selection-check" aria-hidden />}
     </Button>
+  );
+}
+
+/** Hard wish with two clear answers; it states no care hours because the catalog holds none. */
+function FullDayChoice({ important, onChange, t }: { important: boolean; onChange: (important: boolean) => void; t: Translator }) {
+  return (
+    <div role="group" aria-label={t("Ganztagsschule")} className="mb-4">
+      <p className="mb-2 text-sm font-bold">{t("Ganztagsschule")}</p>
+      <div className="flex flex-wrap gap-2">
+        <CriterionTile small selected={important} onToggle={() => onChange(true)}><strong>{t("Wichtig: nur Ganztagsschulen")}</strong></CriterionTile>
+        <CriterionTile small selected={!important} onToggle={() => onChange(false)}><strong>{t("Egal: alle anzeigen")}</strong></CriterionTile>
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("Bei „wichtig“ seht ihr nur Schulen mit belegtem Ganztag. Schulen mit „Nein“ oder ohne Angabe werden dann nicht angezeigt. Bis wann die Betreuung läuft, sagt diese Auswahl nicht.")}</p>
+    </div>
   );
 }
 
@@ -26,10 +40,17 @@ export function CriteriaPicker({ level, available, priorities, onToggle, renderG
 }) {
   const on = (id: string) => (priorities[id]?.value ?? 0) > 0;
   const mealOptions = mealCriteria.filter(([id]) => available.has(id));
+  const fullDayId = fullDayCriterionId(level);
   return groupsFor(level)
-    .map((group) => ({ title: group.title, items: group.items.filter(([id]) => available.has(id) && !isMealOption(id)) }))
-    .filter((group) => group.items.length > 0)
+    .map((group) => ({
+      title: group.title,
+      fullDay: available.has(fullDayId) && group.items.some(([id]) => id === fullDayId),
+      items: group.items.filter(([id]) => available.has(id) && !isMealOption(id) && id !== fullDayId),
+    }))
+    .filter((group) => group.items.length > 0 || group.fullDay)
     .map((group, index) => renderGroup(group.title, index, (
+      <>
+      {group.fullDay && <FullDayChoice important={on(fullDayId)} onChange={(important) => onToggle(fullDayId, important)} t={t} />}
       <div className="grid gap-3 sm:grid-cols-2">
         {group.items.map(([id, label]) => {
           const isMeal = id === "canteen" || id === "healthyFood";
@@ -52,5 +73,6 @@ export function CriteriaPicker({ level, available, priorities, onToggle, renderG
           );
         })}
       </div>
+      </>
     )));
 }

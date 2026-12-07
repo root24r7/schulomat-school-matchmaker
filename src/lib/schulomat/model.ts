@@ -94,7 +94,6 @@ export const criterionInfo: Record<string, string> = {
   mint: "MINT steht für Mathematik, Informatik, Naturwissenschaften und Technik (z. B. Programmieren, Robotik, Experimente und Technik).",
   eco: "Zum Beispiel Schulgarten, regionale Mensa oder Müllvermeidung.",
   safeWay: "Wenig Hauptstraßen, Zebrastreifen/Ampeln, kurze Wege.",
-  care: "Inklusive Ferienbetreuung.",
   openLearning: "Z. B. jahrgangsübergreifend, Montessori, Vorschulklasse, Sprachförderung.",
 };
 export type Level = "primary" | "secondary";
@@ -181,6 +180,8 @@ export type Filters = {
   requiredProfiles: ProfileId[];
   preferredProfiles?: PreferredProfileId[];
   preferredCriteria?: string[];
+  /** Hard wish: only schools with a positive all-day entry. */
+  fullDayOnly?: boolean;
   pinned: string[];
 };
 export const defaultFilters: Filters = {
@@ -423,12 +424,29 @@ export function matchesProfiles(school: School, filters: Filters) {
     school.features[id] === 1 || school.features[id] === 2,
   );
 }
+/** The all-day criterion of a school level; the one id behind choice, exclusion, cards and print. */
+export function fullDayCriterionId(level: Level) {
+  return level === "primary" ? "care" : "fullDay";
+}
+/** Only a positive entry counts; an explicit zero and a missing value are both not a documented all-day school. */
+export function isFullDaySchool(school: Pick<School, "schulstufe" | "features">) {
+  return criterionState(school.features[fullDayCriterionId(isPrimarySchool(school) ? "primary" : "secondary")]) === "fulfilled";
+}
+/** "Important" means the all-day criterion is selected; "does not matter" leaves it unselected. */
+export function wantsFullDayOnly(priorities: Priorities, level: Level) {
+  return selectedCriterionIds(priorities, level).includes(fullDayCriterionId(level));
+}
+/** The hard all-day wish, shared by results, favorites, wish search and extras. */
+export function passesFullDay(school: Pick<School, "schulstufe" | "features">, fullDayOnly: boolean | undefined) {
+  return !fullDayOnly || isFullDaySchool(school);
+}
 export function eligible(school: School, filters: Filters) {
   // Pinned schools override state preferences, never private/qualification rules.
   if (isPrivateSchool(school) && !filters.private) return false;
   // Primary and secondary schools never mix, even when pinned.
   if (isPrimarySchool(school) !== (filters.level === "primary")) return false;
   if (!matchesProfiles(school, filters)) return false;
+  if (!passesFullDay(school, filters.fullDayOnly)) return false;
   if (filters.level === "secondary" && filters.goal === "abitur" && school.upper !== true)
     return false;
   if (filters.pinned.includes(school.id)) return true;
