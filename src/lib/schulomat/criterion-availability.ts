@@ -2,13 +2,13 @@ import { criteriaFor, isPrimarySchool, type Level, type Priorities, type School 
 
 export type CriterionAvailability = { state: string; level: Level; criterion: string; entries: number };
 
-/** Admin/import checks mirror the public state+level aggregate, including explicit zero. */
+/** Admin/import checks mirror the public state+level aggregate: only positive entries (1 or 2) count. */
 export function criterionAvailabilityFromSchools(schools: School[]): CriterionAvailability[] {
   const counts = new Map<string, CriterionAvailability>();
   for (const school of schools) {
     const level = isPrimarySchool(school) ? "primary" : "secondary";
     for (const [criterion, value] of Object.entries(school.features)) {
-      if (value !== 0 && value !== 1 && value !== 2) continue;
+      if (value !== 1 && value !== 2) continue;
       const key = JSON.stringify([school.state, level, criterion]);
       const row = counts.get(key) ?? { state: school.state, level, criterion, entries: 0 };
       row.entries += 1;
@@ -18,10 +18,10 @@ export function criterionAvailabilityFromSchools(schools: School[]): CriterionAv
   return [...counts.values()];
 }
 
-/** State-wide evidence, not just schools inside the current distance radius. Explicit zero counts as data. */
-export function availableCriterionIds(rows: CriterionAvailability[], state: string | null, level: Level): Set<string> {
+/** A criterion is offered when any included state has a positive entry for this level; an explicit zero alone never qualifies. */
+export function availableCriterionIds(rows: CriterionAvailability[], includedStates: readonly string[], level: Level): Set<string> {
   const known = new Set(criteriaFor(level).map(({ id }) => id));
-  return new Set(rows.filter(row => row.state === state && row.level === level && row.entries > 0 && known.has(row.criterion)).map(row => row.criterion));
+  return new Set(rows.filter(row => includedStates.includes(row.state) && row.level === level && row.entries > 0 && known.has(row.criterion)).map(row => row.criterion));
 }
 
 /** Preserve available preferences; remove unavailable preferences without restoring them after a return trip. */

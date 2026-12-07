@@ -98,28 +98,28 @@ describe("Documented inclusion and accessibility", () => {
 describe("State and level visibility for access criteria", () => {
   it("hides absent criteria and hints, including zero-entry counts", () => {
     const rows = criterionAvailabilityFromSchools([make("Bremen"), { ...make("Niedersachsen"), barrierefreiheit_hinweis: "Aufzug" }]);
-    for (const state of ["Bremen", "Niedersachsen", "Schleswig-Holstein"]) expect([...availableCriterionIds(rows, state, "secondary")]).toEqual([]);
+    for (const state of ["Bremen", "Niedersachsen", "Schleswig-Holstein"]) expect([...availableCriterionIds(rows, [state], "secondary")]).toEqual([]);
   });
   it("automatically reveals imported entries only in their own state and level", () => {
     const rows = criterionAvailabilityFromSchools([make("Bremen", { inclusion: 2, accessibility: 1 }), { ...make("Niedersachsen", { accessibility: 1 }), schulstufe: "grundschule" }]);
-    expect([...availableCriterionIds(rows, "Bremen", "secondary")]).toEqual(["inclusion", "accessibility"]);
-    expect([...availableCriterionIds(rows, "Bremen", "primary")]).toEqual([]);
-    expect([...availableCriterionIds(rows, "Niedersachsen", "primary")]).toEqual(["accessibility"]);
-    expect([...availableCriterionIds(rows, "Niedersachsen", "secondary")]).toEqual([]);
+    expect([...availableCriterionIds(rows, ["Bremen"], "secondary")]).toEqual(["inclusion", "accessibility"]);
+    expect([...availableCriterionIds(rows, ["Bremen"], "primary")]).toEqual([]);
+    expect([...availableCriterionIds(rows, ["Niedersachsen"], "primary")]).toEqual(["accessibility"]);
+    expect([...availableCriterionIds(rows, ["Niedersachsen"], "secondary")]).toEqual([]);
   });
-  it("counts an explicit zero as maintained data, never as a positive hit", () => {
+  it("never offers a criterion on explicit zeros alone", () => {
     const school = make("Schleswig-Holstein", { inclusion: 0 });
     const rows = criterionAvailabilityFromSchools([school]);
-    expect(rows).toEqual([{ state: "Schleswig-Holstein", level: "secondary", criterion: "inclusion", entries: 1 }]);
-    expect(availableCriterionIds(rows, "Schleswig-Holstein", "secondary").has("inclusion")).toBe(true);
+    expect(rows).toEqual([]);
+    expect(availableCriterionIds(rows, ["Schleswig-Holstein"], "secondary").has("inclusion")).toBe(false);
     expect(criterionPreferenceHits(school, ["inclusion"])).toBe(0);
   });
   it("clears both wishes on a move to a state without data and does not reselect them on return", () => {
     const rows = criterionAvailabilityFromSchools([make("Bremen", { inclusion: 2, accessibility: 1 })]);
     const selected = toggleCriterion(toggleCriterion(initialPriorities(), "inclusion", true), "accessibility", true);
-    const reset = pruneUnavailablePriorities(selected, availableCriterionIds(rows, "Niedersachsen", "secondary"));
+    const reset = pruneUnavailablePriorities(selected, availableCriterionIds(rows, ["Niedersachsen"], "secondary"));
     expect(reset["inclusion"]).toEqual({ value: 0, reviewed: false });
     expect(reset["accessibility"]).toEqual({ value: 0, reviewed: false });
-    expect(pruneUnavailablePriorities(reset, availableCriterionIds(rows, "Bremen", "secondary"))["accessibility"]?.value).toBe(0);
+    expect(pruneUnavailablePriorities(reset, availableCriterionIds(rows, ["Bremen"], "secondary"))["accessibility"]?.value).toBe(0);
   });
 });

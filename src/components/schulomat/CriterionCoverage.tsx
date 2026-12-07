@@ -14,7 +14,7 @@ export function CriterionCoverage({ schools, t }: { schools: School[]; t: Transl
         <th className="border-b border-border px-2 py-2 font-medium">{state}</th>
         {["inclusion", "accessibility"].map((criterion) => {
           const count = coverage.filter((row) => row.state === state && row.criterion === criterion).reduce((total, row) => total + row.entries, 0);
-          return <td key={criterion} className="border-b border-border px-2 py-2">{count ? t("{count} Schulen mit Angaben", { count }) : t("Keine Angabe")}</td>;
+          return <td key={criterion} className="border-b border-border px-2 py-2">{count ? t("{count} Schulen mit positivem Eintrag", { count }) : t("Keine Angabe")}</td>;
         })}
       </tr>)}</tbody>
     </table></div>

@@ -422,12 +422,11 @@ export function eligible(school: School, filters: Filters) {
   if (filters.level === "secondary" && filters.goal === "abitur" && school.upper !== true)
     return false;
   if (filters.pinned.includes(school.id)) return true;
-  if (
-    school.state !== filters.state &&
-    !(filters.neighbors && neighborStates[filters.state]?.includes(school.state))
-  )
-    return false;
-  return true;
+  return searchStates(filters.state, filters.neighbors).includes(school.state);
+}
+/** The home state, plus its neighbours once the user has enabled them. */
+export function searchStates(state: string, neighbors: boolean): string[] {
+  return neighbors ? [state, ...(neighborStates[state] ?? [])] : [state];
 }
 export function withinRadius(
   school: School,

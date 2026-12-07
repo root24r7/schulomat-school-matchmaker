@@ -55,6 +55,7 @@ import {
   selectSchools,
   wishSchoolMatches,
   availableStates,
+  searchStates,
   distanceKm,
   isPrimarySchool,
   shortAddressLabel,
@@ -194,7 +195,7 @@ export function SchoolWizard() {
   const releasedHome = isPublicCatalogState(homeState);
   const areaQuery = useQuery(schoolsAreaQuery(releasedHome ? homePoint : null));
   const catalog = useMemo(() => publicCatalogRows(areaQuery.data ?? []), [areaQuery.data]);
-  const availableCriteria = useMemo(() => availableCriterionIds(criterionAvailability, releasedHome ? homeState : null, filters.level), [criterionAvailability, homeState, filters.level, releasedHome]);
+  const availableCriteria = useMemo(() => availableCriterionIds(criterionAvailability, releasedHome && homeState ? searchStates(homeState, filters.neighbors) : [], filters.level), [criterionAvailability, homeState, filters.level, filters.neighbors, releasedHome]);
   const effectivePriorities = useMemo(() => pruneUnavailablePriorities(priorities, availableCriteria), [priorities, availableCriteria]);
   useEffect(() => {
     if (homeState) updatePriorities(current => pruneUnavailablePriorities(current, availableCriteria));

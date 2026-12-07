@@ -57,6 +57,13 @@
       "when": 1796504124861,
       "tag": "0007_catalog_criterion_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796667038253,
+      "tag": "0008_criterion_availability_positive_only",
+      "breakpoints": true
     }
   ]
 }
