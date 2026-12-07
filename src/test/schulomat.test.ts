@@ -4,7 +4,6 @@ import {
   criteria,
   defaultFilters,
   eligible,
-  fastestRoute,
   initialPriorities,
   mapsLink,
   matchScore,

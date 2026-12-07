@@ -21,27 +21,22 @@ import {
   Plus,
   X,
   Clock3,
-  Users,
-  Sparkles,
   Building2,
   CalendarDays,
   ExternalLink,
   Compass,
-  Star,
   Printer,
   Coffee,
   CircleHelp,
   LockKeyhole,
   Leaf,
   CheckCircle2,
-  ListChecks,
   LoaderCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { isPrivateSchool } from "@/lib/schulomat/private-schools";
 import { preferredProfileOptions } from "@/lib/schulomat/preferred-profiles";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { catalogStatesQuery, criterionAvailabilityQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
 import { availableCriterionIds, pruneUnavailablePriorities } from "@/lib/schulomat/criterion-availability";
 import {
@@ -73,8 +68,6 @@ import {
   LOCATION_CENTER_NOTE,
   sameDistrict,
   stateFromAddress,
-  withinRadius,
-  eligibleInRadius,
   toggleFavorite,
   MAX_FAVORITES,
   DISTANCE_NOTE,
@@ -91,6 +84,7 @@ import { useRadiusSearch } from "@/hooks/use-radius-search";
 import { RADIUS_OPTIONS, matchesAtRadius } from "@/lib/schulomat/radius-search";
 import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
+import { WizardInfoDialog, type WizardInfo } from "./WizardInfoDialog";
 import { FeedbackActions } from "./FeedbackActions";
 import { DeadlineStar } from "./DeadlineStar";
 import { SchoolCard } from "./SchoolCard";
@@ -215,13 +209,7 @@ export function SchoolWizard() {
   const [schoolSearch, setSchoolSearch] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [modal, setModal] = useState<"about" | "legal" | "privacy" | "compare" | null>(null);
-  const [shareUrl, setShareUrl] = useState(
-    "https://id-preview--490fcafc-b27c-45f6-8a84-02fefe9e6a17.lovable.app",
-  );
-  useEffect(() => {
-    setShareUrl(window.location.origin);
-  }, []);
+  const [modal, setModal] = useState<WizardInfo | null>(null);
   useEffect(() => {
     try {
       const stored: unknown = JSON.parse(localStorage.getItem("schulomat-favorites") ?? "[]");
@@ -1070,122 +1058,7 @@ export function SchoolWizard() {
           {t("© 2026 Schul-O-Mat · Ein unabhängiges Elternprojekt")}
         </p>
       </footer>
-      <Dialog
-        open={modal !== null}
-        onOpenChange={(open) => {
-          if (!open) setModal(null);
-        }}
-      >
-        <DialogContent
-          className={
-            modal === "compare"
-              ? "no-print max-h-[90vh] max-w-[calc(100vw-32px)] overflow-auto sm:max-w-6xl"
-              : "no-print max-h-[85vh] w-[calc(100%-32px)] overflow-auto rounded-lg"
-          }
-        >
-          <DialogTitle>
-            {t(
-              modal === "compare"
-                ? "Eure Bewertungs-Tabelle"
-                : modal === "legal"
-                  ? "Impressum"
-                  : modal === "privacy"
-                    ? "Datenschutz"
-                    : "Über Schul-O-Mat",
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            {t(
-              modal === "compare"
-                ? "Eure Prioritäten und die Schulen nebeneinander."
-                : modal === "legal"
-                  ? "Angaben gemäß § 5 DDG."
-                  : modal === "privacy"
-                    ? "Wie wir mit euren Angaben umgehen."
-                    : "Eine Orientierung für eure gemeinsame Schulwahl.",
-            )}
-          </DialogDescription>
-          {modal === "compare" ? null : modal === "legal" ? (
-            <div className="space-y-4 text-sm leading-relaxed">
-              <p>
-                <strong>{t("Verantwortlich:")}</strong>
-                <br />
-                Ruth Lübke
-                <br />
-                Hempenweg 26
-                <br />
-                28197 Bremen
-              </p>
-              <p>
-                <strong>{t("Kontakt:")}</strong>
-                <br />
-                {t("E-Mail:")} lastwagen23@gmail.com
-              </p>
-              <p>
-                <strong>{t("Streitbeilegung:")}</strong>
-                <br />
-                {t("Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.")}
-              </p>
-            </div>
-          ) : modal === "privacy" ? (
-            <div className="space-y-4 text-sm leading-relaxed">
-              <p>
-                <strong>{t("Verantwortlich:")}</strong> Ruth Lübke, Hempenweg 26, 28197 Bremen, {t("E-Mail:")} lastwagen23@gmail.com
-              </p>
-              <p>
-                <strong>{t("1. Eure Eingaben bleiben bei euch.")}</strong>{" "}
-                {t("Adresse und Auswahl bleiben nur für diesen Besuch im Browser. Nur bis zu 4 gemerkte Schul-IDs bleiben gespeichert.")}
-              </p>
-              <p>
-                <strong>{t("2. Adresse und Entfernung.")}</strong>{" "}
-                {t("OpenStreetMap (Nominatim) prüft eure Adresse. Die Luftlinie wird im Browser berechnet; wir speichern eure Adresse nicht.")}
-                {" "}{t("Öffentliche Schulstandorte und ihr Prüfstatus werden gespeichert.")}
-              </p>
-              <p>
-                <strong>{t("3. Externe Links.")}</strong>{" "}
-                {t("Für Schul-Websites und „5 € für die Kaffeekasse senden“ (paypal.me/Root24r7/5) gilt der Datenschutz des jeweiligen Anbieters.")}
-              </p>
-              <p>
-                <strong>{t("4. Meldungen.")}</strong>{" "}
-                {t("Schulmeldungen und die Absender-E-Mail werden für Rückfragen gespeichert und per E-Mail weitergeleitet.")}
-              </p>
-              <p>
-                <strong>{t("5. Technik.")}</strong>{" "}
-                {t("Die öffentlichen Schuldaten liegen in Lovable Cloud. Beim Aufruf der Seite verarbeitet das Hosting technisch notwendige Verbindungsdaten (z. B. IP-Adresse). Schriftarten werden von Google Fonts geladen.")}
-              </p>
-              <p>
-                <strong>{t("6. Eure Rechte.")}</strong>{" "}
-                {t("Ihr habt das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung und Widerspruch sowie auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde, z. B. der Landesbeauftragten für Datenschutz Bremen.")}
-              </p>
-              <p>
-                <a
-                  className="text-primary underline"
-                  href="https://www.openstreetmap.org/copyright"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t("Adressdaten © OpenStreetMap-Mitwirkende")}
-                </a>
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4 text-sm leading-relaxed">
-              <p>
-                {t("Vergleicht Schulen nach euren Wünschen.")}
-              </p>
-              <p>
-                {t("Der Schulkatalog enthält ausschließlich die über die Schuldaten-Verwaltung importierten CSV-Daten.")}
-              </p>
-              <p>
-                {t("Nur vorhandene Angaben zählen. Fehlende Angaben senken die Bewertung nicht.")}
-              </p>
-              <p>
-                {t("Prüft die Angaben bei der Schule. Der Vergleich garantiert keinen Schulplatz.")}
-              </p>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <WizardInfoDialog modal={modal} onClose={() => setModal(null)} t={t} />
       {SHOW_PARTNER_REQUESTS && <PartnerDialog open={partnerOpen} onOpenChange={setPartnerOpen} t={t} />}
       <FeedbackDialog key={feedbackOpen ? "feedback-open" : "feedback-closed"} open={feedbackOpen} onOpenChange={setFeedbackOpen} t={t} />
       <FeedbackDialog key={missingSchoolOpen ? "missing-open" : "missing-closed"} open={missingSchoolOpen} onOpenChange={setMissingSchoolOpen} missing t={t} />

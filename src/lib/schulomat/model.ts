@@ -31,7 +31,6 @@ export const profileCriteria = [
 ] as const;
 export type ProfileId = (typeof profileCriteria)[number][0];
 export const PROFILE_DATA_NOTE = "Keine Angabe heißt nicht: kein Angebot.";
-export const PROFILE_FILTER_NOTE = "Nur Schulen mit allen angekreuzten Angeboten; fehlende Angaben werden ausgeschlossen.";
 export const mealCriteria = [
   ["halal", "halal"],
   ["vegetarian", "vegetarisch"],
@@ -679,9 +678,6 @@ export function schoolsToCsv(schools: School[]) {
       .join(";"),
   );
   return [csvColumns.join(";"), ...rows].join("\n");
-}
-export function parseCsvRows(text: string) {
-  return readCsv(text).rows;
 }
 function csvUpper(value: string) {
   const normalized = value.trim().toLocaleLowerCase("de");

@@ -34,7 +34,6 @@ import {
   filterAdminSchools,
   csvColumns,
   csvToSchools,
-  eventLabel,
   reviewReasons,
   schoolsToCsv,
   criterionState,

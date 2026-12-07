@@ -1,7 +1,6 @@
 import {
   Building2,
   CheckCircle2,
-  ExternalLink,
   Globe,
   Heart,
   Users,

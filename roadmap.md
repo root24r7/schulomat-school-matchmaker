@@ -1,8 +1,14 @@
 # Schul-O-Mat
-- [ ] Öffentliche Freigabe vorerst nur Bremen: Start-Hinweis exakt anpassen, Niedersachsen/Schleswig-Holstein in Suche/Ortsseiten/Sitemap ausblenden, Daten in Verwaltung erhalten und prüfen.
-- [ ] Neuer Anhang: Werbeplatz-Kasten samt Hinweis vorerst ausblenden, drei Bewertungszustände überall mit Rot für Nicht erfüllt, Bremen-Datenstand nach Schulstufe mit NI/SH-Abgleich prüfen und zusammenfassen.
-- [ ] Entfernungsanzeige: Luftlinie und Fahrrad-Richtwert nur bis einschließlich 5 km, sonst nur Luftlinie; keine Platzhalter, Google-Maps-Button unter Kartenangaben, Vergleich/PDF und sechs Sprachen prüfen.
-- [ ] Einmaliger Projekt-Code-/Strukturcheck: unnötige Komplexität, Duplikate und Altlasten prüfen; nur sichere Entflechtungen vornehmen, dauerhafte Leitlinie festhalten und jede Antwort mit Code-Check abschließen.
+- [ ] Anhang „3. Schritt“ lesen und umsetzen bzw. klären.
+- [ ] Karte: funkelnder Ring statt Glitzer, Auswahl-Limits auf der Karte (erst prüfen, ob es eine Karte gibt).
+- [ ] Limits 5 empfohlene + 3 zusätzliche in Ergebnis, Wunschschul-Suche (Zähler/Sperre/Hinweis) und PDF prüfen und angleichen.
+- [ ] „Nicht erfüllt“ gegen „Keine Angabe“: Auslöser prüfen, Datenvorkommen zeigen, Vorschlag machen.
+- [ ] Sprachwahl deutlicher; Kriterien als anklickbare Felder mit Farbwechsel statt Kästchen, Überschrift „Wählt aus, was euch wichtig ist“.
+- [ ] Sicherheitshinweis „schools für alle lesbar“ bewerten.
+- [x] Öffentliche Freigabe nur Bremen: Hinweis am Anfang, NI/SH in Suche/Ortsseiten/Sitemap ausgeblendet, Daten in Verwaltung erhalten; Hannover im Browser gesperrt, Bremen-Suche geprüft.
+- [x] Werbeplatz-Kasten samt Hinweis ausgeblendet (Schalter), Nicht erfüllt überall rot mit ○, Bremen-Datenstand je Schulstufe geprüft.
+- [x] Entfernung: Luftlinie, Fahrrad-Richtwert nur bis 5 km, Google-Maps-Knopf auf Karten (neuer Tab, ohne Verkehrsmittel/Uhrzeit), Ausdruck ohne Links; im Browser geprüft.
+- [x] Einmaliger Code-/Strukturcheck: Info-Fenster ausgelagert, ungenutzte Importe/Zustände/Exporte/Texte entfernt, Leitlinie gespeichert; 592 Tests grün. Offen/groß: SchoolWizard, model.ts, AdminPanel; ungenutzte Server-Endpunkte reverseAddress/nearestStop und schoolsPool.ts.
 - [x] Bewertungsstufen bereinigt: ein Trefferzustand in Karten/Vergleich/PDF, alte Punkt-/Gewichtungslogik entfernt, CSV-Daten erhalten; 584 Tests, sechs Sprachen und einseitiges PDF geprüft.
 - [x] Anhang: Inklusions-/Barrierefreiheits-Felder und belegte Teil-Barrierefreiheit, Landes-/Stufen-Sichtbarkeit mit Reset, CSV-/Admin-Übersicht und sechs Sprachen; echte leere Statusaktualisierung unverändert zurückgelesen, 3.444 Schulen ohne Dubletten, fehlende Daten in Bremen/Hannover/Kiel korrekt ausgeblendet.
 - [ ] Sechs weitere CSV-Namen übernehmen: wartet auf belegte Zuordnung zu vorhandenen Schulkennungen (CJD Braunschweig, Oberschule Bissendorf/Jesteburg, BBS Soltau, Theodor-Litt Neumünster, Landesförderzentrum Hören/Kommunikation).
