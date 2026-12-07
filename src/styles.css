@@ -1055,15 +1055,16 @@ button {
 .map-info { margin-top: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .map-radius { stroke: var(--primary); stroke-width: 1.5; fill: var(--primary); fill-opacity: 0.05; }
 .map-home { display: grid; place-items: center; border-radius: 50%; background: var(--foreground); color: var(--background); border: 2px solid var(--background); }
-.map-school { border-radius: 50%; background: var(--sky); border: 2px solid var(--background); box-shadow: 0 0 0 1px var(--foreground); cursor: pointer; }
+.map-school { border-radius: 50%; background: var(--sky); border: 1px solid var(--background); box-shadow: 0 0 0 1px var(--foreground); cursor: pointer; }
 .map-school--extra { background: var(--warning); }
-.map-school--top { background: var(--primary); box-shadow: 0 0 0 3px var(--background), 0 0 0 6px var(--primary); }
-.map-school.is-active { outline: 3px solid var(--foreground); outline-offset: 3px; }
+.map-school--top { background: var(--primary); box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary); }
+.map-school.is-active { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.map-label { font-weight: 600; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .map-school--top { animation: map-ring 1.8s ease-in-out infinite; }
   @keyframes map-ring {
-    0%, 100% { box-shadow: 0 0 0 3px var(--background), 0 0 0 6px var(--primary), 0 0 0 0 transparent; }
-    50% { box-shadow: 0 0 0 3px var(--background), 0 0 0 6px var(--accent-foreground), 0 0 14px 6px var(--primary); }
+    0%, 100% { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary), 0 0 0 0 transparent; }
+    50% { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--accent-foreground), 0 0 10px 4px var(--primary); }
   }
 }
 @media (max-width: 600px) { .result-map { height: 300px; } }

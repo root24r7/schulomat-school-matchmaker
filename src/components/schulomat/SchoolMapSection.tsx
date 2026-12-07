@@ -28,13 +28,18 @@ export function SchoolMapSection({ home, radiusKm, top, extras, others, distance
   const isTop = top.some((school) => school.id === activeId);
   const isExtra = extras.some((school) => school.id === activeId);
   const full = extras.length >= MAX_EXTRA;
+  function pick(id: string) {
+    setActiveId(id);
+    const school = others.find((other) => other.id === id);
+    if (school && !full) onAdd(school);
+  }
   const placeholder = <div className="result-map" aria-hidden />;
   return (
     <section className="map-section no-print" aria-label={t("Karte der Schulen")}>
-      <p className="mb-2 text-sm">{t("Schulen mit funkelndem Ring passen besonders gut. Tippt einen Punkt an, um eine weitere Schule zu vergleichen.")}</p>
+      <p className="mb-2 text-sm">{t("Schulen mit funkelndem Ring passen besonders gut. Ein Klick auf einen Punkt übernimmt die Schule in den Vergleich. Am Handy zeigt das erste Tippen den Namen, das zweite übernimmt die Schule.")}</p>
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
-          <ResultMap home={home} homeLabel={t("Euer Startpunkt")} radiusKm={radiusKm} schools={points} activeId={activeId} onSelect={setActiveId} />
+          <ResultMap home={home} homeLabel={t("Euer Startpunkt")} radiusKm={radiusKm} schools={points} activeId={activeId} onFocus={setActiveId} onPick={pick} />
         </Suspense>
       </ClientOnly>
       <div className="map-info" role="status">

@@ -1,31 +1,47 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { mapPointAction, type MapPointer } from "@/lib/schulomat/map-interaction";
 
 export type MapSchool = { id: string; name: string; lat: number; lng: number; kind: "top" | "extra" | "other" };
 const HOUSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>';
 
 /** Browser-only Leaflet map; load it lazily so server rendering never touches it. */
-export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId, onSelect }: {
+export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId, onFocus, onPick }: {
   home: { lat: number; lng: number }; homeLabel: string; radiusKm: number;
-  schools: MapSchool[]; activeId: string | null; onSelect: (id: string) => void;
+  schools: MapSchool[]; activeId: string | null;
+  /** Show the name only (first tap on touch). */
+  onFocus: (id: string) => void;
+  /** Take the school into the comparison. */
+  onPick: (id: string) => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const markers = useRef<L.LayerGroup | null>(null);
-  const select = useRef(onSelect);
-  select.current = onSelect;
+  const pointer = useRef<MapPointer>("mouse");
+  const handlers = useRef({ onFocus, onPick });
+  handlers.current = { onFocus, onPick };
 
   useEffect(() => {
-    if (!node.current) return;
-    const created = L.map(node.current, { scrollWheelZoom: false });
+    const element = node.current;
+    if (!element) return;
+    // The last input device decides between "tap twice" and "click once"; keyboard counts as mouse.
+    const notePointer = (event: PointerEvent) => { pointer.current = event.pointerType === "touch" ? "touch" : "mouse"; };
+    const noteKey = () => { pointer.current = "mouse"; };
+    element.addEventListener("pointerdown", notePointer, true);
+    element.addEventListener("keydown", noteKey, true);
+    const created = L.map(element, { scrollWheelZoom: false });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     }).addTo(created);
     markers.current = L.layerGroup().addTo(created);
     map.current = created;
-    return () => { created.remove(); map.current = null; markers.current = null; };
+    return () => {
+      element.removeEventListener("pointerdown", notePointer, true);
+      element.removeEventListener("keydown", noteKey, true);
+      created.remove(); map.current = null; markers.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -36,16 +52,23 @@ export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId
     const group = markers.current;
     if (!group) return;
     group.clearLayers();
+    // Leaflet can leave a faded-out name label behind when its point is rebuilt.
+    map.current?.getPane("tooltipPane")?.replaceChildren();
     L.circle([home.lat, home.lng], { radius: radiusKm * 1000, className: "map-radius", interactive: false }).addTo(group);
     L.marker([home.lat, home.lng], {
       icon: L.divIcon({ className: "map-home", html: HOUSE, iconSize: [32, 32] }), title: homeLabel, alt: homeLabel, zIndexOffset: 1000,
     }).addTo(group);
     for (const school of schools) {
-      const size = school.kind === "top" ? 24 : 16;
+      const size = school.kind === "top" ? 16 : 10;
+      const active = school.id === activeId;
       L.marker([school.lat, school.lng], {
-        icon: L.divIcon({ className: `map-school map-school--${school.kind}${school.id === activeId ? " is-active" : ""}`, iconSize: [size, size] }),
-        title: school.name, alt: school.name, zIndexOffset: school.kind === "top" ? 500 : 0,
-      }).bindTooltip(school.name).on("click", () => select.current(school.id)).addTo(group);
+        icon: L.divIcon({ className: `map-school map-school--${school.kind}${active ? " is-active" : ""}`, iconSize: [size, size] }),
+        alt: school.name, zIndexOffset: active ? 900 : school.kind === "top" ? 500 : 0,
+      })
+        // On touch the focused school keeps its name visible, and the label is tappable like the point; the mouse shows names on hover.
+        .bindTooltip(school.name, { direction: "top", offset: [0, -size / 2], permanent: active && pointer.current === "touch", interactive: true, className: "map-label" })
+        .on("click", () => handlers.current[mapPointAction(pointer.current, school.id, activeId) === "focus" ? "onFocus" : "onPick"](school.id))
+        .addTo(group);
     }
   }, [home.lat, home.lng, homeLabel, radiusKm, schools, activeId]);
 
