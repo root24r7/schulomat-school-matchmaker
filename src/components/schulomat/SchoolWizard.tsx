@@ -1100,7 +1100,6 @@ export function SchoolWizard() {
             distances={distances}
             selectedRadius={filters.radiusKm}
             schools={visibleSchools}
-            ranks={favoritesOnly ? {} : Object.fromEntries(selection.top.map((s, i) => [s.id, i + 1]))}
             favoritesOnly={favoritesOnly}
             priorities={effectivePriorities}
             wishes={wishes}

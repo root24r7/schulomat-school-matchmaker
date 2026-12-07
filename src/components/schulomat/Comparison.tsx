@@ -21,7 +21,6 @@ export const APP_URL = "https://schulomat-school-matchmaker.lovable.app";
 /** Paper document: no links or web buttons, A4 landscape when printed. */
 export function Comparison({
   schools,
-  ranks = {},
   distances = {},
   selectedRadius,
   priorities,
@@ -35,7 +34,6 @@ export function Comparison({
 }: {
   level: Level;
   schools: School[];
-  ranks?: Record<string, number>;
   distances?: Record<string, number>;
   selectedRadius?: number;
   priorities: Priorities;
@@ -93,7 +91,6 @@ export function Comparison({
               <th>{t("Eure Priorität")}</th>
               {schools.map((s) => (
                 <th key={s.id}>
-                  {ranks[s.id] && <span className="rank-badge mb-1">{t("Rang {rank}", { rank: (ranks[s.id] ?? 0) })}</span>}
                   <span className="block">{s.name}</span>
                   {distances[s.id] !== undefined && selectedRadius !== undefined && (distances[s.id] ?? 0) > selectedRadius && <small className="block font-normal">{t("Außerhalb eures gewählten Umkreises")}</small>}
                 </th>
@@ -131,10 +128,10 @@ export function Comparison({
             {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", "–", (s) => s.special)}
             {group("Vor-Ort-Check")}
             {textRow("Schulweg in Minuten", "", () => "")}
-            {textRow(childFeelingLabel(childName, t), "1–3 Sterne", () => "", false)}
+            {textRow(childFeelingLabel(childName, t), "", () => "", false)}
             {ownCriteria.length > 0 && group("Eigene Kriterien")}
             {ownCriteria.map((wish) =>
-              textRow(wish, "1–3 Sterne", () => "", false),
+              textRow(wish, "", () => "", false),
             )}
             {textRow("Unser Gesamteindruck", "", () => "")}
           </tbody>

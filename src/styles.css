@@ -96,6 +96,10 @@
   --accent: oklch(0.945 0.026 150);
   --accent-foreground: oklch(0.4 0.07 150);
   --destructive: oklch(0.577 0.245 27.325);
+  --map-yellow: oklch(0.88 0.18 95);
+  --map-red: oklch(0.58 0.22 27);
+  --map-white: oklch(1 0 0);
+  --map-edge: oklch(0.25 0.02 160);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.9 0.009 120);
   --input: oklch(0.87 0.012 120);
@@ -622,10 +626,6 @@ button {
   font-size: 12px;
   margin-top: 8px;
 }
-.star-active {
-  color: var(--warning);
-  fill: var(--warning-soft);
-}
 .app-footer {
   border-top: 1px solid var(--border);
   margin-top: 35px;
@@ -1002,7 +1002,6 @@ button {
   .print-sheet .criterion-field {
     padding: 2px 7px;
   }
-  .print-sheet .rank-badge { padding: 2px 6px; font-size: 7pt; }
   .print-sheet .group-row th { font-size: 7pt; }
   .print-footer {
     margin-top: 8px;
@@ -1055,17 +1054,10 @@ button {
 .map-info { margin-top: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .map-radius { stroke: var(--primary); stroke-width: 1.5; fill: var(--primary); fill-opacity: 0.05; }
 .map-home { display: grid; place-items: center; border-radius: 50%; background: var(--foreground); color: var(--background); border: 2px solid var(--background); }
-.map-school { border-radius: 50%; background: var(--sky); border: 1px solid var(--background); box-shadow: 0 0 0 1px var(--foreground); cursor: pointer; }
-.map-school--extra { background: var(--warning); }
-.map-school--top { background: var(--primary); box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary); }
-.map-school--top-off { background: var(--background); border: 2px solid var(--primary); box-shadow: none; }
-.map-school.is-active { outline: 2px solid var(--foreground); outline-offset: 2px; }
+/* Map points: yellow = in the comparison, white = deselected nearest school, red = other school; size marks the nearest schools. */
+.map-school { border-radius: 50%; background: var(--map-red); border: 1.5px solid var(--map-edge); box-shadow: 0 0 0 1px var(--map-white); cursor: pointer; }
+.map-school--top, .map-school--extra { background: var(--map-yellow); }
+.map-school--top-off { background: var(--map-white); }
+.map-school.is-active { outline: 2px solid var(--map-edge); outline-offset: 2px; }
 .map-label { font-weight: 600; cursor: pointer; }
-@media (prefers-reduced-motion: no-preference) {
-  .map-school--top { animation: map-ring 1.8s ease-in-out infinite; }
-  @keyframes map-ring {
-    0%, 100% { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary), 0 0 0 0 transparent; }
-    50% { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--accent-foreground), 0 0 10px 4px var(--primary); }
-  }
-}
 @media (max-width: 600px) { .result-map { height: 300px; } }
