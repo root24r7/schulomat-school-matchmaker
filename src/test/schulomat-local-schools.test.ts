@@ -13,10 +13,10 @@ describe("Public local school pages", () => {
     expect(places[0]?.count).toBe(4);
     expect(places[1]?.count).toBe(3);
   });
-  it("counts school levels separately and retains state boundaries", () => {
+  it("counts school levels separately and omits unreleased states", () => {
     const places = localPlaces([{ ...row(), schulstufe: "grundschule" }, row(), row(), row("", "Bremen", "Niedersachsen"), row("", "Bremen", "Niedersachsen"), row("", "Bremen", "Niedersachsen")]);
     expect(places[0]).toMatchObject({ state: "Bremen", primaryCount: 1, secondaryCount: 2 });
-    expect(places[1]).toMatchObject({ state: "Niedersachsen", primaryCount: 0, secondaryCount: 3 });
+    expect(places).toHaveLength(1);
   });
   it("ignores invalid states, empty cities and ambiguous slug collisions", () => {
     expect(localPlaces([row("", "", "Bremen"), row("", "", "Bremen"), row("", "", "Bremen")])).toEqual([]);

@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { localPlaces, LOCAL_MIN_SCHOOLS, type LocalPlace } from "./local-schools";
 import { deadlineFor, schoolSchema } from "./model";
+import { isPublicCatalogState } from "./public-catalog";
 
 /** Public read-only catalog client, including for the sitemap; never elevated credentials. */
 export const localCatalogClient = createServerOnlyFn(() => {
@@ -31,6 +32,7 @@ export async function readLocalPlaces() {
   return localPlaces(rows);
 }
 export async function readLocalPage(place: LocalPlace, places: LocalPlace[]) {
+  if (!isPublicCatalogState(place.state)) return null;
   const client = localCatalogClient();
   const schools: z.infer<typeof schoolSchema>[] = [];
   for (let from = 0; ; from += 1000) {

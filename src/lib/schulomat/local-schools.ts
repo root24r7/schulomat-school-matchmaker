@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isPrimarySchool, normalizedState } from "./model";
+import { isPublicCatalogState } from "./public-catalog";
 
 export const LOCAL_MIN_SCHOOLS = 3;
 export const PUBLIC_SITE = "https://schulomat.ruthluebke.de";
@@ -22,7 +23,7 @@ export function localPlaces(rows: { state: string; city: string; stadtteil: stri
   const groups = new Map<string, LocalPlace>();
   for (const row of rows) {
     const state = normalizedState(row.state), city = row.city.trim(), district = row.stadtteil.trim();
-    if (!state || !city) continue;
+    if (!state || !isPublicCatalogState(state) || !city) continue;
     for (const area of district ? ["", district] : [""]) {
       const region = placeSlug(state), ort = placeSlug(city);
       if (!region || !ort || (area && !placeSlug(area))) continue;

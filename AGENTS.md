@@ -57,7 +57,8 @@ use the editor.
 - Partner/ad requests are stored server-side in `partner_requests` (service role only) and listed in the admin; the target address lives only in secret `PARTNER_CONTACT_EMAIL`, so it never reaches the browser. Managed app email uses the fixed partner-request template with the sender as reply-to; a saved request stays successful if sending is temporarily unavailable.
 
 - See src/lib/AGENTS.md for report, district and sitemap rules.
-- criterionState normalizes legacy positive ratings into one fulfilled state; CriterionRating shares it across cards/print. Unknowns reserve writing space; visit notes never affect matching.
+- criterionState normalizes positives for CriterionRating; unknowns stay open and visit notes never score.
+- Keep code readable; reuse rules, remove dead code and test flows for safe corrections.
 - School website, ownership and profile-preference rules live in src/lib/AGENTS.md.
 - FeedbackActions supplies both page footers; FeedbackDialog and submitFeedback share feedbackSubmissionSchema for mandatory contact email, optional school text and message type. Contact/type metadata stays in protected feedback, never catalog rows; no new table is required.
 - Local school routes SSR public catalog rows; local-schools owns location grouping, minimum-content checks and safe slugs. Directory/sitemap reads paginate public location projections; place pages query only their city/district. Unknown locations return 404; no districts are inferred. Public place hints prefill but never auto-confirm the wizard.

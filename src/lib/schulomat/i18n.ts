@@ -19,6 +19,9 @@ export const locales: Record<Language, string> = {
 
 // German source text is the stable key. Each row always contains all five translations.
 const rows: [string, string, string, string, string, string][] = [
+  ["In Google Maps Route prüfen", "Check route in Google Maps", "تحقق من المسار في خرائط Google", "Google Maps’te rotayı kontrol et", "Перевірити маршрут у Google Maps", "Проверить маршрут в Google Maps"],
+  ["Schuldaten verfügbar zurzeit für Bremen.", "School data currently available for Bremen.", "بيانات المدارس متاحة حالياً لولاية بريمن.", "Okul verileri şu anda Bremen için mevcut.", "Дані шкіл наразі доступні для Бремена.", "Данные школ сейчас доступны для Бремена."],
+  ["Für diesen Ort ist die Schulsuche zurzeit nicht freigeschaltet. Bitte wähle Bremen oder Bremerhaven.", "School search is not currently available for this location. Please choose Bremen or Bremerhaven.", "البحث عن المدارس غير متاح حالياً لهذا المكان. يرجى اختيار بريمن أو بريمرهافن.", "Bu konum için okul araması şu anda açık değil. Lütfen Bremen veya Bremerhaven seçin.", "Пошук шкіл для цього місця наразі недоступний. Оберіть Бремен або Бремергафен.", "Поиск школ для этого места сейчас недоступен. Выберите Бремен или Бремерхафен."],
   ["Inklusion", "Inclusion", "التعليم الدامج", "Kapsayıcı eğitim", "Інклюзія", "Инклюзия"],
   ["Barrierefreiheit", "Accessibility", "إمكانية الوصول", "Erişilebilirlik", "Безбар’єрність", "Безбарьерная среда"],
   ["Inklusion und Barrierefreiheit", "Inclusion and accessibility", "التعليم الدامج وإمكانية الوصول", "Kapsayıcı eğitim ve erişilebilirlik", "Інклюзія та безбар’єрність", "Инклюзия и безбарьерная среда"],

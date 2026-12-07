@@ -23,10 +23,12 @@ import { CriterionRating } from "./CriterionRating";
 import { SchoolDistance } from "./SchoolDistance";
 import { verifiedSchoolWebsite } from "@/lib/schulomat/school-website";
 import { preferredProfileHits, type PreferredProfileId } from "@/lib/schulomat/preferred-profiles";
+import type { JourneyCoordinates } from "@/lib/schulomat/distance-estimates";
 
 export function SchoolCard({
   school: s,
   distance,
+  origin = null,
   selectedRadius,
   sameDistrict = false,
   extra,
@@ -41,6 +43,7 @@ export function SchoolCard({
   locale,
 }: {
   distance?: number | undefined;
+  origin?: JourneyCoordinates | null;
   selectedRadius?: number | undefined;
   sameDistrict?: boolean;
   school: School;
@@ -103,7 +106,7 @@ export function SchoolCard({
       {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
       {selected.length > 0 && <p className="mt-2 text-xs font-medium text-muted-foreground">{t("{count} von {total} Wünschen erfüllt", { count: fulfilled, total: selected.length })}</p>}
-      {distance !== undefined && <div className="mt-3 text-xs text-muted-foreground"><SchoolDistance distance={distance} t={t} locale={locale} /></div>}
+      {distance !== undefined && <div className="mt-3 text-xs text-muted-foreground"><SchoolDistance distance={distance} t={t} locale={locale} origin={origin} destination={s.lat !== null && s.lng !== null ? { lat: s.lat, lng: s.lng } : null} /></div>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}
       <ul className="school-facts">
         {s.students !== null && s.students > 0 && (

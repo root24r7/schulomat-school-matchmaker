@@ -1,6 +1,8 @@
 # Feature boundaries
+- Public catalog reads share one editorial release allowlist; paused states remain intact in admin so data maintenance is independent of public release.
+- Keep functions/components focused and readable, reuse existing rules instead of near-duplicates, avoid hidden effects and unnecessary abstractions, remove obsolete code within each change, and keep existing tests runnable; this keeps corrections local and safe.
 - State/level criterion visibility uses public aggregate counts of explicit 0/1/2 values across the whole state, not radius rows; unavailable preferences are pruned before ranking, and school-query invalidation refreshes availability after imports.
-- SchoolDistance shares card/worksheet labels and pure schoolJourneyEstimates from unrounded Haversine kilometres; estimates never call routing services or alter filtering/ranking.
+- SchoolDistance shares card/worksheet estimates from unrounded Haversine kilometres; Maps links use confirmed coordinates only on cards, leave mode/time unset and never auto-request routes. Worksheets remain link-free.
 - Dedicated criterion CSV patches resolve existing IDs or unambiguous state-checked name+city; name matches change only supplied MINT/inclusion/accessibility fields, their hint and review date, preventing duplicates or unrelated edits.
 - Inclusion/accessibility status columns map to canonical features; only dedicated explicit status entries qualify (including documented access facilities), never generic text or hints alone. Availability reuses state+level counts; hints stay in school JSON.
 - Address-based eligibility preserves the state boundary even for pins/favorites; a new confirmed location resets neighbor inclusion, and the result-end action enables adjacent states locally so no extra catalog request is needed.

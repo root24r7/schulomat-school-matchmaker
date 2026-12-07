@@ -5,6 +5,7 @@ import { areaAround, isVerifiedGermanLocation, locationQuerySchema, locationSear
 import type { Database } from "@/integrations/supabase/types";
 import { feedbackSubmissionSchema, missingSchoolReportSchema, partnerRequestSchema } from "./feedback";
 import type { CriterionAvailability } from "./criterion-availability";
+import { isPublicCatalogState, publicCatalogRows, PUBLIC_CATALOG_STATES } from "./public-catalog";
 
 function publicClient() {
   const url = process.env["SUPABASE_URL"];
@@ -35,31 +36,25 @@ export const getSchools = createServerFn({ method: "GET" }).handler(async () => 
     const { data: page, error } = await client
       .from("schools")
       .select("id,data")
+      .in("data->>state", PUBLIC_CATALOG_STATES)
       .order("id")
       .range(from, from + 999);
     if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
     data.push(...(page ?? []));
     if (!page || page.length < 1000) break;
   }
-  return (data ?? []).map((row) =>
-    schoolSchema.parse({
-      ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data)
-        ? row.data
-        : {}),
-      id: row.id,
-    }),
-  );
+  return toSchools(data);
 });
 
 function toSchools(rows: { id: string; data: unknown }[] | null) {
-  return (rows ?? []).map((row) =>
+  return publicCatalogRows((rows ?? []).map((row) =>
     schoolSchema.parse({
       ...(typeof row.data === "object" && row.data !== null && !Array.isArray(row.data)
         ? row.data
         : {}),
       id: row.id,
     }),
-  );
+  ));
 }
 
 /** Only the region around the confirmed home address is loaded, never the whole catalog. */
@@ -76,13 +71,13 @@ export const getSchoolsInArea = createServerFn({ method: "GET" })
 export const getCatalogStates = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await publicClient().rpc("catalog_state_counts");
   if (error) return [];
-  return (data ?? []).map((r) => ({ state: r.state ?? "", schools: Number(r.schools) }));
+  return publicCatalogRows((data ?? []).map((r) => ({ state: r.state ?? "", schools: Number(r.schools) })));
 });
 
 export const getCriterionAvailability = createServerFn({ method: "GET" }).handler(async (): Promise<CriterionAvailability[]> => {
   const { data, error } = await publicClient().rpc("catalog_criterion_availability");
   if (error) throw new Error("Die verfügbaren Kriterien konnten nicht geladen werden.");
-  return (data ?? []).map(row => ({ state: row.state, level: row.level === "primary" ? "primary" : "secondary", criterion: row.criterion, entries: Number(row.entries) }));
+  return publicCatalogRows((data ?? []).map(row => ({ state: row.state, level: row.level === "primary" ? "primary" as const : "secondary" as const, criterion: row.criterion, entries: Number(row.entries) })));
 });
 
 export const searchSchoolsByName = createServerFn({ method: "GET" })
@@ -95,6 +90,7 @@ export const searchSchoolsByName = createServerFn({ method: "GET" })
       .parse(d),
   )
   .handler(async ({ data }) => {
+    if (!isPublicCatalogState(data.state)) return [];
     const { data: rows, error } = await publicClient().rpc("search_schools_by_name", {
       _state: data.state,
       _query: data.query,
@@ -109,10 +105,10 @@ export const getDeadlines = createServerFn({ method: "GET" }).handler(async () =
     .select("state,level,period,steps")
     .order("state");
   if (error) return [];
-  return (data ?? []).map((d) => ({
+  return publicCatalogRows((data ?? []).map((d) => ({
     ...d,
     level: d.level === "primary" ? ("primary" as const) : ("secondary" as const),
-  }));
+  })));
 });
 
 const nominatimResultSchema = z.object({

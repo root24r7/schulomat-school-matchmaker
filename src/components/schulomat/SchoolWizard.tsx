@@ -98,6 +98,10 @@ import { PAYPAL_URL, paypalUrl, SUPPORT_MESSAGE } from "@/lib/schulomat/support"
 import { dataStandLabel } from "@/lib/schulomat/data-stand";
 import { PartnerDialog } from "./PartnerDialog";
 import { BACKGROUND_PAUSE_MS, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS } from "@/lib/schulomat/geocoding";
+import { isPublicCatalogState, publicCatalogRows, PUBLIC_CATALOG_NOTICE } from "@/lib/schulomat/public-catalog";
+
+// Keep the partner experience available for a later release without displaying its UI now.
+const SHOW_PARTNER_REQUESTS = false;
 
 function Section({
   icon: Icon,
@@ -174,7 +178,7 @@ export function SchoolWizard() {
   const { ort } = useSearch({ from: "/" });
   const { data: stateCounts } = useSuspenseQuery(catalogStatesQuery);
   const { data: criterionAvailability } = useSuspenseQuery(criterionAvailabilityQuery);
-  const readyStates = availableStates(stateCounts);
+  const readyStates = availableStates(publicCatalogRows(stateCounts));
   const [language, setLanguage] = useState<Language>("de");
   const t: Translator = (text, values) => translate(language, text, values);
   useEffect(() => {
@@ -194,16 +198,16 @@ export function SchoolWizard() {
   const [addressResult, setAddressResult] = useState<AddressResult | null>(null);
   const homePoint = addressResult ? { lat: Number(addressResult.lat), lng: Number(addressResult.lon) } : null;
   const approximateLocation = Boolean(addressResult && !isVerifiedGermanAddress(addressResult));
-  const areaQuery = useQuery(schoolsAreaQuery(homePoint));
-  const catalog = useMemo(() => areaQuery.data ?? [], [areaQuery.data]);
   const homeState = addressResult ? stateFromAddress(addressResult) : null;
-  const availableCriteria = useMemo(() => availableCriterionIds(criterionAvailability, homeState, filters.level), [criterionAvailability, homeState, filters.level]);
+  const releasedHome = isPublicCatalogState(homeState);
+  const areaQuery = useQuery(schoolsAreaQuery(releasedHome ? homePoint : null));
+  const catalog = useMemo(() => publicCatalogRows(areaQuery.data ?? []), [areaQuery.data]);
+  const availableCriteria = useMemo(() => availableCriterionIds(criterionAvailability, releasedHome ? homeState : null, filters.level), [criterionAvailability, homeState, filters.level, releasedHome]);
   const effectivePriorities = useMemo(() => pruneUnavailablePriorities(priorities, availableCriteria), [priorities, availableCriteria]);
   useEffect(() => {
     if (homeState) updatePriorities(current => pruneUnavailablePriorities(current, availableCriteria));
   }, [homeState, availableCriteria]);
   const stateMissing = !!homeState && !readyStates.includes(homeState);
-  const [missingInfoOpen, setMissingInfoOpen] = useState(false);
   const [wishSchools, setWishSchools] = useState<School[]>([]);
   const [addressOptions, setAddressOptions] = useState<AddressResult[]>([]);
   const [addressLoading, setAddressLoading] = useState(false);
@@ -275,15 +279,15 @@ export function SchoolWizard() {
     })();
     return () => { cancelled = true; };
   }, [addressResult, catalog, filters.radiusKm, filters.level]);
-  const searchFilters = useMemo(() => ({ ...filters, preferredCriteria: selectedCriterionIds(effectivePriorities, filters.level) }), [filters, effectivePriorities]);
+  const searchFilters = useMemo(() => ({ ...filters, neighbors: false, preferredCriteria: selectedCriterionIds(effectivePriorities, filters.level) }), [filters, effectivePriorities]);
   const search = useRadiusSearch(locatedCatalog, homePoint, searchFilters, areaQuery.isFetching);
   const searchPending = search.pending;
   const coordinatesPending = coordinateStatus === "Schulstandorte werden im Hintergrund geprüft …";
   const resultsWorking = searchPending || coordinatesPending;
-  const schools = useMemo(() => [
+  const schools = useMemo(() => publicCatalogRows([
     ...locatedCatalog,
     ...wishSchools.filter((school) => !locatedCatalog.some((row) => row.id === school.id)),
-  ], [locatedCatalog, wishSchools]);
+  ]), [locatedCatalog, wishSchools]);
   const matching = search.matches;
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
@@ -329,9 +333,9 @@ export function SchoolWizard() {
     window.scrollTo({ top: 0 });
   }
   const selectedWishCount = searchFilters.preferredCriteria.length;
-  const nameSearch = useQuery(schoolNameSearchQuery(homeState, schoolSearch));
+  const nameSearch = useQuery(schoolNameSearchQuery(releasedHome ? homeState : null, schoolSearch));
   const searchResults = wishSchoolMatches(
-    nameSearch.data ?? [],
+    publicCatalogRows(nameSearch.data ?? []),
     schoolSearch,
     filters.level,
     homeState,
@@ -340,8 +344,8 @@ export function SchoolWizard() {
     filters.private,
   );
   function move(next: number) {
-    if (step === 1 && next > 1 && !addressResult) {
-      setAddressError(locationInputHint(address));
+    if (next > 1 && (!addressResult || !releasedHome)) {
+      setAddressError(addressResult ? "Für diesen Ort ist die Schulsuche zurzeit nicht freigeschaltet. Bitte wähle Bremen oder Bremerhaven." : locationInputHint(address));
       document.getElementById("address")?.focus();
       return;
     }
@@ -389,6 +393,7 @@ export function SchoolWizard() {
     setAddress(result.display_name);
     setExtraIds([]);
     const detectedState = stateFromAddress(result);
+    if (!isPublicCatalogState(detectedState)) setAddressError("Für diesen Ort ist die Schulsuche zurzeit nicht freigeschaltet. Bitte wähle Bremen oder Bremerhaven.");
     setFilters((current) => ({ ...current, state: detectedState ?? "", neighbors: false }));
     setAddressOptions([]);
   }
@@ -488,6 +493,7 @@ export function SchoolWizard() {
           </div>
           <h1>{t(headings[1] ?? "")}</h1>
           <p>{t(headings[2] ?? "")}</p>
+          <p className="data-stand font-semibold"><Info size={14} aria-hidden />{t(PUBLIC_CATALOG_NOTICE)}</p>
           <p className="data-stand">
             <CalendarDays size={14} aria-hidden />
             {t("Stand der Schuldaten: {stand}", { stand: dataStandLabel(locales[language]) })}
@@ -500,7 +506,7 @@ export function SchoolWizard() {
           </div>
         )}
         {step < 3 ? (
-          <div className="workspace step-content no-print" key={step}>
+          <div className={`workspace step-content no-print${SHOW_PARTNER_REQUESTS ? "" : " workspace--single"}`} key={step}>
             <div>
               {step === 1 ? (
                 <>
@@ -620,21 +626,8 @@ export function SchoolWizard() {
                     )}
                     {approximateLocation && <p className="field-note" role="note"><Info />{t(LOCATION_CENTER_NOTE)}</p>}
                     {coordinateStatus && <p className="field-note" role="status">{t(coordinateStatus)}</p>}
-                    {readyStates.length > 0 && (
-                      <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
-                        <Info size={14} className="mt-0.5 shrink-0" />
-                        <span>
-                          {t("Schuldaten verfügbar: {states}.", {
-                            states: readyStates.join(" & "),
-                          })}{" "}
-                          <button type="button" className="underline" onClick={() => setMissingInfoOpen((v) => !v)}>
-                            {t("Dein Bundesland fehlt noch?")}
-                          </button>
-                        </span>
-                      </p>
-                    )}
-                    {(stateMissing || missingInfoOpen) && (
-                      <MissingStateCard state={stateMissing ? homeState : null} t={t} />
+                    {stateMissing && releasedHome && (
+                      <MissingStateCard state={homeState} t={t} />
                     )}
 
                   </Section>
@@ -680,6 +673,7 @@ export function SchoolWizard() {
                     <Button
                       className="next-button"
                       size="lg"
+                      disabled={Boolean(addressResult && !releasedHome)}
                       onClick={() => move(2)}
                     >
                       {t("Weiter")}
@@ -783,7 +777,7 @@ export function SchoolWizard() {
                 </>
               )}
             </div>
-            <aside className="sidebar">
+            {SHOW_PARTNER_REQUESTS && <aside className="sidebar">
               <button type="button" className="side-panel partner-tile" onClick={() => setPartnerOpen(true)}>
                 <span className="partner-badge">{t("Partner & Werbung")}</span>
                 <Megaphone className="partner-icon" />
@@ -795,7 +789,7 @@ export function SchoolWizard() {
                 <ShieldCheck />
                 <span>{t("Für die Schulsuche ist keine Anmeldung nötig. Bei Anfragen nutzen wir Kontaktdaten zur Beantwortung.")}</span>
               </div>
-            </aside>
+            </aside>}
           </div>
         ) : (
           <div className="result-page step-content">
@@ -922,6 +916,7 @@ export function SchoolWizard() {
                   school={s}
                   sameDistrict={sameDistrict(s, addressResult)}
                   distance={distances[s.id]}
+                  origin={homePoint}
                   selectedRadius={filters.radiusKm}
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
                   rank={favoritesOnly ? undefined : rankOf(s.id)}
@@ -936,16 +931,6 @@ export function SchoolWizard() {
                 />
               ))}
             </div>
-            {!filters.neighbors ? (
-              <div className="my-5 no-print">
-                <Button variant="outline" className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-left sm:w-auto"
-                  disabled={resultsWorking || !homeState}
-                  onClick={() => setFilters((current) => ({ ...current, neighbors: true }))}>
-                  <MapPin className="shrink-0" aria-hidden />
-                  {t("Zeige auch Schulen aus angrenzenden Bundesländern an")}
-                </Button>
-              </div>
-            ) : <p className="my-5 text-sm text-muted-foreground" role="status">{t("Angrenzende Bundesländer werden im Umkreis mit einbezogen.")}</p>}
             <div className="mb-4 flex justify-end">
               <Button variant="ghost" size="sm" onClick={() => setFeedbackOpen(true)}>
                 <MessageSquareWarning />
@@ -1201,7 +1186,7 @@ export function SchoolWizard() {
           )}
         </DialogContent>
       </Dialog>
-      <PartnerDialog open={partnerOpen} onOpenChange={setPartnerOpen} t={t} />
+      {SHOW_PARTNER_REQUESTS && <PartnerDialog open={partnerOpen} onOpenChange={setPartnerOpen} t={t} />}
       <FeedbackDialog key={feedbackOpen ? "feedback-open" : "feedback-closed"} open={feedbackOpen} onOpenChange={setFeedbackOpen} t={t} />
       <FeedbackDialog key={missingSchoolOpen ? "missing-open" : "missing-closed"} open={missingSchoolOpen} onOpenChange={setMissingSchoolOpen} missing t={t} />
       {printView && (
