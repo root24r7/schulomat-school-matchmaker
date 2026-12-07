@@ -17,7 +17,6 @@ import {
   Search,
   Info,
   BookOpen,
-  Languages,
   Plus,
   X,
   Clock3,
@@ -46,9 +45,6 @@ import {
 } from "@/lib/schulomat/functions";
 import {
   appendWish,
-  groupsFor,
-  criterionInfo,
-  mealCriteria,
   selectedCriterionIds,
   toggleCriterion,
   PROFILE_DATA_NOTE,
@@ -74,7 +70,6 @@ import {
   type School,
 } from "@/lib/schulomat/model";
 import {
-  languageOptions,
   locales,
   translate,
   type Language,
@@ -84,6 +79,9 @@ import { useRadiusSearch } from "@/hooks/use-radius-search";
 import { RADIUS_OPTIONS, matchesAtRadius } from "@/lib/schulomat/radius-search";
 import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
+import { LanguagePicker } from "./LanguagePicker";
+import { CriteriaPicker } from "./CriteriaPicker";
+import { SchoolMapSection, EXTRA_LIMIT_HINT } from "./SchoolMapSection";
 import { WizardInfoDialog, type WizardInfo } from "./WizardInfoDialog";
 import { FeedbackActions } from "./FeedbackActions";
 import { DeadlineStar } from "./DeadlineStar";
@@ -293,6 +291,11 @@ export function SchoolWizard() {
     () => selectSchools(matching, schools.filter((school) => school.state === filters.state), extraIds, filters.private),
     [matching, schools, extraIds, filters.private, filters.state],
   );
+  const mapOthers = useMemo(() => matching.filter((school) => !selection.all.some((chosen) => chosen.id === school.id)), [matching, selection.all]);
+  function addExtraSchool(school: School) {
+    setWishSchools((list) => (list.some((wish) => wish.id === school.id) ? list : [...list, school]));
+    setExtraIds((ids) => addExtra(ids, school.id));
+  }
   const favoriteSchools = homePoint ? matchesAtRadius(schools.filter((school) => favoriteIds.includes(school.id)), searchFilters, homePoint, filters.radiusKm) : [];
   const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
   const visibleSchools = favoritesOnly ? favoriteSchools : selection.all;
@@ -389,7 +392,7 @@ export function SchoolWizard() {
     step === 1
       ? ["AUSGANGSLAGE", "Wo sucht ihr?", "Schulart und Umkreis wählen."]
       : step === 2
-        ? ["PRIORITÄTEN", "Was ist euch wichtig?", "Was zählt für euch?"]
+        ? ["PRIORITÄTEN", "Was ist euch wichtig?", "Wählt aus, was euch wichtig ist."]
         : ["ERGEBNIS", "Eure passenden Schulen", "Die nächsten Schulen ab eurem Startpunkt."];
   return (
     <>
@@ -406,25 +409,6 @@ export function SchoolWizard() {
               <ShieldCheck size={16} className="text-primary" />
               {t("Kostenlos & ohne Anmeldung")}
             </span>
-            <div className="relative flex items-center">
-              <Languages
-                size={16}
-                className="pointer-events-none absolute left-2.5 text-muted-foreground"
-                aria-hidden
-              />
-              <select
-                className="h-9 rounded-md border border-border bg-card pl-8 pr-2 text-xs font-semibold"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as Language)}
-                aria-label={t("Sprache wählen")}
-              >
-                {languageOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.short} · {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
             <Button
               variant="ghost"
               size="icon"
@@ -438,6 +422,7 @@ export function SchoolWizard() {
         </div>
       </header>
       <main className="page-width">
+        <LanguagePicker language={language} onChange={setLanguage} t={t} />
         <nav aria-label={t("Fortschritt")} className="stepper no-print">
           {[
             { n: 1, label: "Eure Ausgangslage", hint: "Ort & Schulart", icon: MapPin },
@@ -676,35 +661,17 @@ export function SchoolWizard() {
                 </>
               ) : (
                 <>
-                  <div className="info-banner">
-                    <Info />
-                    <p>{t("Was zählt für euch?")}</p>
-                  </div>
-                  <p className="mt-4 text-xs text-muted-foreground">{t("{count} Prioritäten festgelegt", { count: selectedWishCount })}</p>
-                  {groupsFor(filters.level).map(group => ({ ...group, items: group.items.filter(([id]) => availableCriteria.has(id)) })).filter(group => group.items.length > 0).map((group, groupIndex) => (
-                    <Section t={t} key={group.title} icon={groupIndex === 0 ? Clock3 : groupIndex === 1 ? BookOpen : Heart} title={group.title}>
-                      {group.items.filter(([id]) => !mealCriteria.some(([mealId]) => mealId === id)).map(([id, label]) => {
-                        const enabled = (effectivePriorities[id]?.value ?? 0) > 0;
-                        const isMeal = id === "canteen" || id === "healthyFood";
-                        return <div key={id}>
-                          <label className="priority-row cursor-pointer" data-level={enabled ? 2 : 0}>
-                            <span className="min-w-0 text-sm font-medium">{t(label)}</span>
-                            <span className="flex items-center gap-2 text-sm">
-                              <span>{t(enabled ? "Ja" : "Nein")}</span>
-                              <Checkbox checked={enabled} aria-label={t(label)} onCheckedChange={(checked) => updatePriorities((p) => toggleCriterion(p, id, checked === true))} />
-                            </span>
-                          </label>
-                          {id === "mint" && <p className="field-note px-2 pb-3"><Info className="shrink-0" aria-hidden />{t(criterionInfo["mint"] ?? "")}</p>}
-                          {isMeal && enabled && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 px-2">
-                            {mealCriteria.filter(([mealId]) => availableCriteria.has(mealId)).map(([mealId, mealLabel]) => <label key={mealId} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-                              <Checkbox checked={(priorities[mealId]?.value ?? 0) > 0} aria-label={t(mealLabel)} onCheckedChange={(checked) => updatePriorities((p) => toggleCriterion(p, mealId, checked === true))} />
-                              {t(mealLabel)}
-                            </label>)}
-                          </div>}
-                        </div>;
-                      })}
-                    </Section>
-                  ))}
+                  <p className="text-xs text-muted-foreground">{t("{count} Prioritäten festgelegt", { count: selectedWishCount })}</p>
+                  <CriteriaPicker
+                    level={filters.level}
+                    available={availableCriteria}
+                    priorities={effectivePriorities}
+                    onToggle={(id, enabled) => updatePriorities((p) => toggleCriterion(p, id, enabled))}
+                    renderGroup={(title, index, children) => (
+                      <Section t={t} key={title} icon={index === 0 ? Clock3 : index === 1 ? BookOpen : Heart} title={title}>{children}</Section>
+                    )}
+                    t={t}
+                  />
                   <section className="wish-section">
                     <div className="mb-2 flex items-center gap-2 text-sky">
                       <Heart size={19} />
@@ -897,6 +864,20 @@ export function SchoolWizard() {
             )}
             <p className="mb-4 text-xs text-muted-foreground">{t(DISTANCE_NOTE)}</p>
             {approximateLocation && <p className="mb-4 text-xs text-muted-foreground">{t(LOCATION_CENTER_NOTE)}</p>}
+            {!favoritesOnly && homePoint && selection.all.length > 0 && (
+              <SchoolMapSection
+                home={homePoint}
+                radiusKm={search.radius}
+                top={selection.top}
+                extras={selection.extras}
+                others={mapOthers}
+                distances={distances}
+                onAdd={addExtraSchool}
+                onRemove={(school) => setExtraIds((ids) => ids.filter((id) => id !== school.id))}
+                t={t}
+                locale={locales[language]}
+              />
+            )}
             <div className="school-grid">
               {visibleSchools.map((s) => (
                 <SchoolCard
@@ -958,8 +939,7 @@ export function SchoolWizard() {
                         variant="ghost"
                         className="h-auto min-h-11 w-full justify-between whitespace-normal py-3 text-left text-sm"
                         onClick={() => {
-                          setWishSchools((list) => (list.some((w) => w.id === s.id) ? list : [...list, s]));
-                          setExtraIds((ids) => addExtra(ids, s.id));
+                          addExtraSchool(s);
                           setSchoolSearch("");
                         }}
                       >
@@ -972,6 +952,7 @@ export function SchoolWizard() {
                     ))}
                   </div>
                 )}
+                {extraIds.length >= 3 && <p className="field-note" role="status"><Info />{t(EXTRA_LIMIT_HINT)}</p>}
                 {schoolSearch.length > 1 && !searchResults.length && (
                   <p className="field-note">{t("Keine Schule gefunden.")}</p>
                 )}

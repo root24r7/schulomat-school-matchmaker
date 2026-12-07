@@ -1,10 +1,10 @@
 # Schul-O-Mat
-- [ ] Anhang „3. Schritt“ lesen und umsetzen bzw. klären.
-- [ ] Karte: funkelnder Ring statt Glitzer, Auswahl-Limits auf der Karte (erst prüfen, ob es eine Karte gibt).
-- [ ] Limits 5 empfohlene + 3 zusätzliche in Ergebnis, Wunschschul-Suche (Zähler/Sperre/Hinweis) und PDF prüfen und angleichen.
-- [ ] „Nicht erfüllt“ gegen „Keine Angabe“: Auslöser prüfen, Datenvorkommen zeigen, Vorschlag machen.
-- [ ] Sprachwahl deutlicher; Kriterien als anklickbare Felder mit Farbwechsel statt Kästchen, Überschrift „Wählt aus, was euch wichtig ist“.
-- [ ] Sicherheitshinweis „schools für alle lesbar“ bewerten.
+- [x] Karte im Ergebnis-Schritt (OpenStreetMap): Haus-Symbol, Schulpunkte, Klick fügt Schule zum Vergleich/Ausdruck hinzu; im Browser geprüft.
+- [x] Funkelnder Ring für die 5 empfohlenen Schulen; Karte sperrt ab 3 Zusatzschulen mit Hinweis.
+- [x] Limits 5 + 3 in Ergebnis, Karte, Wunschschul-Suche (Zähler, Sperre, Hinweis) und Ausdruck (8 Spalten, eine Seite) geprüft.
+- [x] „Nicht erfüllt“ nur bei ausdrücklichem Nein/0; in Bremen nur bei Sprachen und Austausch (12 weiterführende Schulen). Vorschlag an Ruth gemeldet.
+- [x] Sprachleiste mit sechs Knöpfen; Kriterien als anklickbare Felder mit Farbwechsel und Haken.
+- [x] Sicherheitshinweis: Schulkatalog ist bewusst öffentlich lesbar, als beabsichtigt vermerkt.
 - [x] Öffentliche Freigabe nur Bremen: Hinweis am Anfang, NI/SH in Suche/Ortsseiten/Sitemap ausgeblendet, Daten in Verwaltung erhalten; Hannover im Browser gesperrt, Bremen-Suche geprüft.
 - [x] Werbeplatz-Kasten samt Hinweis ausgeblendet (Schalter), Nicht erfüllt überall rot mit ○, Bremen-Datenstand je Schulstufe geprüft.
 - [x] Entfernung: Luftlinie, Fahrrad-Richtwert nur bis 5 km, Google-Maps-Knopf auf Karten (neuer Tab, ohne Verkehrsmittel/Uhrzeit), Ausdruck ohne Links; im Browser geprüft.

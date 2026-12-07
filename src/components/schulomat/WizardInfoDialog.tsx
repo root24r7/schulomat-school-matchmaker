@@ -67,6 +67,7 @@ export function WizardInfoDialog({ modal, onClose, t }: { modal: WizardInfo | nu
           <p>
             <strong>{t("2. Adresse und Entfernung.")}</strong>{" "}
             {t("OpenStreetMap (Nominatim) prüft eure Adresse. Die Luftlinie wird im Browser berechnet; wir speichern eure Adresse nicht.")}
+            {" "}{t("Die Karte lädt Kartenbilder von OpenStreetMap; dabei werden eure IP-Adresse und der Kartenausschnitt übertragen.")}
             {" "}{t("Öffentliche Schulstandorte und ihr Prüfstatus werden gespeichert.")}
           </p>
           <p>
