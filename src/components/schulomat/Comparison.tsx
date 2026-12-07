@@ -48,13 +48,12 @@ export function Comparison({
   const ownCriteria = ownVisitCriteria(wishes);
   const group = (title: string) => (
     <tr className="group-row">
-      <th colSpan={schools.length + 2}>{t(title)}</th>
+      <th colSpan={schools.length + 1}>{t(title)}</th>
     </tr>
   );
-  const textRow = (label: string, prio: string, get: (s: School) => string, localize = true) => (
+  const textRow = (label: string, get: (s: School) => string, localize = true) => (
     <tr key={label}>
       <th>{localize ? t(label) : label}</th>
-      <td>{t(prio)}</td>
       {schools.map((s) => (
         <td key={s.id}>{get(s)}</td>
       ))}
@@ -88,7 +87,6 @@ export function Comparison({
           <thead>
             <tr>
               <th>{t("Kriterium")}</th>
-              <th>{t("Eure Priorität")}</th>
               {schools.map((s) => (
                 <th key={s.id}>
                   <span className="block">{s.name}</span>
@@ -99,11 +97,10 @@ export function Comparison({
           </thead>
           <tbody>
             {group("Eure Kriterien")}
-            {chosen.length === 0 && textRow("Keine Kriterien gewählt", "–", () => "–")}
+            {chosen.length === 0 && textRow("Keine Kriterien gewählt", () => "–")}
             {chosen.map((c) => (
               <tr key={c.id}>
                 <th>{t(c.label)}</th>
-                <td>{t("Ja")}</td>
                 {schools.map((s) => {
                   const { state } = printCriterion(s.features[c.id]);
                   return (
@@ -117,23 +114,23 @@ export function Comparison({
             ))}
             {group("Fakten-Check")}
             {schools.some((s) => distances[s.id] !== undefined) && <tr>
-              <th>{t("Entfernung und Richtwerte")}</th><td>–</td>
+              <th>{t("Entfernung und Richtwerte")}</th>
               {schools.map((school) => <td key={school.id}><SchoolDistance distance={distances[school.id]} t={t} locale={locale} /></td>)}
             </tr>}
             {schools.some((s) => s.students) &&
-              textRow("Schüleranzahl", "–", (s) =>
+              textRow("Schüleranzahl", (s) =>
                 s.students ? `${t("ca.")} ${s.students.toLocaleString(locale)}` : "",
               )}
-            {schools.some((s) => s.building.trim()) && textRow("Gebäudezustand", "–", (s) => s.building)}
-            {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", "–", (s) => s.special)}
+            {schools.some((s) => s.building.trim()) && textRow("Gebäudezustand", (s) => s.building)}
+            {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", (s) => s.special)}
             {group("Vor-Ort-Check")}
-            {textRow("Schulweg in Minuten", "", () => "")}
-            {textRow(childFeelingLabel(childName, t), "", () => "", false)}
+            {textRow("Schulweg in Minuten", () => "")}
+            {textRow(childFeelingLabel(childName, t), () => "", false)}
             {ownCriteria.length > 0 && group("Eigene Kriterien")}
             {ownCriteria.map((wish) =>
-              textRow(wish, "", () => "", false),
+              textRow(wish, () => "", false),
             )}
-            {textRow("Unser Gesamteindruck", "", () => "")}
+            {textRow("Unser Gesamteindruck", () => "")}
           </tbody>
         </table>
       </div>

@@ -29,7 +29,6 @@ export function SchoolCard({
   selectedRadius,
   sameDistrict = false,
   extra,
-  rank,
   priorities,
   preferredProfiles = [],
   onRemove,
@@ -45,7 +44,6 @@ export function SchoolCard({
   sameDistrict?: boolean;
   school: School;
   extra: boolean;
-  rank?: number | undefined;
   priorities: Priorities;
   preferredProfiles?: PreferredProfileId[];
   onRemove: () => void;
@@ -97,7 +95,6 @@ export function SchoolCard({
         <span key={id} className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground"><CheckCircle2 size={14} />{t(badge)}</span>
       ))}</div>}
       {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
-      {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
       {chosen.length > 0 && <p className="mt-2 text-xs font-medium text-muted-foreground">{t("{count} von {total} Wünschen erfüllt", { count: fulfilled, total: chosen.length })}</p>}
       {distance !== undefined && <div className="mt-3 text-xs text-muted-foreground"><SchoolDistance distance={distance} t={t} locale={locale} origin={origin} destination={s.lat !== null && s.lng !== null ? { lat: s.lat, lng: s.lng } : null} /></div>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}

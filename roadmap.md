@@ -82,3 +82,7 @@
 - [x] Straßenkoordinaten mit Fortschritt und Abbrechen in der Verwaltung ergänzt.
 - [x] Straßenkoordinaten im Umkreis automatisch prüfen und speichern; Radius und Wegzeiten verwenden korrigierte Koordinaten.
 - [x] Abfrageabstand, Trefferprüfung, CSV-Import und dauerhafte Speicherung getestet; temporäre CSV-Prüfschule wieder entfernt, Katalog leer.
+
+- [x] Text über der Karte komplett entfernen (samt Übersetzungen)
+- [x] Spalte „Eure Priorität“ aus dem Ausdruck entfernen (samt Hilfslogik/Tests)
+- [x] Startseite: „Name des Kindes (optional)“ oben, dann Adresse/Ort/PLZ, freundlicher Hinweis bei fehlendem Standort, Schulstufen ohne Klassenangaben

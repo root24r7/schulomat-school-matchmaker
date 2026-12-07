@@ -988,7 +988,6 @@ button {
     overflow-wrap: anywhere;
   }
   .compare-table thead th:first-child { width: 20%; }
-  .compare-table thead th:nth-child(2) { width: 7%; }
   .compare-table td.note-cell {
     height: 18px;
   }

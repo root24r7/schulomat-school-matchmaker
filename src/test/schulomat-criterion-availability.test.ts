@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableCriterionIds, pruneUnavailablePriorities, type CriterionAvailability } from "@/lib/schulomat/criterion-availability";
+import { availableCriterionIds, plannedCriteria, pruneUnavailablePriorities, type CriterionAvailability } from "@/lib/schulomat/criterion-availability";
 import { initialPriorities, searchStates, selectedCriterionIds, toggleCriterion } from "@/lib/schulomat/model";
 const rows: CriterionAvailability[] = [
   { state: "Bremen", level: "secondary", criterion: "mint", entries: 10 },
@@ -53,5 +53,9 @@ describe("Evidence-driven state and level criterion selection", () => {
     const reset = pruneUnavailablePriorities(chosen, new Set(["canteen"]));
     expect(selectedCriterionIds(reset, "secondary")).toEqual(["canteen"]);
     expect(reset["halal"]?.value).toBe(0);
+  });
+  it("names planned criteria only while they are not selectable", () => {
+    expect(plannedCriteria(new Set(), "secondary").map(({ id }) => id)).toEqual(["halal", "vegetarian", "allergyFriendly", "inclusion", "accessibility"]);
+    expect(plannedCriteria(new Set(["halal", "inclusion", "mint"]), "secondary").map(({ id }) => id)).toEqual(["vegetarian", "allergyFriendly", "accessibility"]);
   });
 });

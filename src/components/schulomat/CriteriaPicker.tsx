@@ -6,7 +6,8 @@ import type { Translator } from "@/lib/schulomat/i18n";
 
 const isMealOption = (id: string) => mealCriteria.some(([mealId]) => mealId === id);
 
-function CriterionTile({ selected, onToggle, children, small = false }: { selected: boolean; onToggle: () => void; children: ReactNode; small?: boolean }) {
+/** The one clickable field for every yes/no choice: colour change and tick when chosen. */
+export function CriterionTile({ selected, onToggle, children, small = false }: { selected: boolean; onToggle: () => void; children: ReactNode; small?: boolean }) {
   return (
     <Button variant="choice" className={small ? "criterion-choice criterion-choice--small" : "criterion-choice"} data-selected={selected} aria-pressed={selected} onClick={onToggle}>
       <span className="min-w-0">{children}</span>

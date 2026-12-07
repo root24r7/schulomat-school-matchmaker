@@ -1,4 +1,4 @@
-import { criteriaFor, isPrimarySchool, type Level, type Priorities, type School } from "./model";
+import { criteriaFor, isPrimarySchool, mealCriteria, type Level, type Priorities, type School } from "./model";
 
 export type CriterionAvailability = { state: string; level: Level; criterion: string; entries: number };
 
@@ -35,4 +35,10 @@ export function pruneUnavailablePriorities(priorities: Priorities, available: Re
     return [id, priority] as const;
   });
   return changed ? Object.fromEntries(entries) : priorities;
+}
+const PLANNED_CRITERION_IDS: readonly string[] = [...mealCriteria.map(([id]) => id), "inclusion", "accessibility"];
+
+/** Planned criteria that still lack positive entries here; each leaves the list as soon as it becomes selectable. */
+export function plannedCriteria(available: ReadonlySet<string>, level: Level) {
+  return criteriaFor(level).filter(({ id }) => PLANNED_CRITERION_IDS.includes(id) && !available.has(id));
 }

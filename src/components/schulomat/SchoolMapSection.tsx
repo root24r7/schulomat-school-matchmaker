@@ -10,7 +10,7 @@ import type { MapSchool } from "./ResultMap";
 const ResultMap = lazy(() => import("./ResultMap"));
 export const EXTRA_LIMIT_HINT = "Höchstens 3 zusätzliche Schulen. Entfernt eine, um eine andere zu wählen.";
 
-/** Map of the result step: recommended schools get the ring, any other school can join the comparison. */
+/** Map of the result step: nearest schools are larger, any school can join or leave the comparison. */
 export function SchoolMapSection({ home, radiusKm, top, shownTop, extras, others, distances, onAdd, onRemove, t, locale }: {
   home: { lat: number; lng: number }; radiusKm: number;
   /** `top` are all recommendations, `shownTop` those still in the comparison. */
@@ -41,7 +41,6 @@ export function SchoolMapSection({ home, radiusKm, top, shownTop, extras, others
   const placeholder = <div className="result-map" aria-hidden />;
   return (
     <section className="map-section no-print" aria-label={t("Karte der Schulen")}>
-      <p className="mb-2 text-sm">{t("Die größeren gelben Punkte sind die nächsten Schulen. Kleine rote Punkte sind weitere Schulen; gelb heißt im Vergleich, weiß heißt abgewählt. Ein Klick auf einen Punkt nimmt die Schule in den Vergleich auf, ein weiterer Klick wählt sie wieder ab. Am Handy zeigt das erste Tippen den Namen, das zweite wählt aus oder ab.")}</p>
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
           <ResultMap home={home} homeLabel={t("Euer Startpunkt")} radiusKm={radiusKm} schools={points} activeId={activeId} onFocus={setActiveId} onPick={pick} />

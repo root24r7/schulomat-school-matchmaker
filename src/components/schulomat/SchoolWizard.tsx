@@ -33,11 +33,10 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { isPrivateSchool } from "@/lib/schulomat/private-schools";
 import { preferredProfileOptions } from "@/lib/schulomat/preferred-profiles";
 import { catalogStatesQuery, criterionAvailabilityQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
-import { availableCriterionIds, pruneUnavailablePriorities } from "@/lib/schulomat/criterion-availability";
+import { availableCriterionIds, plannedCriteria, pruneUnavailablePriorities } from "@/lib/schulomat/criterion-availability";
 import {
   searchAddress,
   refineSchoolCoordinates,
@@ -47,7 +46,6 @@ import {
   appendWish,
   selectedCriterionIds,
   toggleCriterion,
-  PROFILE_DATA_NOTE,
   type Level,
   defaultFilters,
   initialPriorities,
@@ -85,7 +83,7 @@ import { RADIUS_OPTIONS, matchesAtRadius } from "@/lib/schulomat/radius-search";
 import { Comparison } from "./Comparison";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { LanguagePicker } from "./LanguagePicker";
-import { CriteriaPicker } from "./CriteriaPicker";
+import { CriteriaPicker, CriterionTile } from "./CriteriaPicker";
 import { SchoolMapSection, EXTRA_LIMIT_HINT } from "./SchoolMapSection";
 import { WizardInfoDialog, type WizardInfo } from "./WizardInfoDialog";
 import { FeedbackActions } from "./FeedbackActions";
@@ -338,10 +336,12 @@ export function SchoolWizard() {
     setFilters((current) => ({ ...current, private: enabled }));
     if (!enabled) setExtraIds((ids) => ids.filter((id) => !isPrivateSchool(schools.find((school) => school.id === id) ?? {})));
   }
-  const rankOf = (id: string) => {
-    const i = selection.top.findIndex((top) => top.id === id);
-    return i >= 0 ? i + 1 : undefined;
-  };
+  const privateTile = (
+    <CriterionTile selected={filters.private} onToggle={() => updatePrivateSchools(!filters.private)}>
+      <strong>{t("Privatschulen mit einbeziehen")}</strong>
+    </CriterionTile>
+  );
+  const planned = plannedCriteria(availableCriteria, filters.level);
   function openPrint() {
     setPrintView(true);
     setPrintThanks(false);
@@ -508,35 +508,8 @@ export function SchoolWizard() {
               {step === 1 ? (
                 <>
                   <section className="form-section">
-                    <label htmlFor="child-name" className="field-label">{t("Vorname oder Spitzname des Kindes (optional)")}</label>
-                    <input id="child-name" className="field mb-5" autoComplete="off" maxLength={80} value={childName} onChange={(e) => setChildName(e.target.value)} />
-                    <div className="section-heading">
-                      <School2 />
-                      <h2>{t("Welche Schule sucht ihr?")}</h2>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {(
-                        [
-                          ["primary", "Grundschule", "Klasse 1–4"],
-                          ["secondary", "Weiterführende Schule", "Ab Klasse 5 / Wechsel"],
-                        ] as [Level, string, string][]
-                      ).map(([id, name, detail]) => (
-                        <Button
-                          key={id}
-                          variant="choice"
-                          data-selected={filters.level === id}
-                          aria-pressed={filters.level === id}
-                          onClick={() => chooseLevel(id)}
-                        >
-                          {id === "primary" ? <Backpack /> : <GraduationCap />}
-                          <span>
-                            <strong>{t(name)}</strong>
-                            <small>{t(detail)}</small>
-                          </span>
-                          {filters.level === id && <CheckCircle2 className="selection-check" />}
-                        </Button>
-                      ))}
-                    </div>
+                    <label htmlFor="child-name" className="field-label">{t("Name des Kindes (optional)")}</label>
+                    <input id="child-name" className="field" autoComplete="off" maxLength={80} value={childName} onChange={(e) => setChildName(e.target.value)} />
                   </section>
                   <Section t={t} icon={Building2} title="Wo startet euer Schulweg?">
                     <label htmlFor="address" className="field-label">
@@ -628,28 +601,43 @@ export function SchoolWizard() {
                     )}
 
                   </Section>
+                  {/* Level names carry no class numbers: which classes a level covers differs by state and lives in the school data (schulstufe). */}
+                  <Section t={t} icon={School2} title="Welche Schule sucht ihr?">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          ["primary", "Grundschule"],
+                          ["secondary", "Weiterführende Schule"],
+                        ] as [Level, string][]
+                      ).map(([id, name]) => (
+                        <Button
+                          key={id}
+                          variant="choice"
+                          data-selected={filters.level === id}
+                          aria-pressed={filters.level === id}
+                          onClick={() => chooseLevel(id)}
+                        >
+                          {id === "primary" ? <Backpack /> : <GraduationCap />}
+                          <strong>{t(name)}</strong>
+                          {filters.level === id && <CheckCircle2 className="selection-check" />}
+                        </Button>
+                      ))}
+                    </div>
+                  </Section>
                   {filters.level === "primary" ? (
                     <Section t={t} icon={Backpack} title="Grundschule">
                       <p className="field-note"><Info />{t("Prüft beim Schulamt, welche Grundschule zuständig ist.")}</p>
-                      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
-                        <Checkbox
-                          checked={filters.private}
-                          onCheckedChange={(v) => updatePrivateSchools(v === true)}
-                        />
-                        {t("Privatschulen mit einbeziehen")}
-                      </label>
+                      <div className="mt-4">{privateTile}</div>
                     </Section>
                   ) : (
                     <Section t={t} icon={GraduationCap} title="Schulabschluss">
-                      <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                        <Checkbox checked={filters.goal === "abitur"}
-                          onCheckedChange={(checked) => setFilters((f) => ({ ...f, goal: checked === true ? "abitur" : "all" }))} />
-                        {t("Nur Schulen mit Abitur anzeigen")}
-                      </label>
-                      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
-                        <Checkbox checked={filters.private} onCheckedChange={(v) => updatePrivateSchools(v === true)} />
-                        {t("Privatschulen mit einbeziehen")}
-                      </label>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <CriterionTile selected={filters.goal === "abitur"}
+                          onToggle={() => setFilters((f) => ({ ...f, goal: f.goal === "abitur" ? "all" : "abitur" }))}>
+                          <strong>{t("Nur Schulen mit Abitur")}</strong>
+                        </CriterionTile>
+                        {privateTile}
+                      </div>
                     </Section>
                   )}
                   <Section t={t} icon={MapPin} title="Entfernung">
@@ -696,6 +684,11 @@ export function SchoolWizard() {
                     )}
                     t={t}
                   />
+                  {planned.length > 0 && (
+                    <p role="note" className="mb-6 text-xs leading-relaxed text-muted-foreground">
+                      {t("In Arbeit, noch nicht wählbar: {list}. Dafür fehlen noch verlässliche Angaben.", { list: planned.map(({ label }) => t(label)).join(", ") })}
+                    </p>
+                  )}
                   <section className="wish-section">
                     <div className="mb-2 flex items-center gap-2 text-sky">
                       <Heart size={19} />
@@ -841,11 +834,6 @@ export function SchoolWizard() {
               {fullDayOnly && <p className="mt-1 text-xs text-muted-foreground">{t("Nur Ganztagsschulen: Schulen ohne positiven Ganztags-Eintrag sind ausgeblendet.")}</p>}
               {!favoritesOnly && <p className="mt-1 text-xs text-muted-foreground">{t("Geordnet nach Entfernung (Luftlinie): Die nächste Schule steht zuerst. Erfüllte Wünsche seht ihr an jeder Schule.")}</p>}
             </div>
-            {filters.level === "secondary" && (
-              <div className="mb-5 text-xs text-muted-foreground" role="note">
-                <p>{t(PROFILE_DATA_NOTE)}</p>
-              </div>
-            )}
             {!favoritesOnly && !searchPending && search.radius === filters.radiusKm && matching.length > 0 && matching.length < 3 && (
               <div className="info-banner mb-5" role="note">
                 <Info />
@@ -888,7 +876,6 @@ export function SchoolWizard() {
                 </Button>
               </div>
             )}
-            <p className="mb-4 text-xs text-muted-foreground">{t(DISTANCE_NOTE)}</p>
             {approximateLocation && <p className="mb-4 text-xs text-muted-foreground">{t(LOCATION_CENTER_NOTE)}</p>}
             {!favoritesOnly && homePoint && selection.top.length + selection.extras.length > 0 && (
               <SchoolMapSection
@@ -915,7 +902,6 @@ export function SchoolWizard() {
                   origin={homePoint}
                   selectedRadius={filters.radiusKm}
                   extra={!favoritesOnly && !selection.top.some((top) => top.id === s.id)}
-                  rank={favoritesOnly ? undefined : rankOf(s.id)}
                   priorities={effectivePriorities}
                   preferredProfiles={preferredProfileOptions.filter(({ id }) => searchFilters.preferredCriteria.includes(id)).map(({ id }) => id)}
                   favorite={favoriteIds.includes(s.id)}
