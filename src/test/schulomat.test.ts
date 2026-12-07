@@ -5,7 +5,6 @@ import {
   defaultFilters,
   eligible,
   initialPriorities,
-  mapsLink,
   matchScore,
   schoolSchema,
   setPriority,
@@ -18,7 +17,6 @@ const school = schoolSchema.parse({
   type: "Oberschule",
   upper: true,
   private: false,
-  times: { bike: 18, direct: 15 },
   features: { languages: 2, building: 0 },
   source: "Test",
 });
@@ -50,10 +48,7 @@ describe("Schulomat – Regeln", () => {
   it("an unchecked Abitur filter accepts confirmed, absent and unknown qualifications", () => {
     for (const upper of [true, false, null]) expect(eligible({ ...school, upper }, { ...defaultFilters, goal: "all" })).toBe(true);
   });
-  it("does not require journey times", () => {
-    expect(eligible({ ...school, times: {} }, defaultFilters)).toBe(true);
-    expect(eligible({ ...school, times: { bike: 180 } }, defaultFilters)).toBe(true);
-  });
+
   it("neighbor checkbox controls neighboring-state schools", () => {
     expect(eligible({ ...school, state: "Niedersachsen" }, { ...defaultFilters, neighbors: true })).toBe(true);
     expect(
@@ -92,9 +87,5 @@ describe("Schulomat – Regeln", () => {
     expect(matchScore(school, p).percent).toBe(0);
     expect(matchScore(school, p, { Bauchgefühl: 3 }).percent).toBe(0);
   });
-  it("route link contains the actual household address and transit mode", () => {
-    const link = new URL(mapsLink("Musterstraße 12, Bremen", school));
-    expect(link.searchParams.get("origin")).toBe("Musterstraße 12, Bremen");
-    expect(link.searchParams.get("travelmode")).toBe("transit");
-  });
+
 });

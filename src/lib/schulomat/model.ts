@@ -31,18 +31,12 @@ export const profileCriteria = [
 ] as const;
 export type ProfileId = (typeof profileCriteria)[number][0];
 export const PROFILE_DATA_NOTE = "Keine Angabe heißt nicht: kein Angebot.";
-export const mealCriteria = [
-  ["halal", "halal"],
-  ["vegetarian", "vegetarisch"],
-  ["allergyFriendly", "allergikerfreundlich"],
-] as const;
 export const criterionGroups = [
   {
     title: "Betreuung & Essen",
     items: [
       ["fullDay", "Ganztagsbetreuung / Ganztagsschule mit Nachmittag / Nachmittagsbetreuung (Hort)"],
       ["canteen", "Mittagessen in der Schule (Mensa)"],
-      ...mealCriteria,
     ],
   },
   {
@@ -70,7 +64,6 @@ export const primaryCriterionGroups = [
     items: [
       ["care", "Ganztagsbetreuung / Ganztagsschule mit Nachmittag / Nachmittagsbetreuung (Hort)"],
       ["healthyFood", "Mittagessen in der Schule (Mensa)"],
-      ...mealCriteria,
     ],
   },
   {
@@ -93,7 +86,6 @@ export const criterionInfo: Record<string, string> = {
   inclusion: "Belegte Angebote für gemeinsames Lernen mit und ohne Behinderung.",
   mint: "MINT steht für Mathematik, Informatik, Naturwissenschaften und Technik (z. B. Programmieren, Robotik, Experimente und Technik).",
   eco: "Zum Beispiel Schulgarten, regionale Mensa oder Müllvermeidung.",
-  safeWay: "Wenig Hauptstraßen, Zebrastreifen/Ampeln, kurze Wege.",
   openLearning: "Z. B. jahrgangsübergreifend, Montessori, Vorschulklasse, Sprachförderung.",
 };
 export type Level = "primary" | "secondary";
@@ -109,21 +101,13 @@ export function criteriaFor(level: Level) {
 export const criteria = [...criteriaFor("secondary"), ...criteriaFor("primary")].filter(
   (c, i, all) => all.findIndex((x) => x.id === c.id) === i,
 );
-export const knownCriterionIds = new Set([...criteria.map((criterion) => criterion.id), "profile", "way", "safeWay"]);
+export const knownCriterionIds = new Set(criteria.map((criterion) => criterion.id));
 export function isPrimarySchool(school: { schulstufe: string }) {
   return normalizedSchoolLevel(school.schulstufe) === "grundschule" || school.schulstufe.toLocaleLowerCase("de").includes("grund");
 }
 export type Priority = { value: number; reviewed: boolean };
 export type Priorities = Record<string, Priority>;
-export type Mode = "walk" | "bike" | "direct" | "transit" | "car";
 export type Goal = "abitur" | "all";
-export const modeLabels: Record<Mode, string> = {
-  walk: "Zu Fuß",
-  bike: "Fahrrad",
-  direct: "Bus / Bahn (ohne Umsteigen)",
-  transit: "Bus / Bahn",
-  car: "Auto",
-};
 export function normalizedState(value: string) {
   return states.find((state) => state.toLocaleLowerCase("de") === value.trim().toLocaleLowerCase("de")) ?? null;
 }
@@ -145,12 +129,11 @@ export const schoolSchema = z.object({
   traegerschaft: z.string().optional(),
   students: z.number().nullable().default(null),
   size: z.string().default(""),
-  times: z.record(z.string(), z.number()).default({}),
-  connection: z.string().default(""),
   special: z.string().default(""),
   building: z.string().default(""),
   adresse: z.string().trim().max(400).default(""),
-  criterion_details: z.record(z.string(), z.string()).default({}),
+  plz: z.string().trim().default(""),
+  criterion_details: z.record(z.string(), z.string()).default({}).transform(activeCriterionDetails),
   barrierefreiheit_hinweis: z.string().trim().max(500).default(""),
   csv_fields: z.array(z.string()).optional(),
   geocode_status: z.enum(["unverified", "street", "manual", "not_found"]).default("unverified"),
@@ -158,7 +141,7 @@ export const schoolSchema = z.object({
   geocode_checked_at: z.string().nullable().default(null),
   lat: z.number().nullable().default(null),
   lng: z.number().nullable().default(null),
-  features: z.record(z.string(), z.number()).default({}),
+  features: z.record(z.string(), z.number()).default({}).transform(activeFeatures),
   source: z.string(),
   grades: z.array(z.number()).optional(),
   custom: z.boolean().optional(),
@@ -204,16 +187,10 @@ export function setPriority(priorities: Priorities, id: string, value: number): 
 }
 /** The wizard uses a binary choice; legacy weighted priorities remain import/API compatible. */
 export function toggleCriterion(priorities: Priorities, id: string, enabled: boolean): Priorities {
-  let next = setPriority(priorities, id, enabled ? 2 : 0);
-  if (!enabled && (id === "canteen" || id === "healthyFood")) {
-    for (const [mealId] of mealCriteria) next = setPriority(next, mealId, 0);
-  }
-  return next;
+  return setPriority(priorities, id, enabled ? 2 : 0);
 }
 export function selectedCriterionIds(priorities: Priorities, level: Level): string[] {
-  const mealEnabled = (priorities[level === "primary" ? "healthyFood" : "canteen"]?.value ?? 0) > 0;
-  return criteriaFor(level).filter(({ id }) => (priorities[id]?.value ?? 0) > 0 &&
-    (mealEnabled || !mealCriteria.some(([mealId]) => mealId === id))).map(({ id }) => id);
+  return criteriaFor(level).filter(({ id }) => (priorities[id]?.value ?? 0) > 0).map(({ id }) => id);
 }
 /** The criteria the household actually selected: the one list behind cards, hit counter, comparison and print. */
 export function selectedCriteria(priorities: Priorities, level: Level) {
@@ -266,30 +243,6 @@ export const neighborStates: Record<string, string[]> = {
   "Schleswig-Holstein": ["Hamburg", "Niedersachsen", "Mecklenburg-Vorpommern"],
   Thüringen: ["Hessen", "Niedersachsen", "Sachsen-Anhalt", "Sachsen", "Bayern"],
 };
-export const WALK_MAX = 15; // walking shown only when under 15 minutes
-export const BIKE_MAX = 30; // cycling shown up to 30 minutes
-/** Applies the display limits to calculated travel times. */
-export function limitTimes(times: { [K in Mode]?: number | undefined }) {
-  const out: Record<string, number> = {};
-  for (const [mode, minutes] of Object.entries(times)) {
-    if (minutes === undefined || !Number.isFinite(minutes)) continue;
-    if (mode === "walk" && minutes >= WALK_MAX) continue;
-    if (mode === "bike" && minutes > BIKE_MAX) continue;
-    out[mode] = Math.round(minutes);
-  }
-  return out;
-}
-/** Next school day (Mon–Fri) 08:00 Berlin time as ISO string, used as transit arrival. */
-export function nextSchoolMorning(now = new Date()) {
-  const d = new Date(now);
-  d.setUTCDate(d.getUTCDate() + 1);
-  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
-  const ymd = d.toISOString().slice(0, 10);
-  // Berlin is UTC+1 in winter and UTC+2 in summer (last Sunday March–October).
-  const month = d.getUTCMonth();
-  const summer = month > 2 && month < 9;
-  return `${ymd}T${summer ? "06" : "07"}:00:00Z`;
-}
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const rad = Math.PI / 180;
   const h =
@@ -413,12 +366,6 @@ export function sameDistrict(school: School, home: AddressSearchResult | null) {
   const city = normalize(home.addressdetails.city ?? home.addressdetails.town ?? home.addressdetails.village ?? home.addressdetails.municipality);
   return Boolean(district && city && normalize(school.stadtteil) === district && normalize(school.city) === city);
 }
-export function fastestRoute(school: School, modes: Mode[]) {
-  return modes
-    .map((mode) => ({ mode, minutes: school.times[mode] }))
-    .filter((r): r is { mode: Mode; minutes: number } => r.minutes !== undefined)
-    .sort((a, b) => a.minutes - b.minutes)[0];
-}
 export function matchesProfiles(school: School, filters: Filters) {
   return filters.level === "primary" || filters.requiredProfiles.every((id) =>
     school.features[id] === 1 || school.features[id] === 2,
@@ -513,10 +460,6 @@ export function matchScore(
     coverage: requested ? Math.round((possible / requested) * 100) : 0,
   };
 }
-export function mapsLink(address: string, school: School) {
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(address)}&destination=${encodeURIComponent(school.name + ", " + school.city)}&travelmode=transit`;
-}
-
 export const MAX_EXTRA = 3;
 export const TOP_COUNT = 5;
 /** Top 5 eligible schools (already sorted) plus up to 3 extra schools, without duplicates. Deselected recommendations stay in `top` but leave `all`. */
@@ -606,20 +549,14 @@ export function reviewReasons(school: School, today = new Date()) {
 }
 
 /* ---------- CSV ---------- */
-const modes: Mode[] = ["walk", "bike", "direct", "transit", "car"];
 export const csvCriterionColumns: Record<string, string> = {
-  schulweg_sicherheit: "way",
   ganztag_lernzeiten: "fullDay",
   mensa_essen: "canteen",
-  mensa_halal: "halal",
-  mensa_vegetarisch: "vegetarian",
-  mensa_allergikerfreundlich: "allergyFriendly",
   gebaeude_ausstattung: "building",
   individuelle_foerderung: "support",
   inklusion_status: "inclusion",
   barrierefreiheit_status: "accessibility",
   berufsorientierung_praxis: "practice",
-  sport_musik_kreativ: "profile",
   schwerpunkt_mint: "mint",
   mint_freundlich: "mint",
   schwerpunkt_musik: "music",
@@ -627,14 +564,21 @@ export const csvCriterionColumns: Record<string, string> = {
   schwerpunkt_kunst: "art",
   schwerpunkt_sport: "sport",
   sprachen_austausch: "languages",
-  gs_sicherer_schulweg: "safeWay",
   gs_betreuung_hort: "care",
   gs_offenes_lernen: "openLearning",
   gs_schulhof_groesse: "smallYard",
   gs_gesunde_verpflegung: "healthyFood",
 };
+/** Only active criterion identifiers and their documented columns survive catalog reads/imports/exports. */
+export function activeFeatures(features: Record<string, number>) {
+  return Object.fromEntries(Object.entries(features).filter(([id]) => knownCriterionIds.has(id)));
+}
+export function activeCriterionDetails(details: Record<string, string>) {
+  const activeColumns = new Set([...Object.keys(csvCriterionColumns), "oekologisch_nachhaltig"]);
+  return Object.fromEntries(Object.entries(details).filter(([column]) => activeColumns.has(column)));
+}
 export const extraCsvColumns = [
-  "abitur_moeglich", "adresse", "schueleranzahl", "gebaeudezustand", "besonderheiten",
+  "abitur_moeglich", "adresse", "plz", "schueleranzahl", "gebaeudezustand", "besonderheiten",
   "barrierefreiheit_hinweis",
   ...Object.keys(csvCriterionColumns),
 ] as const;
@@ -663,14 +607,12 @@ export const csvColumns = [
   "size",
   "building",
   "special",
-  "connection",
   "website_url",
   "website_verified_url",
   "zuletzt_geprueft",
   "source",
   "lat",
   "lng",
-  ...modes.map((m) => `zeit_${m}`),
   "oekologisch_nachhaltig",
   "features",
   "criterion_details",
@@ -682,7 +624,7 @@ function esc(v: unknown) {
   return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 export function schoolsToCsv(schools: School[]) {
-  const rows = schools.map((s) =>
+  const rows = schools.map((school) => schoolSchema.parse(school)).map((s) =>
     csvColumns
       .map((c) => {
         if (c === "schul_id") return esc(s.id);
@@ -692,7 +634,6 @@ export function schoolsToCsv(schools: School[]) {
         if (c === "besonderheiten") return esc(s.special);
         const criterion = csvCriterionColumns[c];
         if (criterion) return esc(s.features[criterion] ?? s.criterion_details[c]);
-        if (c.startsWith("zeit_")) return esc(s.times[c.slice(5)]);
         if (c === "oekologisch_nachhaltig") return esc(s.features["eco"]);
         if (c === "features") {
           const { eco: _eco, ...rest } = s.features;
@@ -726,10 +667,10 @@ export function csvToSchools(text: string, existing: School[]) {
       updates: [] as string[],
       warnings,
     };
-  const headerAliases: Record<string, string> = { schul_name: "name", stadt: "city", bundesland: "state", quelle: "source" };
+  const headerAliases: Record<string, string> = { schul_name: "name", stadt: "city", bundesland: "state", quelle: "source", schulform: "type", inklusiver_schwerpunkt: "inklusion_status" };
   const cols = header.map((h) => { const column = h.trim().toLocaleLowerCase("de"); return headerAliases[column] ?? column; });
   const columnIndex = new Map(cols.map((column, index) => [column, index]));
-  const recognized = new Set<string>([...csvColumns, "stand_jahr", "id", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft", "trägerschaft", "schultraeger", "schulträger", "traeger", "träger", "tag_der_offenen_tuer", "elterninfoabend"]);
+  const recognized = new Set<string>([...csvColumns, "stand_jahr", "ganztag", "mensa", "id", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft", "trägerschaft", "schultraeger", "schulträger", "traeger", "träger", "tag_der_offenen_tuer", "elterninfoabend"]);
   for (const column of cols) if (column && !recognized.has(column)) warnings.push(`Spalte „${column}“ ist unbekannt und wird nicht gespeichert.`);
   const missing = requiredColumns.filter((c) => !cols.includes(c));
   if (!cols.includes("schul_id") && !cols.includes("id")) missing.unshift("schul_id");
@@ -788,19 +729,13 @@ export function csvToSchools(text: string, existing: School[]) {
     if (upperText && csvUpper(upperText) === null && !missingCriterionText(upperText)) warnings.push(`Zeile ${index + 2}: „${upperText}“ bestätigt keine Abitur-Möglichkeit.`);
     const checkedText = get("zuletzt_geprueft");
     if (checkedText && !parseDate(checkedText)) warnings.push(`Zeile ${index + 2}: Prüfdatum „${checkedText}“ ist ungültig.`);
-    const times: Record<string, number> = {};
-    for (const m of modes) {
-      const n = Number(get(`zeit_${m}`).replace(",", "."));
-      if (get(`zeit_${m}`) && Number.isFinite(n)) times[m] = n;
-    }
     let features: Record<string, number> = {};
     try {
-      features = get("features")
-        ? z.record(z.string(), z.number().int().min(0).max(2)).parse(JSON.parse(get("features")))
+      const inputFeatures = get("features")
+        ? z.record(z.string(), z.unknown()).parse(JSON.parse(get("features")))
         : {};
-      if (Object.keys(features).some((id) => !criterionIds.has(id))) {
-        throw new Error("Unknown criterion");
-      }
+      if (Object.keys(inputFeatures).some((id) => !criterionIds.has(id))) warnings.push(`Zeile ${index + 2}: Nicht aktive JSON-Kriterien werden nicht gespeichert.`);
+      features = z.record(z.string(), z.number().int().min(0).max(2)).parse(Object.fromEntries(Object.entries(inputFeatures).filter(([id]) => criterionIds.has(id))));
     } catch {
       errors.push(
         `Zeile ${index + 2}: Spalte „features“ ist ungültig (nur bekannte Kriterien mit 0, 1 oder 2).`,
@@ -812,6 +747,7 @@ export function csvToSchools(text: string, existing: School[]) {
       try { criterion_details = z.record(z.string(), z.string()).parse(JSON.parse(get("criterion_details"))); }
       catch { errors.push(`Zeile ${index + 2}: „criterion_details“ muss gültige JSON-Beschreibungen enthalten.`); return; }
     }
+    criterion_details = activeCriterionDetails(criterion_details);
     const eco = get("oekologisch_nachhaltig");
     if (eco) {
       const ecoValue = csvFeatureValue(eco);
@@ -828,8 +764,10 @@ export function csvToSchools(text: string, existing: School[]) {
       errors.push(`Zeile ${index + 2}: mint_freundlich und schwerpunkt_mint widersprechen sich. Bitte denselben MINT-Wert verwenden.`);
       return;
     }
+    const primary = (normalizedSchoolLevel(get("schulstufe")) ?? target?.schulstufe ?? byId?.schulstufe) === "grundschule";
     for (const [column, criterion] of Object.entries(csvCriterionColumns)) {
-      const text = get(column);
+      const unifiedColumn = column === (primary ? "gs_betreuung_hort" : "ganztag_lernzeiten") ? "ganztag" : column === (primary ? "gs_gesunde_verpflegung" : "mensa_essen") ? "mensa" : null;
+      const text = get(column) || (unifiedColumn ? get(unifiedColumn) : "");
       if (!text) continue;
       const rating = csvFeatureValue(text) ?? documentedAccessValue(column, text);
       if (rating !== undefined) {
@@ -842,7 +780,6 @@ export function csvToSchools(text: string, existing: School[]) {
       }
       else if (/^[+-]?\d+(?:[.,]\d+)?$/.test(text.trim())) { errors.push(`Zeile ${index + 2}, „${column}“: „${text}“ ist ungültig. Erlaubt: 0, 1, 2 oder Keine Angabe.`); invalidCriterion = true; }
       else { criterion_details[column] = text; warnings.push(`Zeile ${index + 2}, „${column}“: Text wird nur als Beschreibung gespeichert, nicht bewertet.`); }
-      if (criterion === "profile") warnings.push(`Zeile ${index + 2}: Alter Sammelwert bleibt gespeichert; daraus entstehen keine Einzelbewertungen.`);
     }
     if (invalidCriterion) return;
     if (features["mint"] !== undefined && rawGet("stand_jahr") && rawGet("source")) {
@@ -857,7 +794,7 @@ export function csvToSchools(text: string, existing: School[]) {
     if (!state) { errors.push(`Zeile ${index + 2}: Unbekanntes Bundesland „${get("state")}“.`); return; }
     const opt = (c: string) => get(c) || undefined;
     const fieldAliases: Record<string, string> = { schul_id: "id", abitur_moeglich: "upper", schueleranzahl: "students", gebaeudezustand: "building", besonderheiten: "special", privat: "private", privatschule: "private", freie_traegerschaft: "private", freie_trägerschaft: "private", trägerschaft: "traegerschaft", schultraeger: "traegerschaft", schulträger: "traegerschaft", traeger: "traegerschaft", träger: "traegerschaft" };
-    const csv_fields = cols.filter((column) => rawGet(column) &&
+    const csv_fields = cols.filter((column) => recognized.has(column) && rawGet(column) &&
       (!(["private", "privat", "privatschule", "freie_traegerschaft", "freie_trägerschaft", "upper", "abitur_moeglich", "schulstufe"].includes(column)) || !missingCriterionText(get(column)))).map((column) => fieldAliases[column] ?? column);
     const parsed = schoolSchema.safeParse({
       id: get("schul_id") || get("id"),
@@ -876,17 +813,16 @@ export function csvToSchools(text: string, existing: School[]) {
       building: alias("building", "gebaeudezustand") || undefined,
       special: alias("special", "besonderheiten") || undefined,
       adresse: get("adresse"),
+      plz: get("plz"),
       criterion_details,
       barrierefreiheit_hinweis: get("barrierefreiheit_hinweis"),
       csv_fields,
-      connection: opt("connection"),
       website_url: get("website_url") || null,
       website_verified_url: get("website_verified_url") || null,
       // Single-school visit dates are no longer maintained: legacy columns are ignored, stored values stay untouched.
       zuletzt_geprueft: get("zuletzt_geprueft") || null,
       lat: get("lat") ? Number(get("lat").replace(",", ".")) : null,
       lng: get("lng") ? Number(get("lng").replace(",", ".")) : null,
-      times,
       features,
     });
     if (!parsed.success || !parsed.data.id || !parsed.data.name) {
@@ -899,7 +835,7 @@ export function csvToSchools(text: string, existing: School[]) {
       updates.push(target.name);
       // Name+city patches update only the dedicated supplied criteria/hint and review date.
       schools.push({ ...parsed.data, id: target.id, ...(byId ? {} : {
-        ...target, times: {}, zuletzt_geprueft: rawGet("zuletzt_geprueft") || null,
+        ...target, zuletzt_geprueft: rawGet("zuletzt_geprueft") || null,
         features: Object.fromEntries(Object.entries(parsed.data.features).filter(([id]) => patchCriterionIds.has(id))),
         criterion_details: Object.fromEntries(Object.entries(parsed.data.criterion_details).filter(([column]) => patchCriterionIds.has(csvCriterionColumns[column] ?? ""))),
         ...(rawGet("barrierefreiheit_hinweis") ? { barrierefreiheit_hinweis: parsed.data.barrierefreiheit_hinweis } : {}),

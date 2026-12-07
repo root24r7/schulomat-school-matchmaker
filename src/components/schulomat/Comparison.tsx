@@ -124,7 +124,6 @@ export function Comparison({
             {schools.some((s) => s.building.trim()) && textRow("Gebäudezustand", (s) => s.building)}
             {schools.some((s) => s.special.trim()) && textRow("Besonderheiten", (s) => s.special)}
             {group("Vor-Ort-Check")}
-            {textRow("Schulweg in Minuten", () => "")}
             {textRow(childFeelingLabel(childName, t), () => "", false)}
             {ownCriteria.length > 0 && group("Eigene Kriterien")}
             {ownCriteria.map((wish) =>

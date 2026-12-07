@@ -24,7 +24,6 @@ const mk = (id: string, lat: number | null = 53.08, lng: number | null = 8.81) =
     upper: true,
     private: false,
     source: "Test",
-    times: { bike: 10 },
     lat,
     lng,
   });
@@ -60,13 +59,13 @@ describe("Runde 8 – Merkliste", () => {
 
 describe("Runde 8 – Master-CSV und Statistik", () => {
   it("exports schul_id and updates that existing key without a duplicate", () => {
-    const old = { ...mk("school-1"), features: { fullDay: 2, profile: 2, building: 1 } };
+    const old = { ...mk("school-1"), features: { fullDay: 2, mint: 2, building: 1 } };
     const csv = schoolsToCsv([old]);
     expect(csv.split("\n")[0]?.startsWith("schul_id;")).toBe(true);
     const result = csvToSchools(csv, [old]);
     expect(result.updates).toEqual([old.name]);
     expect(result.schools).toHaveLength(1);
-    expect(result.schools[0]?.features).toEqual({ fullDay: 2, profile: 2, building: 1 });
+    expect(result.schools[0]?.features).toEqual({ fullDay: 2, mint: 2, building: 1 });
     expect(result.duplicates).toEqual([]);
   });
   it("adds a new schul_id and still accepts legacy id uploads", () => {
@@ -91,7 +90,7 @@ describe("Runde 8 – alle Sprachen", () => {
       const samples = [
         "Datenschutz-Garantie: Deine Adresse wird nicht gespeichert, sondern nur lokal im Browser zur Entfernungsberechnung genutzt.",
         "Meine Merkliste ({count})",
-        "Schulweg prüfen (ÖPNV & Rad)",
+        "In Google Maps Route prüfen",
         "Im gewählten Umkreis von {radius} km wurden {count} Schulen gefunden. Vergrößere den Radius für mehr weiterführende Schulen in der Umgebung – oder prüfe für Grundschulen deinen zuständigen Schulbezirk vor Ort.",
       ];
       for (const sample of samples) expect(translate(language, sample)).not.toBe(sample);

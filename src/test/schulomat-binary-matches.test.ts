@@ -42,13 +42,13 @@ describe("Binary criterion matching without fulfilment tiers", () => {
     expect(result.radius).toBe(10);
     expect(result.matches.map((school) => school.id)).toEqual(["unknown", "near-one", "far-two"]);
   });
-  it("retains original CSV values losslessly while normalizing their match states", () => {
+  it("retains active CSV values while dropping removed aggregate data", () => {
     const schools = [make("one", { mint: 1, profile: 2 }), make("two", { mint: 2 })];
     const result = csvToSchools(schoolsToCsv(schools), []);
     expect(result.errors).toEqual([]);
     expect(result.schools.map((school) => school.features["mint"])).toEqual([1, 2]);
     expect(result.schools.map((school) => criterionState(school.features["mint"]))).toEqual(["fulfilled", "fulfilled"]);
-    expect(result.schools[0]?.features["profile"]).toBe(2);
+    expect(result.schools[0]?.features["profile"]).toBeUndefined();
     expect(criterionPreferenceHits(make("legacy-only", { profile: 2 }), ["mint"])).toBe(0);
   });
 });

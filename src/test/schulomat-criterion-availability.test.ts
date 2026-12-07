@@ -12,9 +12,9 @@ describe("Evidence-driven state and level criterion selection", () => {
     expect(availableCriterionIds(rows, ["Bremen"], "secondary").has("mint")).toBe(true);
     expect(availableCriterionIds(rows, ["Niedersachsen"], "secondary").has("mint")).toBe(false);
   });
-  it("hides all unmaintained meal wishes and creative profiles, without inferring from canteen data", () => {
+  it("hides unmaintained creative profiles, without inferring from canteen data", () => {
     const available = availableCriterionIds([...rows, { state: "Bremen", level: "secondary", criterion: "canteen", entries: 100 }], ["Bremen"], "secondary");
-    for (const id of ["halal", "vegetarian", "allergyFriendly", "art", "music", "theater"]) expect(available.has(id)).toBe(false);
+    for (const id of ["art", "music", "theater"]) expect(available.has(id)).toBe(false);
   });
   it("does not mix school levels or states", () => {
     expect([...availableCriterionIds(rows, ["Bremen"], "primary")]).toEqual(["care"]);
@@ -48,14 +48,9 @@ describe("Evidence-driven state and level criterion selection", () => {
     expect(selectedCriterionIds(reset, "secondary")).toEqual(["sport"]);
     expect(pruneUnavailablePriorities(reset, availableCriterionIds(rows, ["Bremen"], "secondary"))["mint"]?.value).toBe(0);
   });
-  it("also clears stale meal choices so hidden criteria cannot affect results", () => {
-    const chosen = toggleCriterion(toggleCriterion(initialPriorities(), "canteen", true), "halal", true);
-    const reset = pruneUnavailablePriorities(chosen, new Set(["canteen"]));
-    expect(selectedCriterionIds(reset, "secondary")).toEqual(["canteen"]);
-    expect(reset["halal"]?.value).toBe(0);
-  });
+
   it("names planned criteria only while they are not selectable", () => {
-    expect(plannedCriteria(new Set(), "secondary").map(({ id }) => id)).toEqual(["halal", "vegetarian", "allergyFriendly", "inclusion", "accessibility"]);
-    expect(plannedCriteria(new Set(["halal", "inclusion", "mint"]), "secondary").map(({ id }) => id)).toEqual(["vegetarian", "allergyFriendly", "accessibility"]);
+    expect(plannedCriteria(new Set(), "secondary").map(({ id }) => id)).toEqual(["inclusion", "accessibility"]);
+    expect(plannedCriteria(new Set(["inclusion", "mint"]), "secondary").map(({ id }) => id)).toEqual(["accessibility"]);
   });
 });

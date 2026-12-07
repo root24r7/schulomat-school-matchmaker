@@ -30,11 +30,11 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
-- Individual profiles use explicit ratings only; legacy scores/text never infer them. The wizard uses toggleCriterion and selectedCriterionIds for binary soft preferences; legacy weighted/required-profile APIs remain compatible but are not selectable. Removed criterion data remains importable/exportable, never active or inferred.
+- Individual profiles use explicit ratings only; legacy scores/text never infer them. The wizard uses toggleCriterion and selectedCriterionIds for binary soft preferences; legacy weighted/required-profile APIs remain compatible but are not selectable. Schema/CSV retain active criteria only; discarded fields never infer ratings.
 - Keep the wizard at `/` with session-only state, including child names; only up to 4 school IDs persist in localStorage, never household data or visit ratings.
 - Store only CSV-imported schools in the public Cloud catalog with SELECT-only RLS; the wizard never loads the whole catalog: it reads only `schools_in_area` around the confirmed address (`areaAround`, larger than the max radius), state counts via `catalog_state_counts`, and wish schools via `search_schools_by_name`, so it scales to many states; keep an empty catalog empty, without seeds or fallback rows, so no privileged client or synthetic catalog enters the UI.
 - Keep eligibility/scoring pure and test hard filters separately; unknown criteria affect coverage, not score.
-- Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy; use Overpass only for nearby stops.
+- Submit Nominatim searches explicitly, never as autocomplete, to respect the public service policy.
 - Unverified school data stays missing rather than fabricated.
 - Render the print comparison outside modal portals so the A4 landscape sheet can print while application controls remain hidden.
 - With a confirmed address, radius-search.ts owns distance-stage selection: general recommendations expand only when no eligible school exists at the selected radius, stop at 45 km, preserve other filters, and label outside-radius schools in cards/print. sortByDistance is the one result order: distance first, wish hits only break ties and never expand radius. Favorites keep the hard radius; explicit wishes stay separate. Results show top 5 plus at most 3 picked extras; favorites print only visible favorites. useRadiusSearch selects stages locally, without route requests.
@@ -43,7 +43,7 @@ use the editor.
 - The data admin (`/schuldaten`) checks its PIN (secret `ADMIN_PIN`) only in server code (`admin.server.ts`) and writes with the server-side client; the UI never holds privileged keys.
 - School level (`filters.level`: primary/secondary) picks the criteria set via `criteriaFor`; primary and secondary schools never mix in results, so each mode stays age-appropriate.
 - CSV column `oekologisch_nachhaltig` maps to `features.eco`, keeping one scoring path for all criteria.
-- Distances are calculated locally with Haversine from confirmed coordinates; legacy CSV times stay stored but never filter or display wizard results.
+- Distances are calculated locally with Haversine from confirmed coordinates; retain aerial distance, local bicycle estimates and user-opened Maps only.
 - Omit empty/past facts; criterionState shares rating status between cards and print, with unknown distinct from explicit zero. Schema defaults stay empty.
 - CSV rows with an existing id update that school (only filled values overwrite), so date refreshes need no deletion.
 - CSV aliases map to canonical fields/features, retaining criterion descriptions without guessing scores; unknown columns are ignored so future catalog exports remain importable.

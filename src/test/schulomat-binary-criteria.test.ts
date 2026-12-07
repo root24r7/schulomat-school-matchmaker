@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { criteriaFor, csvToSchools, defaultFilters, initialPriorities, mealCriteria, schoolSchema, schoolsToCsv, selectedCriterionIds, toggleCriterion } from "@/lib/schulomat/model";
+import { criteriaFor, csvToSchools, defaultFilters, initialPriorities, schoolSchema, schoolsToCsv, selectedCriterionIds, toggleCriterion } from "@/lib/schulomat/model";
 import { selectRadiusResults } from "@/lib/schulomat/radius-search";
 
 const home = { lat: 53, lng: 9 };
@@ -20,19 +20,8 @@ describe("Binary criterion preferences", () => {
       expect(active["mint"]?.value).toBe(2);
       expect(selectedCriterionIds(toggleCriterion(active, "mint", false), level)).toEqual([]);
     });
-    it(`${level} removes meal wishes when lunch is switched off`, () => {
-      const parent = level === "primary" ? "healthyFood" : "canteen";
-      let values = toggleCriterion(initialPriorities(level), parent, true);
-      for (const [id] of mealCriteria) values = toggleCriterion(values, id, true);
-      expect(selectedCriterionIds(values, level)).toEqual([parent, "halal", "vegetarian", "allergyFriendly"]);
-      const off = toggleCriterion(values, parent, false);
-      expect(selectedCriterionIds(off, level)).toEqual([]);
-      for (const [id] of mealCriteria) expect(off[id]?.value).toBe(0);
-    });
-    it(`${level} cannot prefer stale meal wishes without lunch`, () => {
-      const values = toggleCriterion(initialPriorities(level), "halal", true);
-      expect(selectedCriterionIds(values, level)).toEqual([]);
-    });
+
+
   }
   for (const { id } of criteriaFor("secondary")) {
     it(`${id} keeps distance first without excluding unknown or zero`, () => {
@@ -50,21 +39,10 @@ describe("Binary criterion preferences", () => {
     const result = selectRadiusResults([school("near-one", 1, { mint: 2 }), school("same-one", 2, { music: 2 }), school("same-two", 2.02, { mint: 1, music: 1 })], { ...defaultFilters, preferredCriteria: ["mint", "music", "mint"] }, home);
     expect(result.matches.map((s) => s.id)).toEqual(["near-one", "same-two", "same-one"]);
   });
-  it("preserves removed legacy values, coordinates and confirmed websites during CSV roundtrip", () => {
-    const original = { ...school("legacy", 2, { way: 2, safeWay: 1, profile: 2 }), adresse: "Teststraße 1", website_url: "https://example.org/school", website_verified_url: "https://example.org/school" };
+  it("preserves active values, coordinates and confirmed websites during CSV roundtrip", () => {
+    const original = { ...school("legacy", 2, { mint: 2, inclusion: 1 }), adresse: "Teststraße 1", website_url: "https://example.org/school", website_verified_url: "https://example.org/school" };
     const result = csvToSchools(schoolsToCsv([original]), []);
     expect(result.errors).toEqual([]);
     expect(result.schools[0]).toMatchObject({ features: original.features, lat: original.lat, lng: original.lng, adresse: original.adresse, website_verified_url: original.website_verified_url });
   });
-  for (const [column, id] of [["mensa_halal", "halal"], ["mensa_vegetarisch", "vegetarian"], ["mensa_allergikerfreundlich", "allergyFriendly"]]) {
-    it(`${column} roundtrips independent evidence without inferring it from lunch`, () => {
-      const header = `schul_id;name;state;city;type;source;mensa_essen;${column}`;
-      const imported = csvToSchools(`${header}\nx;X;Bremen;Bremen;Oberschule;Test;2;teilweise`, []);
-      expect(imported.errors).toEqual([]);
-      const key = id ?? "";
-      expect(imported.schools[0]?.features[key]).toBe(1);
-      expect(csvToSchools(schoolsToCsv(imported.schools), []).schools[0]?.features[key]).toBe(1);
-      expect(csvToSchools(`${header}\nx;X;Bremen;Bremen;Oberschule;Test;2;`, []).schools[0]?.features[key]).toBeUndefined();
-    });
-  }
 });

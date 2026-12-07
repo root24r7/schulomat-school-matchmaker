@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useRadiusSearch } from "@/hooks/use-radius-search";
-import { criterionPreferenceHits, criterionState, csvToSchools, defaultFilters, eligibleInRadius, initialPriorities, matchScore, mealCriteria, printCriterion, schoolSchema, setPriority } from "@/lib/schulomat/model";
+import { defaultFilters, eligibleInRadius, schoolSchema } from "@/lib/schulomat/model";
 import { selectRadiusResults } from "@/lib/schulomat/radius-search";
 
 const home = { lat: 53.08, lng: 8.8 };
@@ -40,27 +40,5 @@ describe("Harte Bundeslandgrenze", () => {
       expect(eligibleInRadius(changed, filters, home)).toBe(false);
     }
     expect(eligibleInRadius(school, filters, home)).toBe(true);
-  });
-});
-
-describe("Verpflegung nur mit eigenen Belegen", () => {
-  it.each(mealCriteria)("does not infer %s from canteen/healthy food or descriptive text", (id) => {
-    const csv = 'schul_id;name;state;city;type;source;mensa_essen;gs_gesunde_verpflegung;besonderheiten\nmeal;Schule;Bremen;Bremen;Oberschule;CSV;ja;ja;Halal, vegetarisch und allergikerfreundlich';
-    const parsed = csvToSchools(csv, []);
-    expect(parsed.errors).toEqual([]);
-    const school = parsed.schools[0];
-    if (!school) throw new Error("Missing imported school");
-    expect(school.features[id]).toBeUndefined();
-    expect(criterionState(school.features[id])).toBe("unknown");
-    expect(printCriterion(school.features[id])).toEqual({ state: "unknown", selfFill: true });
-    expect(criterionPreferenceHits(school, [id])).toBe(0);
-    expect(matchScore(school, setPriority(initialPriorities(), id, 2))).toEqual({ percent: null, coverage: 0 });
-  });
-  it.each([["mensa_halal", "halal"], ["mensa_vegetarisch", "vegetarian"], ["mensa_allergikerfreundlich", "allergyFriendly"]])("keeps missing and explicit ratings separate for %s", (column, id) => {
-    for (const [text, state] of [["", "unknown"], ["Keine Angabe", "unknown"], ["nein", "unmet"], ["ja", "fulfilled"]]) {
-      const parsed = csvToSchools(`schul_id;name;state;city;type;source;${column}\nmeal;Schule;Bremen;Bremen;Oberschule;CSV;${text}`, []);
-      expect(parsed.errors).toEqual([]);
-      expect(criterionState(parsed.schools[0]?.features[id ?? ""])).toBe(state);
-    }
   });
 });

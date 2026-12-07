@@ -10,7 +10,7 @@ const home = { lat: 53, lng: 9 };
 const mk = (features: Record<string, number> = {}, km = 5) => schoolSchema.parse({
   id: `school-${km}`, name: "MINT Musik Theater Test", state: "Bremen", city: "Bremen",
   type: "Gymnasium", upper: true, private: false, source: "Test only",
-  lat: 53 + km / 111.195, lng: 9, times: { bike: 10 }, features,
+  lat: 53 + km / 111.195, lng: 9, features,
   special: "MINT, Musik-Zug, Theater und Sport",
 });
 const header = "schul_id;name;state;city;type;source";
@@ -19,10 +19,10 @@ const row = "csv;Schule;Bremen;Bremen;Gymnasium;Test";
 describe("Unabhängige Schwerpunkte", () => {
   it("replaces the combined criterion with five independent ids", () => {
     const ids = criteriaFor("secondary").map((c) => c.id);
-    expect(ids).toHaveLength(17);
+    expect(ids).toHaveLength(14);
     expect(ids).toEqual(expect.arrayContaining(["mint", "music", "theater", "art", "sport"]));
     expect(ids).not.toContain("profile");
-    expect(criteriaFor("primary")).toHaveLength(17);
+    expect(criteriaFor("primary")).toHaveLength(14);
   });
   for (const [id] of profileCriteria) {
     it(`scores only the explicit ${id} value`, () => {
@@ -53,13 +53,13 @@ describe("Unabhängige Schwerpunkte", () => {
   it("never infers profiles from legacy ratings or descriptive text", () => {
     const result = csvToSchools(`${header};sport_musik_kreativ;besonderheiten;schwerpunkt_theater\n${row};2;MINT Musik Theater;Theater-AG`, []);
     expect(result.errors).toEqual([]);
-    expect(result.schools[0]?.features).toEqual({ profile: 2 });
+    expect(result.schools[0]?.features).toEqual({});
     expect(result.schools[0]?.criterion_details["schwerpunkt_theater"]).toBe("Theater-AG");
   });
-  it("retains legacy profile JSON through an export roundtrip", () => {
+  it("discards legacy profile JSON during an export roundtrip", () => {
     const result = csvToSchools(schoolsToCsv([mk({ profile: 2 })]), []);
     expect(result.errors).toEqual([]);
-    expect(result.schools[0]?.features).toEqual({ profile: 2 });
+    expect(result.schools[0]?.features).toEqual({});
   });
   it("imports yes/no/partial without inventing missing profiles", () => {
     const result = csvToSchools(`${header};schwerpunkt_mint;schwerpunkt_musik;schwerpunkt_theater;schwerpunkt_sport\n${row};ja;nein;teilweise;`, []);
@@ -95,7 +95,7 @@ describe("Unabhängige Schwerpunkte", () => {
     expect(eligible({ ...school, private: true }, filters)).toBe(false);
     expect(eligible({ ...school, upper: false }, filters)).toBe(false);
     expect(eligible({ ...school, schulstufe: "grundschule" }, filters)).toBe(false);
-    expect(eligible({ ...school, times: { bike: 40 } }, filters)).toBe(true);
+    expect(eligible(school, filters)).toBe(true);
   });
   it("ignores secondary profile filters in primary mode", () => {
     expect(eligible({ ...mk(), schulstufe: "grundschule" }, { ...defaultFilters, level: "primary", requiredProfiles: ["mint"] })).toBe(true);

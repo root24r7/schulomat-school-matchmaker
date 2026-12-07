@@ -107,7 +107,6 @@ import {
   eligible as isEligible,
   schoolSchema as sch,
   initialPriorities as initP,
-  modeLabels as ml,
 } from "@/lib/schulomat/model";
 describe("Schul-O-Mat – Grundschul-Weiche", () => {
   const base = sch.parse({
@@ -118,7 +117,6 @@ describe("Schul-O-Mat – Grundschul-Weiche", () => {
     type: "Grundschule",
     upper: null,
     private: false,
-    times: { bike: 5 },
     source: "T",
     schulstufe: "grundschule",
   });
@@ -135,10 +133,7 @@ describe("Schul-O-Mat – Grundschul-Weiche", () => {
     expect(initP("secondary")).toHaveProperty("eco");
     expect(initP("primary")).toHaveProperty("languages", { value: 0, reviewed: false });
   });
-  it("labels transit options clearly", () => {
-    expect(ml.direct).toBe("Bus / Bahn (ohne Umsteigen)");
-    expect(ml.transit).toBe("Bus / Bahn");
-  });
+
   it("CSV oekologisch_nachhaltig accepts only 0–2", () => {
     const h = "id;name;state;city;type;source;schulstufe;oekologisch_nachhaltig";
     expect(
@@ -149,27 +144,18 @@ describe("Schul-O-Mat – Grundschul-Weiche", () => {
 });
 import { criteriaFor as cf } from "@/lib/schulomat/model";
 describe("Schul-O-Mat – Kriterien", () => {
-  it("secondary mode has 14 main criteria and 3 optional meal criteria, none about degrees", () => {
+  it("secondary mode has 14 active criteria, none about degrees", () => {
     const ids = cf("secondary").map((c) => c.label);
-    expect(ids).toHaveLength(17);
+    expect(ids).toHaveLength(14);
     expect(ids.some((l) => /Abitur|G8|G9|Mittlere Reife/.test(l))).toBe(false);
   });
-  it("primary mode has 14 main criteria and 3 optional meal criteria", () => expect(cf("primary")).toHaveLength(17));
+  it("primary mode has 14 active criteria", () => expect(cf("primary")).toHaveLength(14));
 });
-import { limitTimes, nextSchoolMorning, csvToSchools as csv2, schoolSchema as sch2 } from "@/lib/schulomat/model";
-describe("Schul-O-Mat – Wegzeiten & Daten", () => {
-  it("walking only under 15 minutes", () => {
-    expect(limitTimes({ walk: 14.4 })).toEqual({ walk: 14 });
-    expect(limitTimes({ walk: 15 })).toEqual({});
-  });
-  it("cycling up to and including 30 minutes", () => {
-    expect(limitTimes({ bike: 30 })).toEqual({ bike: 30 });
-    expect(limitTimes({ bike: 31 })).toEqual({});
-  });
-  it("transit arrives 08:00 Berlin on the next weekday", () => {
-    expect(nextSchoolMorning(new Date("2026-12-04T12:00:00Z"))).toBe("2026-12-07T07:00:00Z"); // Fri → Mon, winter
-    expect(nextSchoolMorning(new Date("2026-06-01T12:00:00Z"))).toBe("2026-06-02T06:00:00Z"); // summer
-  });
+import { csvToSchools as csv2, schoolSchema as sch2 } from "@/lib/schulomat/model";
+describe("Schul-O-Mat – Daten", () => {
+
+
+
   it("CSV row with an existing id becomes an update, not a duplicate", () => {
     const old = sch2.parse({ id: "a", name: "A", state: "Bremen", city: "Bremen", type: "GS", upper: null, private: false, source: "T" });
     const r = csv2("id;name;state;city;type;source;tag_der_offenen_tuer\na;A;Bremen;Bremen;GS;T;2027-01-10", [old]);

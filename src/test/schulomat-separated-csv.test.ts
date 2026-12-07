@@ -18,7 +18,7 @@ describe("Separate profile CSV values", () => {
     it(`${column} never copies the legacy combined profile`, () => {
       const result = csvToSchools(`${baseHeader};sport_musik_kreativ\n${baseRow};2`, []);
       expect(result.schools[0]?.features[id]).toBeUndefined();
-      expect(result.schools[0]?.features["profile"]).toBe(2);
+      expect(result.schools[0]?.features["profile"]).toBeUndefined();
     });
     it(`${column} exports canonical values ahead of stale descriptions and reimports losslessly`, () => {
       const school = schoolSchema.parse({ id: "x", name: "Schule", state: "Bremen", city: "Bremen", type: "Gymnasium", source: "Test", upper: null, private: false, features: { [id]: 2 }, criterion_details: { [column]: "teilweise" } });
@@ -30,12 +30,12 @@ describe("Separate profile CSV values", () => {
       expect(csvToSchools(csv, []).schools[0]?.features[id]).toBe(2);
     });
   }
-  it("exports missing separate values as empty cells, retaining the legacy value", () => {
+  it("exports missing separate values as empty cells, discarding the legacy value", () => {
     const original = csvToSchools(`${baseHeader};sport_musik_kreativ\n${baseRow};2`, []).schools[0];
     if (!original) throw new Error("Missing CSV row");
     const csv = schoolsToCsv([original]);
     const imported = csvToSchools(csv, []).schools[0];
-    expect(imported?.features).toEqual({ profile: 2 });
+    expect(imported?.features).toEqual({});
     for (const [, id] of fields) expect(imported?.features[id]).toBeUndefined();
   });
   it("keeps all three different values after exporting and reimporting", () => {

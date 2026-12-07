@@ -1,7 +1,7 @@
 # Schuldaten nachvollziehbar pflegen
 
 ## Gleicher Ablauf für alle Bundesländer
-Bremen, Niedersachsen, Schleswig-Holstein und künftige Bundesländer verwenden dieselbe Vorlage und denselben Parser. Im Verwaltungsbereich zuerst den vorhandenen Datenpool sichern. Eine vorhandene `schul_id` aktualisiert genau diese Schule; neue Schulen benötigen eine eigene eindeutige Kennung. Adresse, Koordinaten und bestätigte Website bleiben bei leeren Update-Feldern erhalten.
+Alle 16 Bundesländer einschließlich Berlin, Bremen, Niedersachsen und Schleswig-Holstein verwenden dieselbe Vorlage und denselben Parser. Im Verwaltungsbereich zuerst den vorhandenen Datenpool sichern. Eine vorhandene `schul_id` aktualisiert genau diese Schule; neue Schulen benötigen eine eigene eindeutige Kennung. Adresse, Koordinaten und bestätigte Website bleiben bei leeren Update-Feldern erhalten.
 
 ## Getrennte Bewertungen
 | CSV-Spalte | Internes Kriterium |
@@ -11,13 +11,12 @@ Bremen, Niedersachsen, Schleswig-Holstein und künftige Bundesländer verwenden 
 | schwerpunkt_theater | theater |
 | schwerpunkt_kunst | art |
 | schwerpunkt_sport | sport |
-| mensa_halal | halal |
-| mensa_vegetarisch | vegetarian |
-| mensa_allergikerfreundlich | allergyFriendly |
+| ganztag_lernzeiten / gs_betreuung_hort | fullDay / care (je Schulstufe) |
+| mensa_essen / gs_gesunde_verpflegung | canteen / healthyFood (je Schulstufe) |
 | inklusion_status | inclusion |
 | barrierefreiheit_status | accessibility |
 
-Nur belegte Einzelwerte eintragen. `sport_musik_kreativ` / `profile` bleiben als Altbestand importierbar, liefern aber nie Einzelbewertungen. Beschreibungstexte werden nicht zu Bewertungen umgedeutet.
+Nur belegte Einzelwerte eintragen. Verworfene Essenswünsche, Schulweg- und Schwerpunkt-Sammelfelder werden nicht importiert, gespeichert oder exportiert. Unbekannte CSV-Spalten werden mit Hinweis ignoriert; nicht aktive JSON-Kriterien werden entfernt. Beschreibungstexte werden nicht zu Bewertungen umgedeutet.
 
 - `2`, `2.0`, `2,0`, `ja`, `stark`, `stark erfüllt`: Wert 2.
 - `1`, `1.0`, `1,0`, `teilweise`: Wert 1.
@@ -25,7 +24,7 @@ Nur belegte Einzelwerte eintragen. `sport_musik_kreativ` / `profile` bleiben als
 - Leer: kein erfundener Wert; bei einem Update bleibt eine vorher vorhandene Angabe erhalten.
 - `Keine Angabe`, `neutral`, `unbekannt`: keine Bewertung; ausdrücklich eingetragen entfernt dies die betreffende bisherige Kriterienbewertung.
 
-In Ergebnis, Vergleich und Bewertungsbogen zählen 1 und 2 gleich als **erfüllt**: einheitliches Grün mit einem gefüllten Punkt (●). Es gibt keine Teil-/Voll-Trefferstufen. 0 bleibt **nicht erfüllt** (○); fehlende Angaben bleiben **Keine Angabe**, ohne Symbol und mit Platz zum Ergänzen. Die ursprünglichen CSV-Werte bleiben beim Export und Reimport erhalten. Jeder ausgewählte Wunsch zählt gleich; positive Treffer werden vorgezogen, bei gleicher Trefferzahl entscheidet die Entfernung. Besuchsnotizen verändern die Sortierung nicht.
+In Ergebnis, Vergleich und Bewertungsbogen zählen 1 und 2 gleich als **erfüllt**: einheitliches Grün mit einem gefüllten Punkt (●). Es gibt keine Teil-/Voll-Trefferstufen. 0 bleibt **nicht erfüllt** (○); fehlende Angaben bleiben **Keine Angabe**, ohne Symbol und mit Platz zum Ergänzen. Die ursprünglichen CSV-Werte bleiben beim Export und Reimport erhalten. Jeder ausgewählte Wunsch zählt gleich; die Luftlinie entscheidet zuerst, nur bei gleicher angezeigter Entfernung (0,1 km) entscheiden erfüllte Wünsche. Besuchsnotizen verändern die Sortierung nicht.
 
 Eine ausgefüllte Kriterien-Einzelspalte hat Vorrang vor einem abweichenden Wert im `features`-JSON. Die Vorschau meldet solche Konflikte. Deshalb kann ein Schwerpunkt direkt in seiner Einzelspalte korrigiert werden. Der Export behält getrennte Bewertungen und Beschreibungstexte.
 
@@ -57,4 +56,14 @@ In `barrierefreiheit_status` sind neben 0/1/2 und ja/nein ausdrücklich `barrier
 
 Vorhandene Schulen lassen sich mit `schul_id;inklusion_status;barrierefreiheit_status;barrierefreiheit_hinweis` aktualisieren. Ohne ID ist nur eindeutiger Name + Ort (mit Bundeslandprüfung) erlaubt; dabei ändern sich ausschließlich die ausdrücklich gelieferten Kriterien/Hinweise. Leere Statusfelder bewahren vorhandene Angaben; `Keine Angabe` entfernt die jeweilige Bewertung. Unbekannte Namen ohne vollständige Stammdaten erzeugen keine neuen Schulen. Die Verwaltung zeigt vorhandene Angaben je Bundesland; eine ausdrückliche Null zählt als Information, nicht als positiver Treffer.
 
-Die Auswahl zeigt je bestätigtem Bundesland und Schulstufe nur Kriterien, zu denen mindestens ein ausdrücklicher Wert 0, 1 oder 2 im gesamten Landesbestand vorhanden ist. Das gilt für alle Kriterien, einschließlich MINT/Musik/Theater/Kunst/Sport und der Mensa-Spezialwünsche. Fehlende Angaben, Beschreibungstexte und Sammelwerte zählen nicht. Eine reine Negativangabe ist gepflegte Information, keine fehlende Angabe. Ein neuer Import wird ohne neue Programmänderung berücksichtigt; beim Länderwechsel werden nicht verfügbare Wünsche zurückgesetzt.
+Die Auswahl zeigt je bestätigtem Bundesland und Schulstufe nur Kriterien, zu denen mindestens ein ausdrücklicher positiver Wert 1 oder 2 im gesamten Landesbestand vorhanden ist. Das gilt für alle Kriterien, einschließlich MINT/Musik/Theater/Kunst/Sport. Fehlende Angaben, Beschreibungstexte und Sammelwerte zählen nicht. Eine reine Negativangabe bleibt als „Nicht erfüllt“ gespeichert, macht ein Kriterium aber nicht auswählbar. Ein neuer Import wird ohne neue Programmänderung berücksichtigt; beim Länderwechsel werden nicht verfügbare Wünsche zurückgesetzt.
+
+## Feste Feldnamen und gemeinsame Eingabespalten
+Die bestehenden Feldnamen oben bleiben unverändert. Zusätzlich werden `ganztag` und `mensa` beim Import je Schulstufe in das bestehende Ganztag-/Mensa-Feld übernommen; `inklusiver_schwerpunkt` wird als `inklusion_status` gelesen. Der Export verwendet weiterhin die bestehenden Feldnamen. Grundschule und weiterführende Schule werden nur über `schulstufe` getrennt, ohne feste Klassenangaben oder Sonderfilter für Berlin.
+
+Pflichtangaben: `schul_id` (oder `id`), `name`, `state`, `city`, `type` (oder `schulform`), `source`. Weitere unterstützte Stammdaten: `schulstufe`, `stadtteil`, `adresse`, `plz`, `upper`/`abitur_moeglich`, `private`, `traegerschaft`, `students`/`schueleranzahl`, `size`, `building`/`gebaeudezustand`, `special`/`besonderheiten`, `website_url`, `website_verified_url`, `zuletzt_geprueft`, `lat`, `lng`.
+
+Weitere aktive Kriterien: `gebaeude_ausstattung`, `individuelle_foerderung`, `berufsorientierung_praxis`, `sprachen_austausch`, `oekologisch_nachhaltig`, `gs_offenes_lernen`, `gs_schulhof_groesse`; außerdem `features` und `criterion_details` ausschließlich für aktive Felder.
+
+## Entfernung statt Wegzeitdaten
+Nur die lokal berechnete Luftlinie und der Fahrrad-Richtwert bis einschließlich 5 km werden angezeigt. Google Maps erhält Start-/Schulkoordinaten erst beim Öffnen des Links, ohne vorgegebenes Verkehrsmittel oder Uhrzeit. Alte Wegzeit- und Verbindungsfelder werden nicht mehr gespeichert; keine Haltestellensuche oder Live-Routenprüfung. Die Pflege öffentlicher Schulkoordinaten bleibt davon unabhängig.

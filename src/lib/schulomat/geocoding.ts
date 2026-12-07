@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { csvCriterionColumns, type School, withinRadius } from "./model";
+import { activeFeatures, activeCriterionDetails, schoolSchema, csvCriterionColumns, type School, withinRadius } from "./model";
 import { missingCriterionText } from "./csv-parser";
 import { verifiedSchoolWebsite } from "./school-website";
 
@@ -46,25 +46,24 @@ export function coordinateStats(schools: School[]) {
 export function mergeImportedSchool(stored: School, imported: School): School {
   const filled = Object.fromEntries(Object.entries(imported).filter(([key, value]) =>
     key !== "csv_fields" && !key.startsWith("geocode") && value !== null && value !== "" &&
-    (!imported.csv_fields || ["features", "criterion_details", "times"].includes(key) || imported.csv_fields.includes(key)) &&
+    (!imported.csv_fields || ["features", "criterion_details"].includes(key) || imported.csv_fields.includes(key)) &&
     !(typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length),
   ));
   const changed = Boolean(imported.adresse && imported.adresse !== stored.adresse) ||
     (imported.lat !== null && imported.lat !== stored.lat) || (imported.lng !== null && imported.lng !== stored.lng);
   const websiteChanged = Boolean(imported.website_url && imported.website_url !== stored.website_url);
-  const features = { ...stored.features, ...imported.features };
+  const features = activeFeatures({ ...stored.features, ...imported.features });
   for (const [column, value] of Object.entries(imported.criterion_details)) {
     const criterion = column === "oekologisch_nachhaltig" ? "eco" : csvCriterionColumns[column];
     if (criterion && imported.features[criterion] === undefined && value.trim() && missingCriterionText(value)) delete features[criterion];
   }
-  return {
+  return schoolSchema.parse({
     ...stored, ...filled,
     features,
-    times: { ...stored.times, ...imported.times },
-    criterion_details: { ...stored.criterion_details, ...imported.criterion_details },
+    criterion_details: activeCriterionDetails({ ...stored.criterion_details, ...imported.criterion_details }),
     ...(websiteChanged ? { website_verified_url: verifiedSchoolWebsite(imported) } : {}),
     ...(changed ? { geocode_status: "unverified" as const, geocoded_address: "", geocode_checked_at: null } : {}),
-  };
+  });
 }
 
 const hitSchema = z.object({

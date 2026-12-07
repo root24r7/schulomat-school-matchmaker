@@ -82,13 +82,13 @@ describe("Runde 6 – Sprachen", () => {
     ]);
   });
   it.each(["en", "ar", "tr", "uk", "ru"] as const)(
-    "translates questions, criteria, district note, transit hint, support and print in %s",
+    "translates questions, criteria, district note, distance hint, support and print in %s",
     (language) => {
       const samples = [
         "Soll Abitur an der Schule möglich sein?",
         "Ökologische Schule & Nachhaltigkeit",
         DISTRICT_NOTE,
-        "(Richtwert morgens 08:00 Uhr)",
+        "Luftlinie",
         SUPPORT_TEXT,
         "Schul-O-Mat · Euer Schulvergleich",
       ];
