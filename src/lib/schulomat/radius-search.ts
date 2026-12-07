@@ -1,4 +1,4 @@
-import { eligibleInRadius, isPrimarySchool, matchesProfiles, sortByDistance, sortCriterionPreferences, type Filters, type School } from "./model";
+import { eligibleInRadius, isPrimarySchool, matchesProfiles, sortByDistance, type Filters, type School } from "./model";
 import { isPrivateSchool } from "./private-schools";
 
 export const RADIUS_OPTIONS = [3, 5, 10, 20] as const;
@@ -13,8 +13,8 @@ export function matchesSchoolType(school: School, filters: Filters) {
       school.upper === true);
 }
 export function matchesAtRadius(schools: School[], filters: Filters, home: { lat: number; lng: number }, radius: number) {
-  const eligible = sortByDistance(schools.filter((school) => eligibleInRadius(school, { ...filters, radiusKm: radius }, home)), home);
-  return sortCriterionPreferences(eligible, [...(filters.preferredCriteria ?? []), ...(filters.level === "secondary" ? filters.preferredProfiles ?? [] : [])]);
+  const wishIds = [...(filters.preferredCriteria ?? []), ...(filters.level === "secondary" ? filters.preferredProfiles ?? [] : [])];
+  return sortByDistance(schools.filter((school) => eligibleInRadius(school, { ...filters, radiusKm: radius }, home)), home, wishIds);
 }
 /** Only the radius changes; every other eligibility rule stays intact. */
 export function selectRadiusResults(schools: School[], filters: Filters, home: { lat: number; lng: number }) {

@@ -826,6 +826,7 @@ export function SchoolWizard() {
                   count: selectedWishCount,
                 })}
               </p>
+              {!favoritesOnly && <p className="mt-1 text-xs text-muted-foreground">{t("Geordnet nach Entfernung (Luftlinie): Die nächste Schule steht zuerst. Erfüllte Wünsche seht ihr an jeder Schule.")}</p>}
             </div>
             {filters.level === "secondary" && (
               <div className="mb-5 text-xs text-muted-foreground" role="note">

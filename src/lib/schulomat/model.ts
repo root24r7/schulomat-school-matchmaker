@@ -219,14 +219,10 @@ export function selectedCriteria(priorities: Priorities, level: Level) {
   const ids = selectedCriterionIds(priorities, level);
   return criteriaFor(level).filter(({ id }) => ids.includes(id));
 }
-/** Evidence-only soft preference; unknowns and explicit zero stay eligible, ties keep distance order. */
+/** Evidence-only count of fulfilled wishes; unknowns and explicit zero never count. */
 export function criterionPreferenceHits(school: { features: Record<string, number> }, ids: readonly string[]) {
   const selected = [...new Set(ids)].filter((id) => criteria.some((c) => c.id === id));
   return selected.filter((id) => criterionState(school.features[id]) === "fulfilled").length;
-}
-export function sortCriterionPreferences<T extends { features: Record<string, number> }>(schools: T[], ids: readonly string[]): T[] {
-  const hits = new Map(schools.map((school) => [school, criterionPreferenceHits(school, ids)]));
-  return [...schools].sort((a, b) => (hits.get(b) ?? 0) - (hits.get(a) ?? 0));
 }
 export function appendWish(wishes: string[]) {
   return wishes.length < 3 ? [...wishes, ""] : wishes;
@@ -300,16 +296,25 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
-/** Confirmed-address proximity is the primary result order; schools without a location go last. */
-export function sortByDistance<T extends { lat: number | null; lng: number | null; name: string }>(
+/** Kilometres as shown to parents (one decimal); the result order compares exactly this value. */
+export function shownKm(km: number) {
+  return Math.round(km * 10) / 10;
+}
+/**
+ * The one result order for list, top recommendations and map: straight-line distance first.
+ * Only schools at the same shown distance are ordered by fulfilled wishes, then by name; schools without a location go last.
+ */
+export function sortByDistance<T extends { lat: number | null; lng: number | null; name: string; features: Record<string, number> }>(
   schools: T[],
   home: { lat: number; lng: number },
+  wishIds: readonly string[] = [],
 ) {
-  const distances = new Map(schools.map((school) => [school,
-    school.lat === null || school.lng === null
-      ? Number.POSITIVE_INFINITY
-      : distanceKm(home, { lat: school.lat, lng: school.lng })]));
-  return [...schools].sort((a, b) => (distances.get(a) ?? Infinity) - (distances.get(b) ?? Infinity) || a.name.localeCompare(b.name, "de"));
+  const rank = new Map(schools.map((school) => [school, {
+    km: school.lat === null || school.lng === null ? Number.POSITIVE_INFINITY : shownKm(distanceKm(home, { lat: school.lat, lng: school.lng })),
+    hits: criterionPreferenceHits(school, wishIds),
+  }]));
+  const of = (school: T) => rank.get(school) ?? { km: Number.POSITIVE_INFINITY, hits: 0 };
+  return [...schools].sort((a, b) => (of(a).km - of(b).km || 0) || of(b).hits - of(a).hits || a.name.localeCompare(b.name, "de"));
 }
 export type AddressSearchResult = {
   display_name: string;

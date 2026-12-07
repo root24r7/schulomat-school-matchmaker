@@ -10,8 +10,3 @@ export function preferredProfileHits(school: { features: Record<string, number> 
   return preferredProfileOptions.filter(({ id }) => selected.includes(id) &&
     (school.features[id] === 1 || school.features[id] === 2));
 }
-
-/** Input is already distance ordered; matching-count ties retain that order. No school is removed. */
-export function sortPreferredProfiles<T extends { features: Record<string, number> }>(schools: T[], selected: readonly PreferredProfileId[]) {
-  return [...schools].sort((a, b) => preferredProfileHits(b, selected).length - preferredProfileHits(a, selected).length);
-}

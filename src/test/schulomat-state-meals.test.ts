@@ -24,14 +24,14 @@ describe("Harte Bundeslandgrenze", () => {
   it("pins/favorites cannot bypass the state boundary", () => {
     expect(eligibleInRadius(make("saved", "Niedersachsen", 1), { ...defaultFilters, pinned: ["saved"] }, home)).toBe(false);
   });
-  it("enables already-loaded neighbor schools and reorders by evidence then distance", () => {
+  it("enables already-loaded neighbor schools and orders by distance before evidence", () => {
     const rows = [make("local", "Bremen", 5), make("near", "Niedersachsen", 1), make("hit", "Niedersachsen", 8, { mint: 2 }), make("distant", "Niedersachsen", 15), make("non-neighbor", "Bayern", 1)];
     const initial = { ...defaultFilters, preferredCriteria: ["mint"] };
     const { result, rerender } = renderHook(({ filters }) => useRadiusSearch(rows, home, filters, false), { initialProps: { filters: initial } });
     expect(result.current.matches.map(s => s.id)).toEqual(["local"]);
     rerender({ filters: { ...initial, neighbors: true } });
     expect(result.current.radius).toBe(10);
-    expect(result.current.matches.map(s => s.id)).toEqual(["hit", "near", "local"]);
+    expect(result.current.matches.map(s => s.id)).toEqual(["near", "local", "hit"]);
   });
   it("keeps private, level and Abitur filters when neighbors are enabled", () => {
     const school = make("foreign", "Niedersachsen", 1);

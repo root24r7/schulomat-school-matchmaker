@@ -35,9 +35,9 @@ describe("Binary criterion preferences", () => {
     });
   }
   for (const { id } of criteriaFor("secondary")) {
-    it(`${id} prefers only explicit positive evidence without excluding unknown or zero`, () => {
+    it(`${id} keeps distance first without excluding unknown or zero`, () => {
       const result = selectRadiusResults([school("unknown", 1), school("zero", 2, { [id]: 0 }), school("hit", 3, { [id]: 1 }), school("legacy", 4, { profile: 2 })], { ...defaultFilters, preferredCriteria: [id] }, home);
-      expect(result.matches.map((s) => s.id)).toEqual(["hit", "unknown", "zero", "legacy"]);
+      expect(result.matches.map((s) => s.id)).toEqual(["unknown", "zero", "hit", "legacy"]);
       expect(result.radius).toBe(10);
     });
   }
@@ -46,9 +46,9 @@ describe("Binary criterion preferences", () => {
     expect(result.matches.map((s) => s.id)).toEqual(["unknown"]);
     expect(result.radius).toBe(10);
   });
-  it("counts multiple selected criteria once each and retains distance for ties", () => {
-    const result = selectRadiusResults([school("near-one", 1, { mint: 2 }), school("far-two", 4, { mint: 1, music: 1 }), school("middle-one", 2, { music: 2 })], { ...defaultFilters, preferredCriteria: ["mint", "music", "mint"] }, home);
-    expect(result.matches.map((s) => s.id)).toEqual(["far-two", "near-one", "middle-one"]);
+  it("counts multiple selected criteria once each, only as a tie-break at the same shown distance", () => {
+    const result = selectRadiusResults([school("near-one", 1, { mint: 2 }), school("same-one", 2, { music: 2 }), school("same-two", 2.02, { mint: 1, music: 1 })], { ...defaultFilters, preferredCriteria: ["mint", "music", "mint"] }, home);
+    expect(result.matches.map((s) => s.id)).toEqual(["near-one", "same-two", "same-one"]);
   });
   it("preserves removed legacy values, coordinates and confirmed websites during CSV roundtrip", () => {
     const original = { ...school("legacy", 2, { way: 2, safeWay: 1, profile: 2 }), adresse: "Teststraße 1", website_url: "https://example.org/school", website_verified_url: "https://example.org/school" };

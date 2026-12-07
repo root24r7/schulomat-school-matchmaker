@@ -36,11 +36,11 @@ describe("Binary criterion matching without fulfilment tiers", () => {
     expect(lower).toHaveLength(1);
     expect(matchReasons(make("two", { mint: 2 }), priorities)).toEqual(lower);
   });
-  it("orders equal hit counts by distance, never by the stored positive tier", () => {
+  it("orders by distance first, never by hits or the stored positive tier", () => {
     const rows = [make("far-two", { mint: 2 }, 8), make("unknown", {}, 1), make("near-one", { mint: 1 }, 2)];
     const result = selectRadiusResults(rows, { ...defaultFilters, preferredCriteria: ["mint"] }, home);
     expect(result.radius).toBe(10);
-    expect(result.matches.map((school) => school.id)).toEqual(["near-one", "far-two", "unknown"]);
+    expect(result.matches.map((school) => school.id)).toEqual(["unknown", "near-one", "far-two"]);
   });
   it("retains original CSV values losslessly while normalizing their match states", () => {
     const schools = [make("one", { mint: 1, profile: 2 }), make("two", { mint: 2 })];

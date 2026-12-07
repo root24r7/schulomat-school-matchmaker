@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { preferredProfileHits, sortPreferredProfiles, type PreferredProfileId } from "@/lib/schulomat/preferred-profiles";
+import { preferredProfileHits, type PreferredProfileId } from "@/lib/schulomat/preferred-profiles";
 import { defaultFilters, schoolSchema } from "@/lib/schulomat/model";
 import { selectRadiusResults } from "@/lib/schulomat/radius-search";
 
@@ -16,17 +16,17 @@ describe("Optional preference evidence", () => {
       for (const features of [{ [id]: 0 }, {}, { profile: 2 }, { [id]: 3 }]) expect(preferredProfileHits(make("unknown", 1, features), [id])).toEqual([]);
     });
     it(`${id}: no hit when the option is off`, () => expect(preferredProfileHits(make("hit", 1, { [id]: 2 }), [])).toEqual([]));
-    it(`${id}: promotes a documented offer without removing unknown schools`, () => {
+    it(`${id}: keeps distance first and never removes unknown schools`, () => {
       const filters = { ...defaultFilters, preferredProfiles: [id] };
-      expect(selectRadiusResults([make("near-unknown", 1), make("far-hit", 5, { [id]: 1 }), make("near-zero", 2, { [id]: 0 })], filters, home).matches.map((school) => school.id)).toEqual(["far-hit", "near-unknown", "near-zero"]);
+      expect(selectRadiusResults([make("near-unknown", 1), make("far-hit", 5, { [id]: 1 }), make("near-zero", 2, { [id]: 0 })], filters, home).matches.map((school) => school.id)).toEqual(["near-unknown", "near-zero", "far-hit"]);
     });
   }
   it("retains distance order when no option is active", () => expect(selectRadiusResults([make("far", 5, { mint: 2 }), make("near", 1)], defaultFilters, home).matches.map((s) => s.id)).toEqual(["near", "far"]));
   it("retains distance order when selected fields are all missing", () => expect(selectRadiusResults([make("far", 5), make("near", 1)], { ...defaultFilters, preferredProfiles: ["mint"] }, home).matches.map((s) => s.id)).toEqual(["near", "far"]));
-  it("ranks multiple matching preferences first, then ties by distance", () => {
+  it("lets more fulfilled wishes decide only between equally distant schools", () => {
     const selected: PreferredProfileId[] = ["mint", "sport"];
-    const result = selectRadiusResults([make("near-one", 1, { mint: 1 }), make("far-both", 5, { mint: 1, sport: 2 }), make("far-one", 3, { sport: 2 })], { ...defaultFilters, preferredProfiles: selected }, home);
-    expect(result.matches.map((s) => s.id)).toEqual(["far-both", "near-one", "far-one"]);
+    const result = selectRadiusResults([make("near-one", 1, { mint: 1 }), make("same-one", 3, { sport: 2 }), make("same-both", 3.01, { mint: 1, sport: 2 })], { ...defaultFilters, preferredProfiles: selected }, home);
+    expect(result.matches.map((s) => s.id)).toEqual(["near-one", "same-both", "same-one"]);
   });
   it("does not expand the radius just to find a preferred offer", () => {
     const result = selectRadiusResults([make("unknown-inside", 5), make("hit-outside", 15, { mint: 2 })], { ...defaultFilters, preferredProfiles: ["mint"] }, home);
@@ -39,10 +39,5 @@ describe("Optional preference evidence", () => {
   it("does not apply secondary profile preferences to primary schools", () => {
     const result = selectRadiusResults([make("far-hit", 5, { mint: 2 }, { schulstufe: "grundschule" }), make("near", 1, {}, { schulstufe: "grundschule" })], { ...defaultFilters, level: "primary", preferredProfiles: ["mint"] }, home);
     expect(result.matches.map((s) => s.id)).toEqual(["near", "far-hit"]);
-  });
-  it("never changes or filters the input list", () => {
-    const list = [make("unknown", 1), make("hit", 5, { sport: 2 })];
-    expect(sortPreferredProfiles(list, ["sport"]).map((s) => s.id)).toEqual(["hit", "unknown"]);
-    expect(list.map((s) => s.id)).toEqual(["unknown", "hit"]);
   });
 });

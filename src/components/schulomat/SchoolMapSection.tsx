@@ -41,7 +41,7 @@ export function SchoolMapSection({ home, radiusKm, top, shownTop, extras, others
   const placeholder = <div className="result-map" aria-hidden />;
   return (
     <section className="map-section no-print" aria-label={t("Karte der Schulen")}>
-      <p className="mb-2 text-sm">{t("Schulen mit funkelndem Ring passen besonders gut. Ein Klick auf einen Punkt nimmt die Schule in den Vergleich auf, ein weiterer Klick wählt sie wieder ab. Am Handy zeigt das erste Tippen den Namen, das zweite wählt aus oder ab.")}</p>
+      <p className="mb-2 text-sm">{t("Schulen mit funkelndem Ring liegen am nächsten. Ein Klick auf einen Punkt nimmt die Schule in den Vergleich auf, ein weiterer Klick wählt sie wieder ab. Am Handy zeigt das erste Tippen den Namen, das zweite wählt aus oder ab.")}</p>
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
           <ResultMap home={home} homeLabel={t("Euer Startpunkt")} radiusKm={radiusKm} schools={points} activeId={activeId} onFocus={setActiveId} onPick={pick} />
