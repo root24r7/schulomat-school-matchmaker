@@ -8,6 +8,8 @@ import {
   schoolSchema,
   schoolsToCsv,
   selectSchools,
+  selectedCriteria,
+  toggleCriterion,
   initialPriorities,
   setPriority,
 } from "@/lib/schulomat/model";
@@ -30,6 +32,16 @@ describe("Ergebnis-Auswahl", () => {
   const list = ["a", "b", "c", "d", "e", "f", "g"].map((id) => mk(id));
   it("shows the top 5 automatically", () =>
     expect(selectSchools(list, list, []).top.map((s) => s.id)).toEqual(["a", "b", "c", "d", "e"]));
+  it("removes a deselected recommendation from comparison and print without promoting another school", () => {
+    const selection = selectSchools(list, list, ["g"], false, ["b"]);
+    expect(selection.top.map((s) => s.id)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(selection.all.map((s) => s.id)).toEqual(["a", "c", "d", "e", "g"]);
+  });
+  it("lists only the criteria the household selected, even when a school offers more", () => {
+    const priorities = toggleCriterion(initialPriorities(), "languages", true);
+    expect(selectedCriteria(priorities, "secondary").map(({ id }) => id)).toEqual(["languages"]);
+    expect(selectedCriteria(initialPriorities(), "secondary")).toEqual([]);
+  });
   it("allows at most 3 extra schools", () =>
     expect(addExtra(["x", "y", "z"], "w")).toEqual(["x", "y", "z"]));
   it("adds extras after the top 5 without duplicates", () =>

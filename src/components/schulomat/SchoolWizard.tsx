@@ -277,6 +277,7 @@ export function SchoolWizard() {
   ]), [locatedCatalog, wishSchools]);
   const matching = search.matches;
   const [extraIds, setExtraIds] = useState<string[]>([]);
+  const [deselectedTopIds, setDeselectedTopIds] = useState<string[]>([]);
   const [printView, setPrintView] = useState(false);
   const [printThanks, setPrintThanks] = useState(false);
   const [partnerOpen, setPartnerOpen] = useState(false);
@@ -289,13 +290,23 @@ export function SchoolWizard() {
     enableBeforeUnload: hasUnsavedInput,
   });
   const selection = useMemo(
-    () => selectSchools(matching, schools.filter((school) => school.state === filters.state), extraIds, filters.private),
-    [matching, schools, extraIds, filters.private, filters.state],
+    () => selectSchools(matching, schools.filter((school) => school.state === filters.state), extraIds, filters.private, deselectedTopIds),
+    [matching, schools, extraIds, filters.private, filters.state, deselectedTopIds],
   );
-  const mapOthers = useMemo(() => matching.filter((school) => !selection.all.some((chosen) => chosen.id === school.id)), [matching, selection.all]);
+  const mapOthers = useMemo(() => matching.filter((school) => ![...selection.top, ...selection.extras].some((chosen) => chosen.id === school.id)), [matching, selection]);
+  /** A deselected recommendation simply returns; any other school takes one of the extra places. */
   function addExtraSchool(school: School) {
+    if (deselectedTopIds.includes(school.id)) return setDeselectedTopIds((ids) => ids.filter((id) => id !== school.id));
     setWishSchools((list) => (list.some((wish) => wish.id === school.id) ? list : [...list, school]));
     setExtraIds((ids) => addExtra(ids, school.id));
+  }
+  function removeFromComparison(school: School) {
+    if (selection.top.some((top) => top.id === school.id)) setDeselectedTopIds((ids) => [...ids, school.id]);
+    else setExtraIds((ids) => ids.filter((id) => id !== school.id));
+  }
+  function resetSelection() {
+    setExtraIds([]);
+    setDeselectedTopIds([]);
   }
   const favoriteSchools = homePoint ? matchesAtRadius(schools.filter((school) => favoriteIds.includes(school.id)), searchFilters, homePoint, filters.radiusKm) : [];
   const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
@@ -331,7 +342,7 @@ export function SchoolWizard() {
     schoolSearch,
     filters.level,
     homeState,
-    [...extraIds, ...selection.top.map((m) => m.id)],
+    selection.all.map((m) => m.id),
     8,
     filters.private,
   );
@@ -348,7 +359,7 @@ export function SchoolWizard() {
     if (level === filters.level) return;
     setFilters((f) => ({ ...f, level, goal: "all", pinned: [], requiredProfiles: [], preferredProfiles: [] }));
     updatePriorities(initialPriorities(level));
-    setExtraIds([]);
+    resetSelection();
     setFavoritesOnly(false);
   }
   async function findAddress() {
@@ -383,7 +394,7 @@ export function SchoolWizard() {
     setAddressResult(result);
     setAddressError("");
     setAddress(result.display_name);
-    setExtraIds([]);
+    resetSelection();
     const detectedState = stateFromAddress(result);
     if (!isPublicCatalogState(detectedState)) setAddressError("Für diesen Ort ist die Schulsuche zurzeit nicht freigeschaltet. Bitte wähle Bremen oder Bremerhaven.");
     setFilters((current) => ({ ...current, state: detectedState ?? "", neighbors: false }));
@@ -633,7 +644,7 @@ export function SchoolWizard() {
                     <div role="group" aria-label={t("Umkreis um eure Adresse")} className="grid grid-cols-4 gap-2">
                       {RADIUS_OPTIONS.map((radius) => <Button key={radius} variant={filters.radiusKm === radius ? "default" : "outline"}
                         className="h-12 min-w-0 px-1 text-sm" aria-pressed={filters.radiusKm === radius}
-                        onClick={() => { setFilters((current) => ({ ...current, radiusKm: radius })); setExtraIds([]); }}>
+                        onClick={() => { setFilters((current) => ({ ...current, radiusKm: radius })); resetSelection(); }}>
                         {radius} km
                       </Button>)}
                     </div>
@@ -806,7 +817,7 @@ export function SchoolWizard() {
               <strong>
                 {favoritesOnly
                   ? t("Meine Merkliste ({count})", { count: favoriteIds.length })
-                  : resultsWorking ? t("Schulsuche läuft") : t("Eure Top {count}", { count: selection.top.length })}
+                  : resultsWorking ? t("Schulsuche läuft") : t("Eure Top {count}", { count: selection.shownTop.length })}
               </strong>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("{state} · {radius} km Umkreis · {count} Prioritäten", {
@@ -865,16 +876,17 @@ export function SchoolWizard() {
             )}
             <p className="mb-4 text-xs text-muted-foreground">{t(DISTANCE_NOTE)}</p>
             {approximateLocation && <p className="mb-4 text-xs text-muted-foreground">{t(LOCATION_CENTER_NOTE)}</p>}
-            {!favoritesOnly && homePoint && selection.all.length > 0 && (
+            {!favoritesOnly && homePoint && selection.top.length + selection.extras.length > 0 && (
               <SchoolMapSection
                 home={homePoint}
                 radiusKm={search.radius}
                 top={selection.top}
+                shownTop={selection.shownTop}
                 extras={selection.extras}
                 others={mapOthers}
                 distances={distances}
                 onAdd={addExtraSchool}
-                onRemove={(school) => setExtraIds((ids) => ids.filter((id) => id !== school.id))}
+                onRemove={removeFromComparison}
                 t={t}
                 locale={locales[language]}
               />
@@ -897,7 +909,7 @@ export function SchoolWizard() {
                   onToggleFavorite={() => toggleSavedSchool(s.id)}
                   t={t}
                   locale={locales[language]}
-                  onRemove={() => setExtraIds((ids) => ids.filter((i) => i !== s.id))}
+                  onRemove={() => removeFromComparison(s)}
                 />
               ))}
             </div>

@@ -1,7 +1,6 @@
 import { QRCodeSVG } from "qrcode.react";
 import {
-  criteriaFor,
-  selectedCriterionIds,
+  selectedCriteria,
   PROFILE_DATA_NOTE,
   type Level,
   printCriterion,
@@ -47,8 +46,7 @@ export function Comparison({
   childName?: string;
   approximateLocation?: boolean;
 }) {
-  const selected = selectedCriterionIds(priorities, level);
-  const chosen = criteriaFor(level).filter((c) => selected.includes(c.id));
+  const chosen = selectedCriteria(priorities, level);
   const ownCriteria = ownVisitCriteria(wishes);
   const group = (title: string) => (
     <tr className="group-row">

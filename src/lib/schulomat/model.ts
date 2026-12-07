@@ -214,6 +214,11 @@ export function selectedCriterionIds(priorities: Priorities, level: Level): stri
   return criteriaFor(level).filter(({ id }) => (priorities[id]?.value ?? 0) > 0 &&
     (mealEnabled || !mealCriteria.some(([mealId]) => mealId === id))).map(({ id }) => id);
 }
+/** The criteria the household actually selected: the one list behind cards, hit counter, comparison and print. */
+export function selectedCriteria(priorities: Priorities, level: Level) {
+  const ids = selectedCriterionIds(priorities, level);
+  return criteriaFor(level).filter(({ id }) => ids.includes(id));
+}
 /** Evidence-only soft preference; unknowns and explicit zero stay eligible, ties keep distance order. */
 export function criterionPreferenceHits(school: { features: Record<string, number> }, ids: readonly string[]) {
   const selected = [...new Set(ids)].filter((id) => criteria.some((c) => c.id === id));
@@ -491,15 +496,16 @@ export function mapsLink(address: string, school: School) {
 
 export const MAX_EXTRA = 3;
 export const TOP_COUNT = 5;
-/** Top 5 eligible schools (already sorted) plus up to 3 extra schools, without duplicates. */
-export function selectSchools(sortedEligible: School[], all: School[], extraIds: string[], includePrivate = false) {
+/** Top 5 eligible schools (already sorted) plus up to 3 extra schools, without duplicates. Deselected recommendations stay in `top` but leave `all`. */
+export function selectSchools(sortedEligible: School[], all: School[], extraIds: string[], includePrivate = false, deselectedTopIds: readonly string[] = []) {
   const allowed = (school: School) => includePrivate || !isPrivateSchool(school);
   const top = sortedEligible.filter(allowed).slice(0, TOP_COUNT);
   const extras = extraIds
     .slice(0, MAX_EXTRA)
     .map((id) => all.find((s) => s.id === id))
     .filter((s): s is School => !!s && allowed(s) && !top.some((t) => t.id === s.id));
-  return { top, extras, all: [...top, ...extras] };
+  const shownTop = top.filter((school) => !deselectedTopIds.includes(school.id));
+  return { top, shownTop, extras, all: [...shownTop, ...extras] };
 }
 /** Wish-school search: every catalog school of the chosen level in the household's state, regardless of radius or criteria. */
 export function wishSchoolMatches(

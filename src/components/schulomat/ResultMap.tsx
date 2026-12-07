@@ -3,7 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { mapPointAction, type MapPointer } from "@/lib/schulomat/map-interaction";
 
-export type MapSchool = { id: string; name: string; lat: number; lng: number; kind: "top" | "extra" | "other" };
+export type MapSchool = { id: string; name: string; lat: number; lng: number; kind: "top" | "top-off" | "extra" | "other" };
 const HOUSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>';
 
 /** Browser-only Leaflet map; load it lazily so server rendering never touches it. */
@@ -12,7 +12,7 @@ export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId
   schools: MapSchool[]; activeId: string | null;
   /** Show the name only (first tap on touch). */
   onFocus: (id: string) => void;
-  /** Take the school into the comparison. */
+  /** Take the school into the comparison, or take it out again. */
   onPick: (id: string) => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
@@ -56,14 +56,15 @@ export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId
     map.current?.getPane("tooltipPane")?.replaceChildren();
     L.circle([home.lat, home.lng], { radius: radiusKm * 1000, className: "map-radius", interactive: false }).addTo(group);
     L.marker([home.lat, home.lng], {
-      icon: L.divIcon({ className: "map-home", html: HOUSE, iconSize: [32, 32] }), title: homeLabel, alt: homeLabel, zIndexOffset: 1000,
+      icon: L.divIcon({ className: "map-home", html: HOUSE, iconSize: [32, 32] }), alt: homeLabel, zIndexOffset: 1000, interactive: false, keyboard: false, // clicks pass through to schools underneath
     }).addTo(group);
     for (const school of schools) {
-      const size = school.kind === "top" ? 16 : 10;
+      const recommended = school.kind !== "extra" && school.kind !== "other";
+      const size = recommended ? 16 : 10;
       const active = school.id === activeId;
       L.marker([school.lat, school.lng], {
         icon: L.divIcon({ className: `map-school map-school--${school.kind}${active ? " is-active" : ""}`, iconSize: [size, size] }),
-        alt: school.name, zIndexOffset: active ? 900 : school.kind === "top" ? 500 : 0,
+        alt: school.name, zIndexOffset: active ? 900 : recommended ? 500 : 0,
       })
         // On touch the focused school keeps its name visible, and the label is tappable like the point; the mouse shows names on hover.
         .bindTooltip(school.name, { direction: "top", offset: [0, -size / 2], permanent: active && pointer.current === "touch", interactive: true, className: "map-label" })

@@ -8,11 +8,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  profileCriteria,
-  criteriaFor,
   isPrimarySchool,
   criterionState,
-  selectedCriterionIds,
+  selectedCriteria,
   criterionPreferenceHits,
   type Priorities,
   type School,
@@ -59,12 +57,8 @@ export function SchoolCard({
 }) {
   const website = verifiedSchoolWebsite(s);
   const hits = preferredProfileHits(s, preferredProfiles);
-  const selected = selectedCriterionIds(priorities, isPrimarySchool(s) ? "primary" : "secondary");
-  const fulfilled = criterionPreferenceHits(s, selected);
-  const chosen = criteriaFor(isPrimarySchool(s) ? "primary" : "secondary").filter((criterion) =>
-    (priorities[criterion.id]?.value ?? 0) > 0 ||
-    (profileCriteria.some(([id]) => id === criterion.id) && (s.features[criterion.id] ?? 0) > 0),
-  );
+  const chosen = selectedCriteria(priorities, isPrimarySchool(s) ? "primary" : "secondary");
+  const fulfilled = criterionPreferenceHits(s, chosen.map(({ id }) => id));
   return (
     <article className="school-card">
       <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -104,7 +98,7 @@ export function SchoolCard({
       ))}</div>}
       {sameDistrict && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Building2 size={13} />{t("Gleicher Stadtteil")}</p>}
       {rank !== undefined && <div className="rank-badge mt-3">{t("Rang {rank}", { rank })}</div>}
-      {selected.length > 0 && <p className="mt-2 text-xs font-medium text-muted-foreground">{t("{count} von {total} Wünschen erfüllt", { count: fulfilled, total: selected.length })}</p>}
+      {chosen.length > 0 && <p className="mt-2 text-xs font-medium text-muted-foreground">{t("{count} von {total} Wünschen erfüllt", { count: fulfilled, total: chosen.length })}</p>}
       {distance !== undefined && <div className="mt-3 text-xs text-muted-foreground"><SchoolDistance distance={distance} t={t} locale={locale} origin={origin} destination={s.lat !== null && s.lng !== null ? { lat: s.lat, lng: s.lng } : null} /></div>}
       {distance !== undefined && selectedRadius !== undefined && distance > selectedRadius && <p className="mt-2 text-sm font-semibold text-warning">{t("Außerhalb eures gewählten Umkreises")}</p>}
       <ul className="school-facts">
@@ -121,7 +115,7 @@ export function SchoolCard({
           </li>
         )}
       </ul>
-      {chosen.length > 0 && (
+      {chosen.length === 0 ? <p className="mt-4 text-xs text-muted-foreground">{t("Keine Kriterien gewählt")}</p> : (
         <dl className="mt-4 grid gap-2 text-xs">
           {chosen.map(({ id, label }) => {
             const state = criterionState(s.features[id]);

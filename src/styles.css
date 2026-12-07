@@ -1058,6 +1058,7 @@ button {
 .map-school { border-radius: 50%; background: var(--sky); border: 1px solid var(--background); box-shadow: 0 0 0 1px var(--foreground); cursor: pointer; }
 .map-school--extra { background: var(--warning); }
 .map-school--top { background: var(--primary); box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary); }
+.map-school--top-off { background: var(--background); border: 2px solid var(--primary); box-shadow: none; }
 .map-school.is-active { outline: 2px solid var(--foreground); outline-offset: 2px; }
 .map-label { font-weight: 600; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
