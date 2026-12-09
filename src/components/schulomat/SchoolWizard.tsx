@@ -520,7 +520,7 @@ export function SchoolWizard() {
                         e.preventDefault();
                         void findAddress();
                       }}
-                      className="flex gap-2"
+                      className="flex flex-col gap-2 sm:flex-row"
                     >
                       <div className="relative min-w-0 flex-1">
                         <MapPin
@@ -546,17 +546,11 @@ export function SchoolWizard() {
                       </div>
                       <Button
                         type="submit"
-                        variant="outline"
-                        className="h-[46px]"
-                        aria-label={t("Adresse prüfen")}
+                        className="h-12 px-5 text-base font-semibold shadow-sm"
                         disabled={addressLoading}
                       >
                         {addressLoading ? <LoaderCircle className="search-spinner" /> : <Search />}
-                        {addressLoading ? (
-                          t("Prüfe …")
-                        ) : (
-                          <span className="hidden sm:inline">{t("Adresse prüfen")}</span>
-                        )}
+                        {t(addressLoading ? "Prüfe …" : "Adresse suchen")}
                       </Button>
                     </form>
                     {(addressLoading || (step === 1 && resultsWorking)) && <div role="status" className="search-progress mt-3">

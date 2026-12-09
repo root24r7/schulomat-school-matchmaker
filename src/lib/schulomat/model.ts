@@ -331,7 +331,7 @@ export function shortAddressLabel(result: AddressSearchResult) {
   return `${a.road ?? ""} ${a.house_number ?? ""}, ${a.postcode ?? ""} ${place}`.trim();
 }
 export const LOCATION_REQUIRED = "Bitte gib eine Adresse, einen Ort oder eine Postleitzahl ein, damit wir passende Schulen suchen können.";
-export const LOCATION_CONFIRM = "Bitte Adresse, Ort oder PLZ mit der Lupe prüfen.";
+export const LOCATION_CONFIRM = "Bitte auf „Adresse suchen“ tippen oder Enter drücken.";
 export const LOCATION_CENTER_NOTE = "Ohne genaue Adresse: Entfernungen sind Richtwerte ab der Orts-/PLZ-Mitte.";
 export const locationQuerySchema = z.object({ query: z.string().trim().min(2).max(250) });
 export function locationInputHint(query: string) {
