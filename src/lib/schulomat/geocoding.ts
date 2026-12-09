@@ -66,6 +66,25 @@ export function mergeImportedSchool(stored: School, imported: School): School {
   });
 }
 
+const isEmpty = (value: unknown) => value === null || value === undefined || value === "" ||
+  (typeof value === "object" && !Object.keys(value as object).length);
+const shown = (value: unknown) => isEmpty(value) ? "leer" : typeof value === "string" ? value : JSON.stringify(value);
+
+/** Stored values an import would replace or clear, as readable lines; filling an empty field is no conflict. */
+export function importConflicts(stored: School, imported: School): string[] {
+  const flat = ({ features, criterion_details, csv_fields: _csvFields, ...rest }: School): Record<string, unknown> => ({
+    ...rest,
+    ...Object.fromEntries(Object.entries(features).map(([id, value]) => [`Kriterium ${id}`, value])),
+    ...Object.fromEntries(Object.entries(criterion_details).map(([column, value]) => [column, value])),
+  });
+  const before = flat(stored);
+  const after = flat(mergeImportedSchool(stored, imported));
+  return Object.entries(before)
+    // Location and website checks are derived from the address and link, not imported values.
+    .filter(([key, value]) => !key.startsWith("geoc") && key !== "website_verified_url" && !isEmpty(value) && JSON.stringify(value) !== JSON.stringify(after[key]))
+    .map(([key, value]) => `${key}: „${shown(value)}“ → „${shown(after[key])}“`);
+}
+
 const hitSchema = z.object({
   lat: z.coerce.number().min(47).max(56),
   lon: z.coerce.number().min(5).max(16),

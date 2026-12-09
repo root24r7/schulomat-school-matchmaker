@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapPointAction } from "@/lib/schulomat/map-interaction";
+import { MAP_POINTS, mapPointAction } from "@/lib/schulomat/map-interaction";
 
 describe("Map point interaction", () => {
   it("takes a school with a single mouse click", () => {
@@ -11,5 +11,17 @@ describe("Map point interaction", () => {
   });
   it("focuses a different school instead of taking it when another one is focused", () => {
     expect(mapPointAction("touch", "b", "a")).toBe("focus");
+  });
+});
+
+describe("Map point colours and sizes", () => {
+  it("shows schools in the comparison green and recommendations larger", () => {
+    expect(MAP_POINTS.top).toEqual({ tone: "green", size: 16 });
+    expect(MAP_POINTS.extra.tone).toBe("green");
+    expect(MAP_POINTS.top.size).toBeGreaterThan(MAP_POINTS.extra.size);
+  });
+  it("shows schools outside the comparison red and a deselected recommendation white", () => {
+    expect(MAP_POINTS.other.tone).toBe("red");
+    expect(MAP_POINTS["top-off"]).toEqual({ tone: "white", size: MAP_POINTS.top.size });
   });
 });

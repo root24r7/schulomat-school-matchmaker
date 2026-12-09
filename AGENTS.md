@@ -45,7 +45,7 @@ use the editor.
 - CSV column `oekologisch_nachhaltig` maps to `features.eco`, keeping one scoring path for all criteria.
 - Distances are calculated locally with Haversine from confirmed coordinates; retain aerial distance, local bicycle estimates and user-opened Maps only.
 - Omit empty/past facts; criterionState shares rating status between cards and print, with unknown distinct from explicit zero. Schema defaults stay empty.
-- CSV rows with an existing id update that school (only filled values overwrite), so date refreshes need no deletion.
+- CSV rows with an existing id never overwrite stored values without admin approval; details in src/lib/AGENTS.md.
 - CSV aliases map to canonical fields/features, retaining criterion descriptions without guessing scores; unknown columns are ignored so future catalog exports remain importable.
 - School geocoding uses stored public `adresse` only, validates street/house-number/postcode matches, caches results in school JSON, and uses a shared server-only database lease for all Nominatim calls; this prevents concurrent quota violations and arbitrary public coordinate writes.
 - Single-school location edits require the server PIN and compare-and-swap writes on unconfirmed rows; manually confirmed coordinates are cached separately from OSM hits, so corrections cannot overwrite confirmed locations or concurrent updates.

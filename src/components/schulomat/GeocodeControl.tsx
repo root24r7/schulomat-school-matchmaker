@@ -7,7 +7,9 @@ import { adminGeocode } from "@/lib/schulomat/admin.functions";
 import { coordinateStats, GEOCODE_RETRY_MS, NOMINATIM_PAUSE_MS, needsStreetCoordinates, shouldGeocode } from "@/lib/schulomat/geocoding";
 import type { School } from "@/lib/schulomat/model";
 
-export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = false, label = "Straßen-Koordinaten prüfen & aktualisieren" }: {
+export function GeocodeControl({ pin, schools, onSchool, onRunning, autoRunIds, disabled = false, label = "Straßen-Koordinaten prüfen & aktualisieren" }: {
+  /** Schools to look up without a click, e.g. those a CSV import just added. */
+  autoRunIds?: string[];
   label?: string; pin: string; schools: School[]; onSchool: (school: School) => void; onRunning: (running: boolean) => void; disabled?: boolean;
 }) {
   const geocode = useServerFn(adminGeocode);
@@ -32,14 +34,14 @@ export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = f
     : stats.withoutAddress ? "Gesperrt: Die offenen Schulen dieser Auswahl haben keine vollständige Adresse."
     : "Gesperrt: Keine offene Schule in dieser Auswahl.";
 
-  async function run() {
+  async function run(only?: string[]) {
     if (active.current) return;
     active.current = true;
     cancelled.current = false;
     setRunning(true);
     onRunning(true);
     setStatus("");
-    const pending = schools.filter((s) => shouldGeocode(s));
+    const pending = schools.filter((s) => shouldGeocode(s) && (!only || only.includes(s.id)));
     const count = { total: pending.length, checked: 0, updated: 0, failed: 0 };
     setProgress({ ...count });
     try {
@@ -73,6 +75,12 @@ export function GeocodeControl({ pin, schools, onSchool, onRunning, disabled = f
       if (mounted.current) { setRunning(false); setCurrent(""); onRunning(false); }
     }
   }
+
+  // The import hands over fresh ids together with the refreshed school list.
+  useEffect(() => {
+    if (autoRunIds?.length) void run(autoRunIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRunIds]);
 
   return (
     <div className="min-w-0 flex-1 basis-full">

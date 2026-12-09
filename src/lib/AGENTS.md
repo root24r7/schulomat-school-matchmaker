@@ -23,3 +23,5 @@
 - Level choice labels carry no class numbers; which classes a level covers is state-specific and comes only from each school's `schulstufe` (isPrimarySchool), so new states need no UI or filter change.
 
 - Keep the established Ganztag/Mensa/inclusion/accessibility UI IDs and CSV names stable; unified input aliases resolve to those fields by school level, so existing data needs no renamed columns. Retired journey and food-specialty fields have no compatibility mappings.
+- MAP_POINTS (map-interaction.ts) is the one table mapping a school's comparison state to map tone and size; CSS only defines the tones, so a colour rule changes in one place.
+- Import approval: CSV rows with an existing id only fill empty stored fields; importConflicts (shared by preview and insertSchools) lists rows that would change or clear a stored value, and the server skips them unless the admin approves the overwrite, so no import replaces data unnoticed. Newly added ids are geocoded right after the import so they get a map point.

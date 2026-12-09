@@ -48,11 +48,11 @@ export const adminSaveSchoolWebsite = createServerFn({ method: "POST" })
 
 export const adminImportSchools = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
-    z.object({ pin, schools: z.array(importSchoolSchema).max(IMPORT_CHUNK_SIZE) }).parse(d),
+    z.object({ pin, schools: z.array(importSchoolSchema).max(IMPORT_CHUNK_SIZE), overwrite: z.boolean().default(false) }).parse(d),
   )
   .handler(async ({ data }) => {
     checkPin(data.pin);
-    return insertSchools(data.schools);
+    return insertSchools(data.schools, data.overwrite);
   });
 
 const pinOnly = (d: unknown) => z.object({ pin }).parse(d);

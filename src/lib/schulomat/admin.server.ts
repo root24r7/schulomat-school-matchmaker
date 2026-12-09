@@ -1,5 +1,5 @@
 import { schoolSchema, type School } from "./model";
-import { mergeImportedSchool } from "./geocoding";
+import { importConflicts, mergeImportedSchool } from "./geocoding";
 import { applyCoordinateEdit, applyManualCoordinates, type CoordinateEdit } from "./coordinate-edit";
 import { applySchoolWebsiteEdit, type SchoolWebsiteEdit } from "./school-website";
 
@@ -23,8 +23,8 @@ export async function listAllSchools(): Promise<School[]> {
   return rows.map((row) => schoolSchema.parse({ ...(row.data as Record<string, unknown>), id: row.id }));
 }
 
-/** Upserts one chunk by schul_id: new ids are created; for existing ids only filled-in values overwrite stored ones. */
-export async function insertSchools(schools: School[]) {
+/** Saves one chunk by schul_id: new ids are created and empty fields filled; a row that would change a stored value is skipped and reported unless `overwrite` approves it. */
+export async function insertSchools(schools: School[], overwrite = false) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const unique = [...new Map(schools.map((s) => [s.id, s])).values()];
   const { data: found, error: readError } = await supabaseAdmin
@@ -35,16 +35,22 @@ export async function insertSchools(schools: School[]) {
   const existing = new Map(
     (found ?? []).map((row) => [row.id, schoolSchema.parse({ ...(row.data as Record<string, unknown>), id: row.id })]),
   );
-  const rows = unique.map((s) => {
+  const blocked: { name: string; conflicts: string[] }[] = [];
+  const rows = unique.flatMap((s) => {
     const stored = existing.get(s.id);
+    const conflicts = stored && !overwrite ? importConflicts(stored, s) : [];
+    if (conflicts.length) {
+      blocked.push({ name: s.name, conflicts });
+      return [];
+    }
     const { id, csv_fields: _csvFields, ...data } = stored ? mergeImportedSchool(stored, s) : s;
-    return { id, data };
+    return [{ id, data }];
   });
   if (rows.length) {
     const { error } = await supabaseAdmin.from("schools").upsert(rows, { onConflict: "id" });
     if (error) throw new Error("Speichern fehlgeschlagen.");
   }
-  return { added: rows.length - existing.size, updated: existing.size };
+  return { added: unique.length - existing.size, updated: existing.size - blocked.length, blocked };
 }
 
 export async function clearSchools(state?: string) {

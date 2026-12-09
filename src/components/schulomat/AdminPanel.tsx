@@ -120,47 +120,55 @@ export function AdminPanel() {
     }
   }
   const upload = useMutation({
-    mutationFn: async (rows: School[]) => {
+    mutationFn: async ({ rows, overwrite }: { rows: School[]; overwrite: boolean }) => {
       const chunks = chunkRows(rows);
       let added = 0;
       let updated = 0;
+      const blocked: string[] = [];
       for (const [i, chunk] of chunks.entries()) {
         setProgress({ done: i, total: chunks.length });
-        const res = await importFn({ data: { pin, schools: chunk } });
+        const res = await importFn({ data: { pin, schools: chunk, overwrite } });
         added += res.added;
         updated += res.updated;
+        blocked.push(...res.blocked.map((school) => school.name));
       }
       setProgress(null);
-      return { added, updated };
+      return { added, updated, blocked };
     },
     onError: () => setProgress(null),
   });
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [pendingCsv, setPendingCsv] = useState<string | null>(null);
+  /** Newly imported schools whose location is looked up right away, so they get their map point. */
+  const [newSchoolIds, setNewSchoolIds] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function handleFile(file: File) {
     if (!schools) return;
     setPendingCsv(await file.text());
   }
-  async function confirmCsvImport(result: ReturnType<typeof csvToSchools>) {
+  async function confirmCsvImport(result: ReturnType<typeof csvToSchools>, overwrite: boolean) {
     if (!schools || result.errors.length || !result.schools.length) return;
     const lines: string[] = [];
     if (result.duplicates.length)
       lines.push(`Übersprungen (schon vorhanden): ${result.duplicates.join(", ")}`);
     try {
-      const { added, updated } = await upload.mutateAsync(result.schools);
+      const known = new Set(schools.map((school) => school.id));
+      const { added, updated, blocked } = await upload.mutateAsync({ rows: result.schools, overwrite });
       const refreshed = await list({ data: { pin } });
       setSchools(refreshed);
+      setNewSchoolIds(result.schools.filter((school) => !known.has(school.id)).map((school) => school.id));
       setPendingCsv(null);
       await queryClient.invalidateQueries({ queryKey: ["schools"] });
       await queryClient.invalidateQueries({ queryKey: ["public-school-places"] });
       await queryClient.invalidateQueries({ queryKey: ["public-school-place"] });
       const stats = catalogStats(refreshed);
       setMessage({
-        ok: true,
+        ok: blocked.length === 0,
         lines: [
+          ...(blocked.length ? [`Fehler: ${blocked.length} Schulen weichen von den gespeicherten Daten ab und wurden ohne Freigabe nicht überschrieben: ${blocked.join(", ")}`] : []),
           `${added} Schulen hinzugefügt, ${updated} aktualisiert.`,
+          ...(added ? ["Für neue Schulen mit Adresse wird der Standort jetzt automatisch gesucht, damit sie einen Kartenpunkt erhalten."] : []),
           `Schulen insgesamt: ${stats.total}`,
           ...Object.entries(stats.perState).filter(([, count]) => count > 0).map(([state, count]) => `${state}: ${count} Schulen`),
           ...lines,
@@ -273,6 +281,7 @@ export function AdminPanel() {
           disabled={upload.isPending || geocoding}
           pin={pin}
           schools={schools}
+          autoRunIds={newSchoolIds}
           onSchool={(school) => {
             setSchools((rows) => rows?.map((row) => row.id === school.id ? school : row) ?? null);
             void queryClient.invalidateQueries({ queryKey: ["schools"] });

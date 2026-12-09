@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { mapPointAction, type MapPointer } from "@/lib/schulomat/map-interaction";
+import { MAP_POINTS, mapPointAction, type MapPointKind, type MapPointer } from "@/lib/schulomat/map-interaction";
 
-export type MapSchool = { id: string; name: string; lat: number; lng: number; kind: "top" | "top-off" | "extra" | "other" };
+export type MapSchool = { id: string; name: string; lat: number; lng: number; kind: MapPointKind };
 const HOUSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>';
 
 /** Browser-only Leaflet map; load it lazily so server rendering never touches it. */
@@ -59,11 +59,11 @@ export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId
       icon: L.divIcon({ className: "map-home", html: HOUSE, iconSize: [32, 32] }), alt: homeLabel, zIndexOffset: 1000, interactive: false, keyboard: false, // clicks pass through to schools underneath
     }).addTo(group);
     for (const school of schools) {
-      const recommended = school.kind !== "extra" && school.kind !== "other";
-      const size = recommended ? 16 : 10;
+      const { tone, size } = MAP_POINTS[school.kind];
+      const recommended = school.kind === "top" || school.kind === "top-off";
       const active = school.id === activeId;
       L.marker([school.lat, school.lng], {
-        icon: L.divIcon({ className: `map-school map-school--${school.kind}${active ? " is-active" : ""}`, iconSize: [size, size] }),
+        icon: L.divIcon({ className: `map-school map-school--${tone}${active ? " is-active" : ""}`, iconSize: [size, size] }),
         alt: school.name, zIndexOffset: active ? 900 : recommended ? 500 : 0,
       })
         // On touch the focused school keeps its name visible, and the label is tappable like the point; the mouse shows names on hover.
