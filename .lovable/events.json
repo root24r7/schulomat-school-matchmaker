@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.address_search_started": {
+      "event_schema_version": 1,
+      "description": "A visitor started the address search in the wizard; the entered text is never sent.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.print_started": {
+      "event_schema_version": 1,
+      "description": "The visitor pressed print / save as PDF in the print view.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "project.print_view_opened": {
+      "event_schema_version": 1,
+      "description": "The print/PDF comparison sheet was opened; carries only the number of schools on it.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "schools": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schools"
+        ],
+        "type": "object"
+      }
+    },
+    "project.school_added_to_comparison": {
+      "event_schema_version": 1,
+      "description": "A school was added to the comparison: a deselected recommendation restored or an extra school picked.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "recommendation",
+              "extra"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    },
+    "project.school_removed_from_comparison": {
+      "event_schema_version": 1,
+      "description": "A school was removed from the comparison: a recommendation deselected or an extra school dropped.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "recommendation",
+              "extra"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

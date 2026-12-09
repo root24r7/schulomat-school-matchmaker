@@ -299,13 +299,21 @@ export function SchoolWizard() {
   const mapOthers = useMemo(() => matching.filter((school) => ![...selection.top, ...selection.extras].some((chosen) => chosen.id === school.id)), [matching, selection]);
   /** A deselected recommendation simply returns; any other school takes one of the extra places. */
   function addExtraSchool(school: School) {
-    if (deselectedTopIds.includes(school.id)) return setDeselectedTopIds((ids) => ids.filter((id) => id !== school.id));
+    if (deselectedTopIds.includes(school.id)) {
+      window.__lovableEvents?.track?.("project.school_added_to_comparison", { kind: "recommendation" });
+      return setDeselectedTopIds((ids) => ids.filter((id) => id !== school.id));
+    }
     setWishSchools((list) => (list.some((wish) => wish.id === school.id) ? list : [...list, school]));
-    setExtraIds((ids) => addExtra(ids, school.id));
+    const nextExtraIds = addExtra(extraIds, school.id);
+    if (nextExtraIds === extraIds) return;
+    setExtraIds(nextExtraIds);
+    window.__lovableEvents?.track?.("project.school_added_to_comparison", { kind: "extra" });
   }
   function removeFromComparison(school: School) {
-    if (selection.top.some((top) => top.id === school.id)) setDeselectedTopIds((ids) => [...ids, school.id]);
+    const recommended = selection.top.some((top) => top.id === school.id);
+    if (recommended) setDeselectedTopIds((ids) => [...ids, school.id]);
     else setExtraIds((ids) => ids.filter((id) => id !== school.id));
+    window.__lovableEvents?.track?.("project.school_removed_from_comparison", { kind: recommended ? "recommendation" : "extra" });
   }
   function resetSelection() {
     setExtraIds([]);
@@ -345,6 +353,7 @@ export function SchoolWizard() {
   function openPrint() {
     setPrintView(true);
     setPrintThanks(false);
+    window.__lovableEvents?.track?.("project.print_view_opened", { schools: visibleSchools.length });
     window.scrollTo({ top: 0 });
   }
   const selectedWishCount = searchFilters.preferredCriteria.length;
@@ -383,6 +392,8 @@ export function SchoolWizard() {
       return;
     }
     setAddressLoading(true);
+    // Only the fact that a search started is counted, never the entered text.
+    window.__lovableEvents?.track?.("project.address_search_started");
     try {
       const result = await searchAddress({ data: { query: address } });
       if (result.length === 1 && result[0]) {
@@ -1061,6 +1072,7 @@ export function SchoolWizard() {
               size="lg"
               onClick={() => {
                 setPrintThanks(true);
+                window.__lovableEvents?.track?.("project.print_started");
                 setTimeout(() => window.print(), 50);
               }}
             >
