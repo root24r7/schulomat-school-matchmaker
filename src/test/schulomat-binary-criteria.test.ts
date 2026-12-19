@@ -23,6 +23,13 @@ describe("Binary criterion preferences", () => {
 
 
   }
+  it("counts selected tiles across all-day, meals, learning culture and focus areas", () => {
+    let priorities = initialPriorities("secondary");
+    for (const id of ["fullDay", "canteen", "building", "mint"]) priorities = toggleCriterion(priorities, id, true);
+    expect(selectedCriterionIds(priorities, "secondary")).toHaveLength(4);
+    priorities = toggleCriterion(priorities, "canteen", false);
+    expect(selectedCriterionIds(priorities, "secondary")).toHaveLength(3);
+  });
   for (const { id } of criteriaFor("secondary")) {
     it(`${id} keeps distance first without excluding unknown or zero`, () => {
       const result = selectRadiusResults([school("unknown", 1), school("zero", 2, { [id]: 0 }), school("hit", 3, { [id]: 1 }), school("legacy", 4, { profile: 2 })], { ...defaultFilters, preferredCriteria: [id] }, home);

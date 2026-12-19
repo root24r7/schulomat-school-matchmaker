@@ -20,8 +20,8 @@ describe("Map point colours and sizes", () => {
     expect(MAP_POINTS.extra.tone).toBe("green");
     expect(MAP_POINTS.top.size).toBeGreaterThan(MAP_POINTS.extra.size);
   });
-  it("shows schools outside the comparison red and a deselected recommendation white", () => {
-    expect(MAP_POINTS.other.tone).toBe("red");
-    expect(MAP_POINTS["top-off"]).toEqual({ tone: "white", size: MAP_POINTS.top.size });
+  it("shows every school outside the comparison grey, including deselected recommendations", () => {
+    expect(MAP_POINTS.other.tone).toBe("gray");
+    expect(MAP_POINTS["top-off"]).toEqual({ tone: "gray", size: MAP_POINTS.top.size });
   });
 });

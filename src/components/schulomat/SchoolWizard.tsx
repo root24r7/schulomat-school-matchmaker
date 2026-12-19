@@ -356,7 +356,7 @@ export function SchoolWizard() {
     window.__lovableEvents?.track?.("project.print_view_opened", { schools: visibleSchools.length });
     window.scrollTo({ top: 0 });
   }
-  const selectedWishCount = searchFilters.preferredCriteria.length;
+  const selectedWishCount = selectedCriterionIds(effectivePriorities, filters.level).length;
   const nameSearch = useQuery(schoolNameSearchQuery(releasedHome ? homeState : null, schoolSearch));
   const searchResults = wishSchoolMatches(
     publicCatalogRows(nameSearch.data ?? []).filter((school) => passesFullDay(school, fullDayOnly)),

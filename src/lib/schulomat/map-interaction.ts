@@ -1,11 +1,11 @@
 export type MapPointKind = "top" | "top-off" | "extra" | "other";
 
-/** The one colour and size rule of the map: green = in the comparison, white = deselected recommendation, red = not in the comparison; recommendations are larger. */
-export const MAP_POINTS: Record<MapPointKind, { tone: "green" | "white" | "red"; size: number }> = {
+/** The one colour and size rule of the map: green = in the comparison, grey = outside it; recommendations are larger. */
+export const MAP_POINTS: Record<MapPointKind, { tone: "green" | "gray"; size: number }> = {
   top: { tone: "green", size: 16 },
-  "top-off": { tone: "white", size: 16 },
+  "top-off": { tone: "gray", size: 16 },
   extra: { tone: "green", size: 10 },
-  other: { tone: "red", size: 10 },
+  other: { tone: "gray", size: 10 },
 };
 
 export type MapPointer = "touch" | "mouse";
