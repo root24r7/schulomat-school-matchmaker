@@ -64,6 +64,13 @@
       "when": 1796667038253,
       "tag": "0008_criterion_availability_positive_only",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797896688221,
+      "tag": "0009_create_criteria_school_criteria_state_rules",
+      "breakpoints": true
     }
   ]
 }

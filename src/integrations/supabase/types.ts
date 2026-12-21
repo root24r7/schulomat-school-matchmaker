@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      criteria: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          key: string
+          label: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          key: string
+          label: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          key?: string
+          label?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           created_at: string
@@ -108,6 +133,55 @@ export type Database = {
         }
         Relationships: []
       }
+      school_criteria: {
+        Row: {
+          criterion_id: string
+          evidence_quote: string | null
+          id: string
+          school_id: string
+          source_url: string | null
+          status: string
+          updated_at: string
+          value: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          criterion_id: string
+          evidence_quote?: string | null
+          id?: string
+          school_id: string
+          source_url?: string | null
+          status?: string
+          updated_at?: string
+          value?: boolean | null
+        }
+        Update: {
+          criterion_id?: string
+          evidence_quote?: string | null
+          id?: string
+          school_id?: string
+          source_url?: string | null
+          status?: string
+          updated_at?: string
+          value?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_criteria_criterion_id_fkey"
+            columns: ["criterion_id"]
+            isOneToOne: false
+            referencedRelation: "criteria"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_criteria_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schools: {
         Row: {
           data: NonNullable<Json>
@@ -121,6 +195,31 @@ export type Database = {
         Update: {
           data?: NonNullable<Json>
           id?: string
+        }
+        Relationships: []
+      }
+      state_rules: {
+        Row: {
+          anzahl_wuensche: number | null
+          empfehlung_bindend: boolean | null
+          grundschule_prinzip: string | null
+          hinweis_text: string | null
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          anzahl_wuensche?: number | null
+          empfehlung_bindend?: boolean | null
+          grundschule_prinzip?: string | null
+          hinweis_text?: string | null
+          state: string
+        }
+        Update: {
+          anzahl_wuensche?: number | null
+          empfehlung_bindend?: boolean | null
+          grundschule_prinzip?: string | null
+          hinweis_text?: string | null
+          state?: string
         }
         Relationships: []
       }
