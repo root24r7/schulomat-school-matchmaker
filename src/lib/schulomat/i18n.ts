@@ -104,6 +104,7 @@ const rows: [string, string, string, string, string, string][] = [
   ["Schulmeldungen und die Absender-E-Mail werden für Rückfragen gespeichert und per E-Mail weitergeleitet.", "School reports and the sender’s email are saved for follow-up questions and forwarded by email.", "تُحفظ بلاغات المدارس وبريد المرسل للاستفسارات وتُحوّل بالبريد.", "Okul bildirimleri ve gönderenin e-postası sorular için kaydedilir ve e-postayla iletilir.", "Повідомлення про школи та пошта відправника зберігаються для уточнень і пересилаються поштою.", "Сообщения о школах и почта отправителя сохраняются для уточнений и пересылаются по почте."],
   ["Schul-O-Mat – Finde deine Schule", "Schul-O-Mat – Find your school", "Schul-O-Mat – اعثر على مدرستك", "Schul-O-Mat – Okulunu bul", "Schul-O-Mat – Знайди свою школу", "Schul-O-Mat – Найди свою школу"],
   ["Gleicher Stadtteil", "Same neighbourhood", "نفس الحي", "Aynı mahalle", "Той самий район", "Тот же район"],
+  ["Besonders beliebt", "Especially popular", "ذات شعبية خاصة", "Özellikle popüler", "Особливо популярна", "Особенно популярна"],
   ["Bauchgefühl des Kindes", "Child’s gut feeling", "انطباع الطفل", "Çocuğun içgüdüsel hissi", "Внутрішнє відчуття дитини", "Интуитивное ощущение ребёнка"],
   ["Nur Schulen mit Abitur", "Only schools offering Abitur", "فقط المدارس التي تقدم الأبيتور", "Yalnızca Abitur sunan okullar", "Лише школи з Abitur", "Только школы с Abitur"],
   ["Schulabschluss", "School qualification", "الشهادة المدرسية", "Okul diploması", "Шкільний атестат", "Школьный аттестат"],

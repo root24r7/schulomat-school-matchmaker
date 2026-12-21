@@ -1,10 +1,15 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getCatalogStates, getCriterionAvailability, getDeadlines, getSchoolsInArea, searchSchoolsByName } from "./functions";
+import { getCatalogStates, getConfirmedPopularSchoolIds, getCriterionAvailability, getDeadlines, getSchoolsInArea, searchSchoolsByName } from "./functions";
 export const criterionAvailabilityQuery = queryOptions({
   queryKey: ["schools", "criterion-availability"],
   queryFn: () => getCriterionAvailability(),
   staleTime: 0,
   refetchOnMount: "always",
+});
+export const confirmedPopularSchoolsQuery = queryOptions({
+  queryKey: ["schools", "confirmed-popular"],
+  queryFn: () => getConfirmedPopularSchoolIds(),
+  staleTime: 300000,
 });
 export const deadlinesQuery = queryOptions({
   queryKey: ["deadlines"],

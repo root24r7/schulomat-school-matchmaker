@@ -80,6 +80,17 @@ export const getCriterionAvailability = createServerFn({ method: "GET" }).handle
   return publicCatalogRows((data ?? []).map(row => ({ state: row.state, level: row.level === "primary" ? "primary" as const : "secondary" as const, criterion: row.criterion, entries: Number(row.entries) })));
 });
 
+export const getConfirmedPopularSchoolIds = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient()
+    .from("school_criteria")
+    .select("school_id,criteria!inner(key)")
+    .eq("criteria.key", "besonders_beliebt")
+    .eq("value", true)
+    .eq("status", "bestaetigt");
+  if (error) throw new Error("Die Schulhinweise konnten nicht geladen werden.");
+  return (data ?? []).map((row) => row.school_id);
+});
+
 export const searchSchoolsByName = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
     z

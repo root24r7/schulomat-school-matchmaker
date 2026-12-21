@@ -28,6 +28,7 @@ export function SchoolCard({
   origin = null,
   selectedRadius,
   sameDistrict = false,
+  popular = false,
   extra,
   priorities,
   preferredProfiles = [],
@@ -42,6 +43,7 @@ export function SchoolCard({
   origin?: JourneyCoordinates | null;
   selectedRadius?: number | undefined;
   sameDistrict?: boolean;
+  popular?: boolean;
   school: School;
   extra: boolean;
   priorities: Priorities;
@@ -91,6 +93,7 @@ export function SchoolCard({
         </div>
       </div>
       <h2>{s.name}</h2>
+      {popular && <p className="mt-2 text-xs font-semibold text-destructive">{t("Besonders beliebt")}</p>}
       {hits.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{hits.map(({ id, badge }) => (
         <span key={id} className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground"><CheckCircle2 size={14} />{t(badge)}</span>
       ))}</div>}

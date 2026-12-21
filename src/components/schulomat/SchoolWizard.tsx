@@ -35,7 +35,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { isPrivateSchool } from "@/lib/schulomat/private-schools";
 import { preferredProfileOptions } from "@/lib/schulomat/preferred-profiles";
-import { catalogStatesQuery, criterionAvailabilityQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
+import { catalogStatesQuery, confirmedPopularSchoolsQuery, criterionAvailabilityQuery, schoolNameSearchQuery, schoolsAreaQuery } from "@/lib/schulomat/queries";
 import { availableCriterionIds, plannedCriteria, pruneUnavailablePriorities } from "@/lib/schulomat/criterion-availability";
 import {
   searchAddress,
@@ -173,6 +173,7 @@ export function SchoolWizard() {
   const { ort } = useSearch({ from: "/" });
   const { data: stateCounts } = useSuspenseQuery(catalogStatesQuery);
   const { data: criterionAvailability } = useSuspenseQuery(criterionAvailabilityQuery);
+  const { data: popularSchoolIds = [] } = useQuery(confirmedPopularSchoolsQuery);
   const readyStates = availableStates(publicCatalogRows(stateCounts));
   const [language, setLanguage] = useState<Language>("de");
   const t: Translator = (text, values) => translate(language, text, values);
@@ -902,6 +903,7 @@ export function SchoolWizard() {
                 <SchoolCard
                   key={s.id}
                   school={s}
+                  popular={popularSchoolIds.includes(s.id)}
                   sameDistrict={sameDistrict(s, addressResult)}
                   distance={distances[s.id]}
                   origin={homePoint}
