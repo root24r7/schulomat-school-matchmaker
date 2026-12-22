@@ -6,9 +6,10 @@ export const criterionAvailabilityQuery = queryOptions({
   staleTime: 0,
   refetchOnMount: "always",
 });
-export const confirmedPopularSchoolsQuery = queryOptions({
-  queryKey: ["schools", "confirmed-popular"],
-  queryFn: () => getConfirmedPopularSchoolIds(),
+export const confirmedPopularSchoolsQuery = (schoolIds: string[]) => queryOptions({
+  queryKey: ["schools", "confirmed-popular", schoolIds],
+  queryFn: () => getConfirmedPopularSchoolIds({ data: schoolIds }),
+  enabled: schoolIds.length > 0,
   staleTime: 300000,
 });
 export const deadlinesQuery = queryOptions({

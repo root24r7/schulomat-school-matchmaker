@@ -1,4 +1,6 @@
 # Aktuelle Aufgaben
+- [x] Bestätigten Beliebtheits-Eintrag für Hermann-Böse-Gymnasium und kleinen roten Kartenhinweis prüfen (Vorschau und Tests).
+- [x] Öffentliche Leseregel für school_criteria auf bestätigte Einträge beschränken und prüfen.
 - [x] Prioritäten-Zähler in Schritt 2 live für alle gewählten Kriterien-Kacheln korrigieren.
 - [x] Kartenpunkte außerhalb des Vergleichs dezent grau darstellen und Hinweis in sechs Sprachen anpassen.
 - [x] Nur diese UI-Änderungen prüfen; Suche, Bewertung und Druck unverändert lassen.

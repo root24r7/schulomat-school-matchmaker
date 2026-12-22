@@ -173,7 +173,6 @@ export function SchoolWizard() {
   const { ort } = useSearch({ from: "/" });
   const { data: stateCounts } = useSuspenseQuery(catalogStatesQuery);
   const { data: criterionAvailability } = useSuspenseQuery(criterionAvailabilityQuery);
-  const { data: popularSchoolIds = [] } = useQuery(confirmedPopularSchoolsQuery);
   const readyStates = availableStates(publicCatalogRows(stateCounts));
   const [language, setLanguage] = useState<Language>("de");
   const t: Translator = (text, values) => translate(language, text, values);
@@ -323,6 +322,7 @@ export function SchoolWizard() {
   const favoriteSchools = homePoint ? matchesAtRadius(schools.filter((school) => favoriteIds.includes(school.id)), searchFilters, homePoint, filters.radiusKm) : [];
   const distances = Object.fromEntries(schools.flatMap((school) => homePoint && school.lat !== null && school.lng !== null ? [[school.id, distanceKm(homePoint, { lat: school.lat, lng: school.lng })]] : []));
   const visibleSchools = favoritesOnly ? favoriteSchools : selection.all;
+  const { data: popularSchoolIds = [] } = useQuery(confirmedPopularSchoolsQuery(visibleSchools.map((school) => school.id)));
   function toggleSavedSchool(id: string) {
     setFavoriteIds((current) => {
       const next = toggleFavorite(current, id);
