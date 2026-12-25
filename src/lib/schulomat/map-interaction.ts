@@ -3,9 +3,9 @@ export type MapPointKind = "top" | "top-off" | "extra" | "other";
 /** The one colour and size rule of the map: green = in the comparison, grey = outside it; recommendations are larger. */
 export const MAP_POINTS: Record<MapPointKind, { tone: "green" | "gray"; size: number }> = {
   top: { tone: "green", size: 16 },
-  "top-off": { tone: "gray", size: 16 },
+  "top-off": { tone: "gray", size: 20 },
   extra: { tone: "green", size: 10 },
-  other: { tone: "gray", size: 10 },
+  other: { tone: "gray", size: 14 },
 };
 
 export type MapPointer = "touch" | "mouse";

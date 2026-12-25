@@ -57,4 +57,10 @@ describe("Server school geocoding", () => {
     expect((await geocodeSchool("csv-1")).status).toBe("cached");
     expect(fetch).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
   });
+  it("keeps old no-hit results cached on the public search path without another lookup", async () => {
+    read.mockResolvedValue({ data: { id: data.id, data: { ...data, geocode_status: "not_found", geocoded_address: address, geocode_checked_at: "2020-01-01T00:00:00Z" } }, error: null });
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    expect((await geocodeSchool(data.id, { home: { lat: 53.1, lng: 9.15 }, radiusKm: 3 })).status).toBe("cached");
+    expect(fetch).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
+  });
 });

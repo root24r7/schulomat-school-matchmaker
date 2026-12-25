@@ -97,7 +97,7 @@
   --accent-foreground: oklch(0.4 0.07 150);
   --destructive: oklch(0.577 0.245 27.325);
   --map-green: oklch(0.68 0.2 145);
-  --map-gray: oklch(0.72 0.01 160);
+  --map-gray: oklch(0.6 0.01 160);
   --map-white: oklch(1 0 0);
   --map-edge: oklch(0.25 0.02 160);
   --destructive-foreground: oklch(0.984 0.003 247.858);
@@ -1056,7 +1056,7 @@ button {
 /* Map point tones; MAP_POINTS (map-interaction.ts) decides which school gets which tone and size. */
 .map-school { border-radius: 50%; border: 1.5px solid var(--map-edge); box-shadow: 0 0 0 1px var(--map-white); cursor: pointer; }
 .map-school--green { background: var(--map-green); }
-.map-school--gray { background: var(--map-gray); }
+.map-school--gray { background: var(--map-gray); border-width: 3px; }
 .map-hint { margin-bottom: 8px; font-size: 0.875rem; color: var(--muted-foreground); }
 .map-school.is-active { outline: 2px solid var(--map-edge); outline-offset: 2px; }
 .map-label { font-weight: 600; cursor: pointer; }

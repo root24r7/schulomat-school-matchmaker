@@ -272,8 +272,6 @@ export function SchoolWizard() {
   const searchFilters = useMemo(() => ({ ...filters, neighbors: false, fullDayOnly, preferredCriteria: selectedCriterionIds(effectivePriorities, filters.level) }), [filters, effectivePriorities, fullDayOnly]);
   const search = useRadiusSearch(locatedCatalog, homePoint, searchFilters, areaQuery.isFetching);
   const searchPending = search.pending;
-  const coordinatesPending = coordinateStatus === "Schulstandorte werden im Hintergrund geprüft …";
-  const resultsWorking = searchPending || coordinatesPending;
   const schools = useMemo(() => publicCatalogRows([
     ...locatedCatalog,
     ...wishSchools.filter((school) => !locatedCatalog.some((row) => row.id === school.id)),
@@ -565,7 +563,7 @@ export function SchoolWizard() {
                         {t(addressLoading ? "Prüfe …" : "Adresse suchen")}
                       </Button>
                     </form>
-                    {(addressLoading || (step === 1 && resultsWorking)) && <div role="status" className="search-progress mt-3">
+                    {(addressLoading || (step === 1 && searchPending)) && <div role="status" className="search-progress mt-3">
                       <div className="flex items-center gap-2"><LoaderCircle className="search-spinner size-5 shrink-0" /><span>{t(addressLoading ? "Adresse wird geprüft …" : "Schulsuche läuft")}</span></div>
                       <div className="search-progress-track mt-2" />
                     </div>}
@@ -771,26 +769,24 @@ export function SchoolWizard() {
           </div>
         ) : (
           <div className="result-page step-content">
-            {resultsWorking && (
+            {searchPending && (
               <section className="search-progress no-print" role="status" aria-live="polite" aria-atomic="true">
                 <div className="flex items-start gap-3">
                   <LoaderCircle className="search-spinner mt-0.5 size-7 shrink-0 text-primary" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-base font-bold">{t("Schulsuche läuft")}</h2>
-                    <p className="mt-1 text-sm">{t("Schulen werden geladen und Standorte geprüft. Bitte Seite offen lassen.")}</p>
+                    <p className="mt-1 text-sm">{t("Schulen werden geladen. Bitte kurz warten.")}</p>
                     <p className="mt-2 text-xs font-medium text-muted-foreground">
                       {areaQuery.isFetching
                         ? t("Schuldaten aus deiner Umgebung werden geladen …")
-                        : searchPending
-                          ? t("Passende Schulen werden bis {radius} km geprüft …", { radius: search.radius })
-                          : t("Schulstandorte werden im Hintergrund geprüft …")}
+                        : t("Passende Schulen werden bis {radius} km geprüft …", { radius: search.radius })}
                     </p>
                   </div>
                 </div>
                 <div className="search-progress-track mt-4" role="progressbar" aria-label={t("Schulsuche läuft")} />
               </section>
             )}
-            {coordinateStatus && !coordinatesPending && <p className="mb-4 text-sm text-muted-foreground" role="status">{t(coordinateStatus)}</p>}
+            {coordinateStatus && <p className="mb-4 text-xs text-muted-foreground" role="status">{t(coordinateStatus)}</p>}
             <div className="result-tabs no-print" role="tablist" aria-label={t("Euer Schulvergleich")}>
               <Button
                 variant="ghost"
@@ -828,7 +824,7 @@ export function SchoolWizard() {
               <strong>
                 {favoritesOnly
                   ? t("Meine Merkliste ({count})", { count: favoriteIds.length })
-                  : resultsWorking ? t("Schulsuche läuft") : t("Eure Top {count}", { count: selection.shownTop.length })}
+                  : searchPending ? t("Schulsuche läuft") : t("Eure Top {count}", { count: selection.shownTop.length })}
               </strong>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("{state} · {radius} km Umkreis · {count} Prioritäten", {
@@ -868,7 +864,7 @@ export function SchoolWizard() {
                 {t("Tipp: Legt Prioritäten fest, dann passt die Reihenfolge besser.")}
               </p>
             )}
-            {visibleSchools.length === 0 && !resultsWorking && !areaQuery.isError && (
+            {visibleSchools.length === 0 && !searchPending && !areaQuery.isError && (
               <div className="mb-6 border-y border-border py-10 text-center">
                 {favoritesOnly ? <Heart size={32} className="mx-auto mb-3 text-primary" /> : <Search size={32} className="mx-auto mb-3 text-primary" />}
                 <h2 className="text-lg font-bold">

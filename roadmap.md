@@ -1,4 +1,7 @@
 # Aktuelle Aufgaben
+- [ ] Ergebnisse unabhängig von der Hintergrundprüfung anzeigen.
+- [ ] Automatische Neuversuche nicht gefundener Schuladressen stoppen; manuelle Korrektur erhalten.
+- [ ] Graue Kartenpunkte vergrößern und Kontrast verbessern; Vorschau und Tests prüfen.
 - [x] Bestätigten Beliebtheits-Eintrag für Hermann-Böse-Gymnasium und kleinen roten Kartenhinweis prüfen (Vorschau und Tests).
 - [x] Öffentliche Leseregel für school_criteria auf bestätigte Einträge beschränken und prüfen.
 - [x] Prioritäten-Zähler in Schritt 2 live für alle gewählten Kriterien-Kacheln korrigieren.

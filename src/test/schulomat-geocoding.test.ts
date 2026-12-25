@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { csvCriterionColumns, csvToSchools, extraCsvColumns, schoolSchema, schoolsToCsv, withinRadius } from "@/lib/schulomat/model";
-import { BACKGROUND_PAUSE_MS, coordinateStats, GEOCODE_RETRY_MS, hasStreetCoordinates, mergeImportedSchool, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS, shouldGeocode, streetHit } from "@/lib/schulomat/geocoding";
+import { BACKGROUND_PAUSE_MS, coordinateStats, hasStreetCoordinates, mergeImportedSchool, nearbyGeocodingCandidates, NOMINATIM_PAUSE_MS, shouldGeocode, streetHit } from "@/lib/schulomat/geocoding";
+import { addressFields, applyCoordinateEdit } from "@/lib/schulomat/coordinate-edit";
 
 const address = "Schulstraße 12, 28870 Ottersberg";
 const make = (extra: Record<string, unknown> = {}) => schoolSchema.parse({
@@ -64,11 +65,20 @@ describe("Street coordinates and background radius rules", () => {
     expect(shouldGeocode(exact)).toBe(false);
     expect(shouldGeocode({ ...exact, adresse: "Andere Straße 1, 28870 Ottersberg" })).toBe(true);
   });
-  it("caches no-hit results for 24 hours to avoid repeated identical queries", () => {
-    const now = Date.parse("2026-12-03T23:00:00Z");
-    const school = make({ geocode_status: "not_found", geocoded_address: address, geocode_checked_at: new Date(now).toISOString() });
-    expect(shouldGeocode(school, now + GEOCODE_RETRY_MS - 1)).toBe(false);
-    expect(shouldGeocode(school, now + GEOCODE_RETRY_MS)).toBe(true);
+  it("never automatically retries an old no-hit result for an unchanged address", () => {
+    const school = make({ geocode_status: "not_found", geocoded_address: address, geocode_checked_at: "2020-01-01T00:00:00Z" });
+    expect(shouldGeocode(school)).toBe(false);
+    expect(shouldGeocode({ ...school, geocode_checked_at: null })).toBe(false);
+    expect(nearbyGeocodingCandidates([school], { lat: 53.1, lng: 9.15 }, 3)).toEqual([]);
+  });
+  it("retries a no-hit result after the school address changes", () => {
+    const school = make({ geocode_status: "not_found", geocoded_address: address, adresse: "Andere Straße 1, 28870 Ottersberg" });
+    expect(shouldGeocode(school)).toBe(true);
+  });
+  it("allows the existing manual address retry to reset a no-hit result", () => {
+    const school = make({ geocode_status: "not_found", geocoded_address: address, geocode_checked_at: "2020-01-01T00:00:00Z" });
+    const retried = applyCoordinateEdit(school, { id: school.id, ...addressFields(school) });
+    expect(shouldGeocode(retried)).toBe(true);
   });
   it("only background-geocodes schools already within the selected hard radius", () => {
     const home = { lat: 53.1, lng: 9.15 };

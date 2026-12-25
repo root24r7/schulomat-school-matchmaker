@@ -5,7 +5,6 @@ import { verifiedSchoolWebsite } from "./school-website";
 
 export const NOMINATIM_PAUSE_MS = 1100;
 export const BACKGROUND_PAUSE_MS = 15000;
-export const GEOCODE_RETRY_MS = 24 * 60 * 60 * 1000;
 
 export function hasStreetCoordinates(school: School) {
   return school.lat !== null && school.lng !== null &&
@@ -20,11 +19,11 @@ export function needsStreetCoordinates(school: School) {
   return Boolean(school.adresse.trim()) && !hasStreetCoordinates(school);
 }
 
-export function shouldGeocode(school: School, now = Date.now()) {
+export function shouldGeocode(school: School) {
   if (!needsStreetCoordinates(school)) return false;
   if (school.geocoded_address !== school.adresse.trim()) return true;
-  const checked = Date.parse(school.geocode_checked_at ?? "");
-  return !Number.isFinite(checked) || now - checked >= GEOCODE_RETRY_MS;
+  // A failed lookup stays cached until an address edit or a manual retry resets it.
+  return school.geocode_status !== "not_found" && !Number.isFinite(Date.parse(school.geocode_checked_at ?? ""));
 }
 
 export function nearbyGeocodingCandidates(schools: School[], home: { lat: number; lng: number }, radiusKm: number) {

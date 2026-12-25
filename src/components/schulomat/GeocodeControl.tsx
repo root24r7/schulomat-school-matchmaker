@@ -4,7 +4,7 @@ import { MapPin, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { adminGeocode } from "@/lib/schulomat/admin.functions";
-import { coordinateStats, GEOCODE_RETRY_MS, NOMINATIM_PAUSE_MS, needsStreetCoordinates, shouldGeocode } from "@/lib/schulomat/geocoding";
+import { coordinateStats, NOMINATIM_PAUSE_MS, needsStreetCoordinates, shouldGeocode } from "@/lib/schulomat/geocoding";
 import type { School } from "@/lib/schulomat/model";
 
 export function GeocodeControl({ pin, schools, onSchool, onRunning, autoRunIds, disabled = false, label = "Straßen-Koordinaten prüfen & aktualisieren" }: {
@@ -26,11 +26,10 @@ export function GeocodeControl({ pin, schools, onSchool, onRunning, autoRunIds, 
   }, []);
   const stats = coordinateStats(schools);
   const waiting = schools.filter((s) => needsStreetCoordinates(s) && !shouldGeocode(s));
-  const nextRetry = waiting.reduce((min, s) => Math.min(min, Date.parse(s.geocode_checked_at ?? "") + GEOCODE_RETRY_MS), Infinity);
   const blockedReason = running || stats.ready > 0 ? "" : !pin
     ? "Gesperrt: Bitte zuerst mit der Admin-PIN anmelden."
     : disabled ? "Gesperrt: Eine andere Prüfung oder ein Upload läuft gerade."
-    : waiting.length ? `Gesperrt: Alle ${waiting.length} offenen Schulen dieser Auswahl wurden in den letzten 24 Stunden ohne bestätigten Treffer geprüft. Erneute Prüfung ab ${new Date(nextRetry).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })} Uhr – oder Adresse bzw. Koordinaten einzeln korrigieren.`
+    : waiting.length ? `Gesperrt: ${waiting.length} offene Schulen wurden bereits ohne bestätigten Treffer geprüft. Bitte die Adresse einzeln korrigieren oder dort die Standortprüfung manuell wiederholen.`
     : stats.withoutAddress ? "Gesperrt: Die offenen Schulen dieser Auswahl haben keine vollständige Adresse."
     : "Gesperrt: Keine offene Schule in dieser Auswahl.";
 
