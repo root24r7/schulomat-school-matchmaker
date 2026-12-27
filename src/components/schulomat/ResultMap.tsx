@@ -45,7 +45,7 @@ export default function ResultMap({ home, homeLabel, radiusKm, schools, activeId
   }, []);
 
   useEffect(() => {
-    map.current?.fitBounds(L.latLng(home.lat, home.lng).toBounds(radiusKm * 2000));
+    map.current?.fitBounds(L.latLng(home.lat, home.lng).toBounds(radiusKm * 1000), { padding: [24, 24], maxZoom: 13 });
   }, [home.lat, home.lng, radiusKm]);
 
   useEffect(() => {
