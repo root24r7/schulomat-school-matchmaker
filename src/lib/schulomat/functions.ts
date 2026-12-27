@@ -62,18 +62,24 @@ export const getSchoolsInArea = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
     z.object({ lat: z.number().min(47).max(56), lng: z.number().min(5).max(16) }).parse(d),
   )
-  .handler(async ({ data }) => {
+ .handler(async ({ data }) => {
     const { data: rows, error } = await publicClient().rpc("schools_in_area", areaAround(data));
-    if (error) throw new Error("Die Schuldaten konnten nicht geladen werden.");
-    return toSchools(rows);
+    if (error) {
+      console.error("SUPABASE FEHLER:", error);
+      throw new Error("DB-Fehler: " + error.message);
+    }
+    try {
+      return toSchools(rows);
+    } catch (e) {
+      console.error("SCHEMA FEHLER:", e);
+      throw e;
+    }
   });
-
 export const getCatalogStates = createServerFn({ method: "GET" }).handler(async () => {
   const { data, error } = await publicClient().rpc("catalog_state_counts");
   if (error) return [];
   return publicCatalogRows((data ?? []).map((r) => ({ state: r.state ?? "", schools: Number(r.schools) })));
 });
-
 export const getCriterionAvailability = createServerFn({ method: "GET" }).handler(async (): Promise<CriterionAvailability[]> => {
   const { data, error } = await publicClient().rpc("catalog_criterion_availability");
   if (error) throw new Error("Die verfügbaren Kriterien konnten nicht geladen werden.");
