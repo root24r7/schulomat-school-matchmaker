@@ -8,7 +8,8 @@ import { isPublicCatalogState } from "./public-catalog";
 
 /** Public read-only catalog client, including for the sitemap; never elevated credentials. */
 export const localCatalogClient = createServerOnlyFn(() => {
-  const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const url = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"],
+  key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Die Schuldaten sind gerade nicht erreichbar.");
   return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: {
     fetch: (input, init) => {
