@@ -8,8 +8,8 @@ import type { CriterionAvailability } from "./criterion-availability";
 import { isPublicCatalogState, publicCatalogRows, PUBLIC_CATALOG_STATES } from "./public-catalog";
 
 function publicClient() {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const url = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
+  const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key)
     throw new Error(
       "Die Schuldaten sind gerade nicht erreichbar. Bitte versuche es später erneut.",
