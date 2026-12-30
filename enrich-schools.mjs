@@ -105,7 +105,7 @@ async function run() {
   );
 
   const boolKeys = [
-    "canteen", "care", "inclusion", "support", "practice",
+    "canteen", "care", "inclusion", "practice",
     "mint", "music", "theater", "art", "sport", "eco",
   ];
 

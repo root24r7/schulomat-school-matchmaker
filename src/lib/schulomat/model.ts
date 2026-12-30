@@ -43,7 +43,6 @@ export const criterionGroups = [
     title: "Lernkultur",
     items: [
       ["building", "Gebäude und Ausstattung"],
-      ["support", "Individuelle Förderung"],
       ["practice", "Berufsorientierung"],
       ["inclusion", "Inklusion"],
       ["accessibility", "Barrierefreiheit"],
